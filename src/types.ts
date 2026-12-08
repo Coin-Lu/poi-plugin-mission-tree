@@ -185,6 +185,12 @@ export interface QuestSnapshot {
   responseIds: string[]
   execCount: number | null
   total: number | null
+  /**
+   * True only when this snapshot covers the whole "all quests" tab, i.e. every
+   * quest the game would show is present. Absence of a quest is meaningful
+   * (it means the game is not offering it) only in that case.
+   */
+  listComplete: boolean
 }
 
 export interface PoiActiveQuest {

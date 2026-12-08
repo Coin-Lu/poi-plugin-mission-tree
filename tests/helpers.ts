@@ -66,6 +66,7 @@ export function makeSnapshot(
     responseIds,
     execCount: Object.values(entries).filter(([state]) => state === 2).length,
     total: responseIds.length,
+    listComplete: tabId === 0,
   }
 }
 

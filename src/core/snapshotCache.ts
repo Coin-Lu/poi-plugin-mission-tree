@@ -74,6 +74,8 @@ export function sanitizeSnapshot(raw: unknown): QuestSnapshot | null {
     responseIds,
     execCount: finiteNumber(raw.execCount),
     total: finiteNumber(raw.total),
+    // Older caches have no flag; absence must be proven before it is trusted.
+    listComplete: raw.listComplete === true,
   }
 }
 
