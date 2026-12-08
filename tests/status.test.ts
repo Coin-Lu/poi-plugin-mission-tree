@@ -156,7 +156,7 @@ test('unfinished prerequisite locks downstream tasks to a fixed point', () => {
   assert.equal(statuses.get('3')?.status, 'locked')
   assert.equal(statuses.get('4')?.status, 'locked')
   assert.equal(statuses.get('5')?.status, 'unknown')
-  assert.equal(statuses.get('3')?.reason.includes('1'), true)
+  assert.equal(statuses.get('2')?.reason.includes('1'), true)
 })
 
 test('all prerequisites complete infers non-periodic quests as completed', () => {
@@ -314,4 +314,98 @@ test('pruneObserved removes expired periodic records but keeps permanent and unk
   assert.equal(pruned['1'], undefined)
   assert.ok(pruned['2'])
   assert.ok(pruned['999'])
+})
+
+test('a completion from an earlier cycle is remembered but not shown as current', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'daily', pre: ['1'] },
+  ])
+  const yesterday = NOW - 24 * 60 * 60 * 1000
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '1': [3] }, 0, yesterday),
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'unknown')
+  assert.equal(statuses.get('1')?.clearedEver, true)
+  assert.equal(statuses.get('1')?.clearedPeriod, undefined)
+  assert.equal(statuses.get('1')?.reason.includes('本周期'), true)
+})
+
+test('an expired periodic completion keeps clearedEver but blocks inference', () => {
+  const dataset = makeDataset([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+  ])
+  const graph = buildGraph(dataset)
+  const statuses = computeStatuses(graph, {
+    observed: { '1': { at: NOW - 2 * 24 * 60 * 60 * 1000, period: '2026-05-13', source: 'questlist' } },
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'unknown')
+  assert.equal(statuses.get('1')?.clearedEver, true)
+  // The prerequisite reset boundary is unknown for this cycle, so the
+  // successor stays unknown instead of being guessed as completed.
+  assert.equal(statuses.get('2')?.status, 'unknown')
+  assert.equal(statuses.get('2')?.reason.includes('当前周期'), true)
+})
+
+test('single quests still require a periodic prerequisite in the current cycle', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    observed: { '1': { at: NOW, period: '2026-05-15', source: 'questlist' } },
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('2')?.status, 'completed')
+})
+
+test('a visible periodic quest proves a different-frequency prerequisite this cycle', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'weekly', pre: ['1'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '2': [1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('2')?.status, 'unlocked')
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('1')?.clearedPeriod, '2026-05-15')
+})
+
+test('a single quest does not prove its prerequisite in the current cycle', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '2': [1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('2')?.status, 'unlocked')
+  assert.equal(statuses.get('1')?.status, 'unknown')
+  assert.equal(statuses.get('1')?.clearedEver, true)
+})
+
+test('a periodic completion expires once the period rolls over', () => {
+  const graph = buildGraph(makeDataset([
+    { id: '1', frequency: 'weekly' },
+    { id: '2', frequency: 'single' },
+  ]))
+  const monday = Date.UTC(2026, 4, 11, 12, 0, 0)
+  const before = computeStatuses(graph, {
+    observed: { '1': { at: monday, period: '2026-05-11', source: 'questlist' } },
+    now: monday,
+  })
+  assert.equal(before.get('1')?.status, 'completed')
+  const after = computeStatuses(graph, {
+    observed: { '1': { at: monday, period: '2026-05-11', source: 'questlist' } },
+    now: monday + 7 * 24 * 60 * 60 * 1000,
+  })
+  assert.equal(after.get('1')?.status, 'unknown')
+  assert.equal(after.get('1')?.clearedEver, true)
 })
