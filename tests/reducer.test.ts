@@ -1,0 +1,152 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import reducer, {
+  initialState,
+  QUESTLIST_ACTION,
+  QUEST_CLEAR_ACTION,
+  QUEST_START_ACTION,
+  QUEST_STOP_ACTION,
+} from '../src/reducer.ts'
+import type { PluginState } from '../src/reducer.ts'
+
+function action(list: unknown[], tabId = 0, at = 1000) {
+  return {
+    type: QUESTLIST_ACTION,
+    body: { api_list: list, api_exec_count: 3, api_count: 101 },
+    postBody: { api_tab_id: tabId },
+    at,
+  }
+}
+
+test('unknown action and malformed body keep the same state reference', () => {
+  assert.equal(reducer(undefined, { type: '@@INIT' }), initialState)
+  const state: PluginState = { snapshot: null }
+  assert.equal(reducer(state, { type: QUESTLIST_ACTION }), state)
+  assert.equal(reducer(state, { type: QUESTLIST_ACTION, body: {} }), state)
+})
+
+test('questlist response normalizes ids, state, progress and metadata', () => {
+  const next = reducer(
+    undefined,
+    action(
+      [
+        { api_no: 101, api_state: 2, api_progress_flag: 1, api_title: 'A', api_detail: 'D', api_category: 1, api_type: 2 },
+        { api_no: '102', api_state: 3, api_progress_flag: 9 },
+        { api_no: '103', api_state: 1 },
+        { api_no: '104', api_state: 4 },
+        { api_no: '', api_state: 2 },
+        { api_no: '105', api_state: 'x' },
+      ],
+      0,
+      1234
+    )
+  )
+  assert.ok(next.snapshot)
+  assert.equal(next.snapshot?.tabId, 0)
+  assert.equal(next.snapshot?.at, 1234)
+  assert.equal(next.snapshot?.execCount, 3)
+  assert.equal(next.snapshot?.total, 101)
+  assert.deepEqual(Object.keys(next.snapshot?.quests || {}).sort(), ['101', '102', '103'])
+  assert.deepEqual(next.snapshot?.quests['101'], {
+    state: 2,
+    progress: 1,
+    updatedAt: 1234,
+    title: 'A',
+    detail: 'D',
+    category: 1,
+    type: 2,
+  })
+  assert.equal(next.snapshot?.quests['102'].progress, 2)
+  assert.deepEqual(next.snapshot?.responseIds, ['101', '102', '103'])
+})
+
+test('tabs merge instead of replacing each other', () => {
+  const first = reducer(undefined, action([{ api_no: '1', api_state: 2 }], 0, 1000))
+  const second = reducer(first, action([{ api_no: '2', api_state: 1 }], 1, 2000))
+  assert.deepEqual(Object.keys(second.snapshot?.quests || {}).sort(), ['1', '2'])
+  assert.equal(second.snapshot?.tabId, 1)
+  assert.deepEqual(second.snapshot?.responseIds, ['2'])
+})
+
+test('missing tab id becomes null and finite values are coerced', () => {
+  const next = reducer(undefined, {
+    type: QUESTLIST_ACTION,
+    body: { api_list: [] },
+    at: 5,
+  })
+  assert.equal(next.snapshot?.tabId, null)
+  assert.equal(next.snapshot?.execCount, null)
+  assert.equal(next.snapshot?.total, null)
+})
+
+test('accepting a quest marks it active immediately and preserves metadata', () => {
+  const first = reducer(undefined, action([{ api_no: '1', api_state: 1, api_title: 'A', api_detail: 'D' }], 0, 1000))
+  const started = reducer(first, {
+    type: QUEST_START_ACTION,
+    postBody: { api_quest_id: '1' },
+    at: 2000,
+  })
+  assert.equal(started.snapshot?.quests['1'].state, 2)
+  assert.equal(started.snapshot?.quests['1'].progress, 0)
+  assert.equal(started.snapshot?.quests['1'].updatedAt, 2000)
+  assert.equal(started.snapshot?.quests['1'].title, 'A')
+  assert.equal(started.snapshot?.quests['1'].detail, 'D')
+})
+
+test('abandoning a quest returns it to unlocked immediately', () => {
+  const first = reducer(undefined, action([{ api_no: '1', api_state: 2, api_progress_flag: 2 }], 0, 1000))
+  const stopped = reducer(first, {
+    type: QUEST_STOP_ACTION,
+    postBody: { api_quest_id: '1' },
+    at: 2000,
+  })
+  assert.equal(stopped.snapshot?.quests['1'].state, 1)
+  assert.equal(stopped.snapshot?.quests['1'].progress, 0)
+  assert.equal(stopped.snapshot?.quests['1'].updatedAt, 2000)
+})
+
+test('start/stop without a snapshot or known quest keep the state reference', () => {
+  assert.equal(
+    reducer(initialState, { type: QUEST_START_ACTION, postBody: { api_quest_id: '1' } }),
+    initialState
+  )
+  const first = reducer(undefined, action([{ api_no: '1', api_state: 2 }], 0, 1000))
+  assert.equal(
+    reducer(first, { type: QUEST_STOP_ACTION, postBody: { api_quest_id: '9' } }),
+    first
+  )
+})
+
+test('claiming a reward removes the quest from the snapshot immediately', () => {
+  const first = reducer(
+    undefined,
+    action([{ api_no: '1', api_state: 2 }, { api_no: '2', api_state: 3 }], 0, 1000)
+  )
+  const cleared = reducer(first, {
+    type: QUEST_CLEAR_ACTION,
+    postBody: { api_quest_id: '2' },
+    at: 2000,
+  })
+  assert.deepEqual(Object.keys(cleared.snapshot?.quests || {}), ['1'])
+  assert.deepEqual(cleared.snapshot?.responseIds, ['1'])
+  assert.equal(cleared.snapshot?.quests['2'], undefined)
+})
+
+test('clearing an unknown quest or empty id keeps the state reference', () => {
+  const first = reducer(undefined, action([{ api_no: '1', api_state: 2 }], 0, 1000))
+  assert.equal(
+    reducer(first, { type: QUEST_CLEAR_ACTION, postBody: { api_quest_id: '9' } }),
+    first
+  )
+  assert.equal(
+    reducer(first, { type: QUEST_CLEAR_ACTION, postBody: { api_quest_id: '' } }),
+    first
+  )
+})
+
+test('tab 0 response replaces stale entries, other tabs merge', () => {
+  const first = reducer(undefined, action([{ api_no: '1', api_state: 2 }, { api_no: '2', api_state: 2 }], 0, 1000))
+  const second = reducer(first, action([{ api_no: '1', api_state: 2 }], 0, 2000))
+  assert.deepEqual(Object.keys(second.snapshot?.quests || {}), ['1'])
+  assert.equal(second.snapshot?.quests['2'], undefined)
+})

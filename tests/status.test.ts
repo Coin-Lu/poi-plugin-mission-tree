@@ -1,0 +1,317 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  computeStatuses,
+  displayStatus,
+  isInProgress,
+  mergeActiveQuests,
+  pruneObserved,
+  recordObservations,
+  summarizeStatuses,
+} from '../src/core/status.ts'
+import { buildGraph } from '../src/core/graph.ts'
+import type { ObservedLog } from '../src/types.ts'
+import { makeDataset, makeGraph, makeSnapshot, NOW } from './helpers.ts'
+
+const SPECS = [
+  { id: '1' },
+  { id: '2', pre: ['1'] },
+  { id: '3', pre: ['2'] },
+  { id: '4', pre: ['2'] },
+  { id: '5' },
+]
+
+test('state 3 is completed and proves its prerequisite chain complete', () => {
+  const { graph } = makeGraph(SPECS)
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '3': [3] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('3')?.status, 'completed')
+  assert.equal(statuses.get('3')?.rewardPending, true)
+  assert.equal(statuses.get('3')?.evidence, 'direct')
+  assert.equal(displayStatus(statuses.get('3')!), 'active')
+  assert.equal(isInProgress(statuses.get('3')!), true)
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('2')?.evidence, 'inferred')
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('4')?.status, 'completed')
+  assert.equal(statuses.get('4')?.evidence, 'inferred')
+  assert.equal(statuses.get('5')?.status, 'unknown')
+})
+
+test('state 2 is active and its prerequisites are completed', () => {
+  const { graph } = makeGraph(SPECS)
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '3': [2, 1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('3')?.status, 'active')
+  assert.equal(statuses.get('3')?.reason.includes('进度档位 1/2'), true)
+  assert.equal(statuses.get('2')?.status, 'completed')
+})
+
+test('an unlocked single quest completes only same-frequency ancestors', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'single' },
+    { id: '3', frequency: 'single', pre: ['1', '2'] },
+    { id: '4', frequency: 'single', pre: ['3'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '3': [1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('3')?.status, 'unlocked')
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('2')?.evidence, 'inferred')
+  assert.equal(statuses.get('1')?.status, 'unknown')
+  assert.equal(statuses.get('4')?.status, 'locked')
+})
+
+test('frequency-scoped propagation walks through other frequencies', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'daily', pre: ['1'] },
+    { id: '3', frequency: 'single', pre: ['2'] },
+    { id: '4', frequency: 'single', pre: ['3'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '4': [1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('4')?.status, 'unlocked')
+  assert.equal(statuses.get('3')?.status, 'completed')
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('2')?.status, 'unknown')
+})
+
+test('completion evidence wins when a node is also downstream of another seed', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+    { id: '3', frequency: 'single', pre: ['2'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '1': [2], '3': [1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('2')?.evidence, 'inferred')
+})
+
+test('an unlocked periodic quest propagates within its frequency', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'daily', pre: ['1'] },
+    { id: '3', frequency: 'daily', pre: ['2'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '2': [1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('2')?.status, 'unlocked')
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('3')?.status, 'locked')
+  assert.equal(statuses.get('3')?.reason.includes('同周期'), true)
+})
+
+test('an active periodic quest locks same-frequency descendants', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'daily', pre: ['1'] },
+    { id: '3', frequency: 'daily', pre: ['2'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '2': [2, 1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('2')?.status, 'active')
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('3')?.status, 'locked')
+})
+
+test('a manual unlocked status is also a propagation seed', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    manual: { '2': 'unlocked' },
+    now: NOW,
+  })
+  assert.equal(statuses.get('2')?.evidence, 'manual')
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('1')?.evidence, 'inferred')
+})
+
+test('unfinished prerequisite locks downstream tasks to a fixed point', () => {
+  const { graph } = makeGraph(SPECS)
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '1': [1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'unlocked')
+  assert.equal(statuses.get('2')?.status, 'locked')
+  assert.equal(statuses.get('3')?.status, 'locked')
+  assert.equal(statuses.get('4')?.status, 'locked')
+  assert.equal(statuses.get('5')?.status, 'unknown')
+  assert.equal(statuses.get('3')?.reason.includes('1'), true)
+})
+
+test('all prerequisites complete infers non-periodic quests as completed', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+    { id: '3', frequency: 'other', pre: ['1'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    manual: { '1': 'completed' },
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('2')?.evidence, 'inferred')
+  assert.equal(statuses.get('2')?.reason.includes('全部前置'), true)
+  assert.equal(statuses.get('3')?.status, 'completed')
+  assert.equal(statuses.get('3')?.evidence, 'inferred')
+})
+
+test('all prerequisites complete leaves a periodic quest unknown', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'daily', pre: ['1'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    manual: { '1': 'completed' },
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('2')?.status, 'unknown')
+  assert.equal(statuses.get('2')?.reason.includes('周期任务'), true)
+})
+
+test('all-prerequisite completion cascades through a single-quest chain', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+    { id: '3', frequency: 'single', pre: ['2'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    manual: { '1': 'completed' },
+    now: NOW,
+  })
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('3')?.status, 'completed')
+  assert.equal(statuses.get('3')?.reason.includes('全部前置'), true)
+})
+
+test('pending reward keeps blocking successors as in-progress', () => {
+  const { graph } = makeGraph([{ id: '1' }, { id: '2', pre: ['1'] }])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '1': [3] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('1')?.rewardPending, true)
+  assert.equal(statuses.get('2')?.status, 'locked')
+  assert.equal(statuses.get('2')?.reason.includes('奖励尚未领取'), true)
+})
+
+test('manual status overrides direct state and propagates safely', () => {
+  const { graph } = makeGraph(SPECS)
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '2': [1] }),
+    manual: { '2': 'completed' },
+    now: NOW,
+  })
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('2')?.evidence, 'manual')
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('4')?.status, 'completed')
+})
+
+test('fresh observed completion is used, expired periodic completion is not', () => {
+  const dataset = makeDataset([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'single' },
+  ])
+  const graph = buildGraph(dataset)
+  const log: ObservedLog = {
+    '1': { at: NOW, period: '2026-05-15', source: 'questlist' },
+    '2': { at: NOW, period: 'permanent', source: 'disappeared' },
+  }
+  const fresh = computeStatuses(graph, { observed: log, now: NOW })
+  assert.equal(fresh.get('1')?.status, 'completed')
+  assert.equal(fresh.get('1')?.evidence, 'observed')
+  assert.equal(fresh.get('2')?.status, 'completed')
+
+  const expired = computeStatuses(graph, { observed: log, now: NOW + 2 * 24 * 60 * 60 * 1000 })
+  assert.equal(expired.get('1')?.status, 'unknown')
+  assert.equal(expired.get('2')?.status, 'completed')
+})
+
+test('summarizeStatuses counts all statuses', () => {
+  const { graph } = makeGraph(SPECS)
+  const statuses = computeStatuses(graph, { snapshot: makeSnapshot({ '1': [3], '3': [1] }), now: NOW })
+  const summary = summarizeStatuses(statuses)
+  assert.equal(summary.completed + summary.unlocked + summary.active + summary.locked + summary.unknown, 5)
+  assert.equal(summary.unlocked, 1)
+})
+
+test('mergeActiveQuests adds states 2/3 from POI activeQuests without downgrading completed', () => {
+  const snapshot = makeSnapshot({ '1': [3], '2': [2] })
+  const merged = mergeActiveQuests(snapshot, {
+    '1': { detail: { api_state: 2, api_progress_flag: 1 }, time: NOW + 10 },
+    '3': { detail: { api_state: 2, api_progress_flag: 2 }, time: NOW + 11 },
+    '4': { detail: { api_state: 1 } },
+  })
+  assert.ok(merged)
+  assert.equal(merged?.quests['1'].state, 3)
+  assert.equal(merged?.quests['3'].state, 2)
+  assert.equal(merged?.quests['3'].progress, 2)
+  assert.equal(merged?.quests['4'], undefined)
+})
+
+test('recordObservations records state 3 and disappearance only on full-tab comparisons', () => {
+  const dataset = makeDataset([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'single' },
+  ])
+  const first = makeSnapshot({ '1': [3], '2': [2] }, 0, NOW)
+  const second = makeSnapshot({ '1': [3] }, 0, NOW + 1000)
+  const result = recordObservations(first, second, {}, dataset, NOW + 1000)
+  assert.equal(result.changed, true)
+  assert.equal(result.log['1'].source, 'questlist')
+  assert.equal(result.log['2'].source, 'disappeared')
+
+  const tabOne = recordObservations(
+    first,
+    { ...makeSnapshot({}, 1, NOW + 1000) },
+    {},
+    dataset,
+    NOW + 1000
+  )
+  assert.equal(tabOne.log['2'], undefined)
+})
+
+test('state 1 clears an old observed completion', () => {
+  const dataset = makeDataset([{ id: '1', frequency: 'daily' }])
+  const log: ObservedLog = { '1': { at: NOW, period: '2026-05-15', source: 'questlist' } }
+  const result = recordObservations(null, makeSnapshot({ '1': [1] }, 0, NOW + 1000), log, dataset, NOW + 1000)
+  assert.equal(result.changed, true)
+  assert.equal(result.log['1'], undefined)
+})
+
+test('pruneObserved removes expired periodic records but keeps permanent and unknown ids', () => {
+  const dataset = makeDataset([{ id: '1', frequency: 'daily' }, { id: '2', frequency: 'single' }])
+  const log: ObservedLog = {
+    '1': { at: NOW, period: '2026-05-15', source: 'questlist' },
+    '2': { at: NOW, period: 'permanent', source: 'questlist' },
+    '999': { at: NOW, period: 'permanent', source: 'questlist' },
+  }
+  const pruned = pruneObserved(log, dataset, NOW + 2 * 24 * 60 * 60 * 1000)
+  assert.equal(pruned['1'], undefined)
+  assert.ok(pruned['2'])
+  assert.ok(pruned['999'])
+})

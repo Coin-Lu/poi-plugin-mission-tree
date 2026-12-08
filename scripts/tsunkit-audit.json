@@ -1,0 +1,1123 @@
+{
+  "source": "TsunKit",
+  "url": "https://tsunkit.net/quests",
+  "api": "/api/quests/quests/ja?modified=0",
+  "modified": "2026-11-26",
+  "fetchedAt": "2026-12-06",
+  "note": "Derived audit/conflict/supplement snippets only; not the full TsunKit database. TsunKit data has no confirmed redistribution license; see README.",
+  "supplements": {
+    "644": {
+      "tsunkitWikiId": "F40",
+      "prereqs": [
+        "643"
+      ],
+      "reason": "kcwiki code Cs1 does not resolve in local data"
+    },
+    "652": {
+      "tsunkitWikiId": "F48",
+      "prereqs": [
+        "303",
+        "604",
+        "648"
+      ],
+      "reason": "kcwiki code C2 does not resolve in local data"
+    },
+    "1158": {
+      "tsunkitWikiId": "F136",
+      "prereqs": [
+        "317"
+      ],
+      "reason": "kcwiki code 2412B5 does not resolve in local data"
+    },
+    "1019": {
+      "tsunkitWikiId": "B205",
+      "prereqs": [
+        "376"
+      ],
+      "reason": "kcanotify-only quest has no local prerequisite data"
+    }
+  },
+  "unresolved": [
+    {
+      "questId": "382",
+      "code": "22606Am1",
+      "supplemented": false
+    },
+    {
+      "questId": "644",
+      "code": "Cs1",
+      "supplemented": true
+    },
+    {
+      "questId": "652",
+      "code": "C2",
+      "supplemented": true
+    },
+    {
+      "questId": "1031",
+      "code": "2605Bw1",
+      "supplemented": false
+    },
+    {
+      "questId": "1032",
+      "code": "2605Bw2",
+      "supplemented": false
+    },
+    {
+      "questId": "1158",
+      "code": "2412B5",
+      "supplemented": true
+    }
+  ],
+  "conflicts": [
+    {
+      "id": "145",
+      "local": [
+        "258"
+      ],
+      "tsunkit": [
+        "247",
+        "258"
+      ],
+      "tsunkitWikiId": "A43"
+    },
+    {
+      "id": "153",
+      "local": [
+        "111",
+        "274"
+      ],
+      "tsunkit": [
+        "112",
+        "274"
+      ],
+      "tsunkitWikiId": "A51"
+    },
+    {
+      "id": "158",
+      "local": [
+        "856"
+      ],
+      "tsunkit": [
+        "216",
+        "856"
+      ],
+      "tsunkitWikiId": "A92"
+    },
+    {
+      "id": "163",
+      "local": [
+        "109",
+        "216"
+      ],
+      "tsunkit": [
+        "109",
+        "119",
+        "216"
+      ],
+      "tsunkitWikiId": "A58"
+    },
+    {
+      "id": "164",
+      "local": [
+        "149",
+        "264",
+        "624"
+      ],
+      "tsunkit": [
+        "264",
+        "624"
+      ],
+      "tsunkitWikiId": "A59"
+    },
+    {
+      "id": "176",
+      "local": [
+        "819"
+      ],
+      "tsunkit": [
+        "228",
+        "819"
+      ],
+      "tsunkitWikiId": "A71"
+    },
+    {
+      "id": "187",
+      "local": [
+        "429"
+      ],
+      "tsunkit": [
+        "402",
+        "429"
+      ],
+      "tsunkitWikiId": "A82"
+    },
+    {
+      "id": "188",
+      "local": [
+        "133",
+        "673"
+      ],
+      "tsunkit": [
+        "133",
+        "239",
+        "673"
+      ],
+      "tsunkitWikiId": "A83"
+    },
+    {
+      "id": "193",
+      "local": [
+        "871"
+      ],
+      "tsunkit": [
+        "603",
+        "871"
+      ],
+      "tsunkitWikiId": "A88"
+    },
+    {
+      "id": "195",
+      "local": [
+        "191"
+      ],
+      "tsunkit": [
+        "191",
+        "603"
+      ],
+      "tsunkitWikiId": "A90"
+    },
+    {
+      "id": "198",
+      "local": [
+        "109",
+        "120"
+      ],
+      "tsunkit": [
+        "120"
+      ],
+      "tsunkitWikiId": "A94"
+    },
+    {
+      "id": "199",
+      "local": [
+        "608"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "2606A1"
+    },
+    {
+      "id": "261",
+      "local": [
+        "146",
+        "221"
+      ],
+      "tsunkit": [
+        "221",
+        "618"
+      ],
+      "tsunkitWikiId": "Bw10"
+    },
+    {
+      "id": "290",
+      "local": [
+        "287"
+      ],
+      "tsunkit": [
+        "287",
+        "674"
+      ],
+      "tsunkitWikiId": "B128"
+    },
+    {
+      "id": "312",
+      "local": [
+        "216",
+        "635"
+      ],
+      "tsunkit": [
+        "216",
+        "613",
+        "635"
+      ],
+      "tsunkitWikiId": "C9"
+    },
+    {
+      "id": "313",
+      "local": [
+        "206",
+        "301"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "Cs8"
+    },
+    {
+      "id": "315",
+      "local": [
+        "206",
+        "301"
+      ],
+      "tsunkit": [
+        "206",
+        "303"
+      ],
+      "tsunkitWikiId": "Cs3"
+    },
+    {
+      "id": "318",
+      "local": [
+        "617",
+        "676"
+      ],
+      "tsunkit": [
+        "618",
+        "675",
+        "676"
+      ],
+      "tsunkitWikiId": "Cm2"
+    },
+    {
+      "id": "326",
+      "local": [
+        "206",
+        "301"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "Cs7"
+    },
+    {
+      "id": "330",
+      "local": [
+        "201",
+        "312"
+      ],
+      "tsunkit": [
+        "201",
+        "209"
+      ],
+      "tsunkitWikiId": "Cq1"
+    },
+    {
+      "id": "337",
+      "local": [
+        "120",
+        "201"
+      ],
+      "tsunkit": [
+        "120",
+        "201",
+        "254"
+      ],
+      "tsunkitWikiId": "Cq2"
+    },
+    {
+      "id": "342",
+      "local": [
+        "307"
+      ],
+      "tsunkit": [
+        "307",
+        "428"
+      ],
+      "tsunkitWikiId": "Cq4"
+    },
+    {
+      "id": "348",
+      "local": [],
+      "tsunkit": [
+        "104",
+        "301"
+      ],
+      "tsunkitWikiId": "Cy3"
+    },
+    {
+      "id": "350",
+      "local": [
+        "109",
+        "301"
+      ],
+      "tsunkit": [
+        "109"
+      ],
+      "tsunkitWikiId": "Cy4"
+    },
+    {
+      "id": "353",
+      "local": [],
+      "tsunkit": [
+        "320"
+      ],
+      "tsunkitWikiId": "Cy5"
+    },
+    {
+      "id": "364",
+      "local": [
+        "292"
+      ],
+      "tsunkit": [
+        "292",
+        "303"
+      ],
+      "tsunkitWikiId": "C73"
+    },
+    {
+      "id": "372",
+      "local": [
+        "126",
+        "348"
+      ],
+      "tsunkit": [
+        "348"
+      ],
+      "tsunkitWikiId": "Cy13"
+    },
+    {
+      "id": "373",
+      "local": [
+        "358",
+        "406"
+      ],
+      "tsunkit": [
+        "358"
+      ],
+      "tsunkitWikiId": "Cy14"
+    },
+    {
+      "id": "375",
+      "local": [
+        "118",
+        "223"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "Cy15"
+    },
+    {
+      "id": "382",
+      "local": [
+        "216"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "2606C1"
+    },
+    {
+      "id": "383",
+      "local": [
+        "382"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "2606C2"
+    },
+    {
+      "id": "384",
+      "local": [
+        "216"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "2609C1"
+    },
+    {
+      "id": "385",
+      "local": [
+        "218"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "2609C2"
+    },
+    {
+      "id": "437",
+      "local": [
+        "425"
+      ],
+      "tsunkit": [
+        "425",
+        "432"
+      ],
+      "tsunkitWikiId": "Dy3"
+    },
+    {
+      "id": "438",
+      "local": [],
+      "tsunkit": [
+        "207",
+        "401"
+      ],
+      "tsunkitWikiId": "Dy4"
+    },
+    {
+      "id": "444",
+      "local": [
+        "425",
+        "432"
+      ],
+      "tsunkit": [
+        "425",
+        "427",
+        "432"
+      ],
+      "tsunkitWikiId": "Dy8"
+    },
+    {
+      "id": "620",
+      "local": [
+        "283",
+        "622"
+      ],
+      "tsunkit": [
+        "283",
+        "623"
+      ],
+      "tsunkitWikiId": "F88"
+    },
+    {
+      "id": "628",
+      "local": [
+        "265",
+        "627"
+      ],
+      "tsunkit": [
+        "264",
+        "265",
+        "627"
+      ],
+      "tsunkitWikiId": "Fm2"
+    },
+    {
+      "id": "637",
+      "local": [
+        "209"
+      ],
+      "tsunkit": [
+        "209",
+        "638"
+      ],
+      "tsunkitWikiId": "Fq1"
+    },
+    {
+      "id": "654",
+      "local": [
+        "619"
+      ],
+      "tsunkit": [
+        "322",
+        "619"
+      ],
+      "tsunkitWikiId": "Fy2"
+    },
+    {
+      "id": "655",
+      "local": [
+        "648"
+      ],
+      "tsunkit": [
+        "618",
+        "648"
+      ],
+      "tsunkitWikiId": "Fy3"
+    },
+    {
+      "id": "657",
+      "local": [
+        "674"
+      ],
+      "tsunkit": [
+        "207",
+        "617",
+        "674"
+      ],
+      "tsunkitWikiId": "Fy1"
+    },
+    {
+      "id": "669",
+      "local": [
+        "185",
+        "607"
+      ],
+      "tsunkit": [
+        "185",
+        "608"
+      ],
+      "tsunkitWikiId": "F61"
+    },
+    {
+      "id": "689",
+      "local": [
+        "225",
+        "303"
+      ],
+      "tsunkit": [
+        "204",
+        "225",
+        "303",
+        "619",
+        "673",
+        "702"
+      ],
+      "tsunkitWikiId": "F80"
+    },
+    {
+      "id": "698",
+      "local": [
+        "926"
+      ],
+      "tsunkit": [
+        "343",
+        "926"
+      ],
+      "tsunkitWikiId": "F91"
+    },
+    {
+      "id": "714",
+      "local": [],
+      "tsunkit": [
+        "612",
+        "701"
+      ],
+      "tsunkitWikiId": "Gy1"
+    },
+    {
+      "id": "717",
+      "local": [
+        "704",
+        "716"
+      ],
+      "tsunkit": [
+        "702",
+        "716"
+      ],
+      "tsunkitWikiId": "Gy4"
+    },
+    {
+      "id": "805",
+      "local": [
+        "132",
+        "303"
+      ],
+      "tsunkit": [
+        "132",
+        "148",
+        "303"
+      ],
+      "tsunkitWikiId": "B58"
+    },
+    {
+      "id": "807",
+      "local": [
+        "171"
+      ],
+      "tsunkit": [
+        "171",
+        "201"
+      ],
+      "tsunkitWikiId": "B60"
+    },
+    {
+      "id": "816",
+      "local": [
+        "206"
+      ],
+      "tsunkit": [
+        "105",
+        "206",
+        "217"
+      ],
+      "tsunkitWikiId": "B67"
+    },
+    {
+      "id": "824",
+      "local": [
+        "107"
+      ],
+      "tsunkit": [
+        "107",
+        "209"
+      ],
+      "tsunkitWikiId": "B76"
+    },
+    {
+      "id": "827",
+      "local": [
+        "826"
+      ],
+      "tsunkit": [
+        "411",
+        "826"
+      ],
+      "tsunkitWikiId": "B79"
+    },
+    {
+      "id": "828",
+      "local": [
+        "273",
+        "809"
+      ],
+      "tsunkit": [
+        "243",
+        "273",
+        "809"
+      ],
+      "tsunkitWikiId": "B80"
+    },
+    {
+      "id": "838",
+      "local": [
+        "207"
+      ],
+      "tsunkit": [
+        "116",
+        "207"
+      ],
+      "tsunkitWikiId": "B87"
+    },
+    {
+      "id": "853",
+      "local": [
+        "207"
+      ],
+      "tsunkit": [
+        "207",
+        "287",
+        "839"
+      ],
+      "tsunkitWikiId": "B97"
+    },
+    {
+      "id": "870",
+      "local": [
+        "131"
+      ],
+      "tsunkit": [
+        "131",
+        "839"
+      ],
+      "tsunkitWikiId": "B108"
+    },
+    {
+      "id": "873",
+      "local": [
+        "207",
+        "215"
+      ],
+      "tsunkit": [
+        "207",
+        "215",
+        "411"
+      ],
+      "tsunkitWikiId": "Bq5"
+    },
+    {
+      "id": "884",
+      "local": [
+        "323",
+        "880"
+      ],
+      "tsunkit": [
+        "323",
+        "603",
+        "880"
+      ],
+      "tsunkitWikiId": "B117"
+    },
+    {
+      "id": "889",
+      "local": [
+        "402",
+        "880"
+      ],
+      "tsunkit": [
+        "257",
+        "402",
+        "880"
+      ],
+      "tsunkitWikiId": "B121"
+    },
+    {
+      "id": "891",
+      "local": [
+        "195",
+        "870"
+      ],
+      "tsunkit": [
+        "195",
+        "603",
+        "870"
+      ],
+      "tsunkitWikiId": "B123"
+    },
+    {
+      "id": "893",
+      "local": [
+        "214",
+        "299"
+      ],
+      "tsunkit": [
+        "299",
+        "404"
+      ],
+      "tsunkitWikiId": "Bq8"
+    },
+    {
+      "id": "894",
+      "local": [
+        "206"
+      ],
+      "tsunkit": [
+        "206",
+        "411"
+      ],
+      "tsunkitWikiId": "Bq9"
+    },
+    {
+      "id": "895",
+      "local": [
+        "894"
+      ],
+      "tsunkit": [
+        "312",
+        "894"
+      ],
+      "tsunkitWikiId": "B127"
+    },
+    {
+      "id": "905",
+      "local": [
+        "217",
+        "303"
+      ],
+      "tsunkit": [
+        "217",
+        "303",
+        "434"
+      ],
+      "tsunkitWikiId": "By2"
+    },
+    {
+      "id": "915",
+      "local": [
+        "116"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "2212B1"
+    },
+    {
+      "id": "920",
+      "local": [
+        "919"
+      ],
+      "tsunkit": [
+        "255",
+        "919"
+      ],
+      "tsunkitWikiId": "B148"
+    },
+    {
+      "id": "921",
+      "local": [
+        "920"
+      ],
+      "tsunkit": [
+        "855",
+        "920"
+      ],
+      "tsunkitWikiId": "B149"
+    },
+    {
+      "id": "924",
+      "local": [
+        "182",
+        "285"
+      ],
+      "tsunkit": [
+        "182",
+        "247",
+        "285"
+      ],
+      "tsunkitWikiId": "B152"
+    },
+    {
+      "id": "937",
+      "local": [
+        "235",
+        "298"
+      ],
+      "tsunkit": [
+        "235",
+        "298",
+        "350"
+      ],
+      "tsunkitWikiId": "B165"
+    },
+    {
+      "id": "944",
+      "local": [
+        "207"
+      ],
+      "tsunkit": [
+        "207",
+        "715"
+      ],
+      "tsunkitWikiId": "By6"
+    },
+    {
+      "id": "980",
+      "local": [
+        "961"
+      ],
+      "tsunkit": [
+        "201",
+        "961"
+      ],
+      "tsunkitWikiId": "B184"
+    },
+    {
+      "id": "993",
+      "local": [
+        "368",
+        "933"
+      ],
+      "tsunkit": [
+        "933",
+        "992"
+      ],
+      "tsunkitWikiId": "B193"
+    },
+    {
+      "id": "1006",
+      "local": [
+        "120",
+        "320"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "B197"
+    },
+    {
+      "id": "1010",
+      "local": [
+        "1015"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "B212"
+    },
+    {
+      "id": "1012",
+      "local": [
+        "118",
+        "216"
+      ],
+      "tsunkit": [
+        "216"
+      ],
+      "tsunkitWikiId": "By14"
+    },
+    {
+      "id": "1014",
+      "local": [
+        "103"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "B201"
+    },
+    {
+      "id": "1015",
+      "local": [
+        "255",
+        "1014"
+      ],
+      "tsunkit": [
+        "1014"
+      ],
+      "tsunkitWikiId": "B202"
+    },
+    {
+      "id": "1025",
+      "local": [
+        "267"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "B208"
+    },
+    {
+      "id": "1032",
+      "local": [
+        "1150"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "2605B6"
+    },
+    {
+      "id": "1036",
+      "local": [
+        "380",
+        "1152"
+      ],
+      "tsunkit": [
+        "1152"
+      ],
+      "tsunkitWikiId": "B211"
+    },
+    {
+      "id": "1042",
+      "local": [
+        "1155",
+        "1161"
+      ],
+      "tsunkit": [
+        "1161"
+      ],
+      "tsunkitWikiId": "B214"
+    },
+    {
+      "id": "1048",
+      "local": [
+        "382"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "2606B1"
+    },
+    {
+      "id": "1049",
+      "local": [
+        "1048"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "2606B2"
+    },
+    {
+      "id": "1050",
+      "local": [],
+      "tsunkit": [
+        "210"
+      ],
+      "tsunkitWikiId": "By17"
+    },
+    {
+      "id": "1051",
+      "local": [],
+      "tsunkit": [
+        "230"
+      ],
+      "tsunkitWikiId": "By18"
+    },
+    {
+      "id": "1105",
+      "local": [
+        "1102"
+      ],
+      "tsunkit": [
+        "647",
+        "1102"
+      ],
+      "tsunkitWikiId": "Fy7"
+    },
+    {
+      "id": "1107",
+      "local": [],
+      "tsunkit": [
+        "446",
+        "642"
+      ],
+      "tsunkitWikiId": "Fy8"
+    },
+    {
+      "id": "1109",
+      "local": [
+        "618",
+        "869"
+      ],
+      "tsunkit": [
+        "264",
+        "618",
+        "869"
+      ],
+      "tsunkitWikiId": "F104"
+    },
+    {
+      "id": "1115",
+      "local": [
+        "1114"
+      ],
+      "tsunkit": [
+        "304",
+        "1114"
+      ],
+      "tsunkitWikiId": "F109"
+    },
+    {
+      "id": "1123",
+      "local": [
+        "716"
+      ],
+      "tsunkit": [
+        "715"
+      ],
+      "tsunkitWikiId": "Fy10"
+    },
+    {
+      "id": "1131",
+      "local": [
+        "368"
+      ],
+      "tsunkit": [
+        "992"
+      ],
+      "tsunkitWikiId": "F119"
+    },
+    {
+      "id": "1140",
+      "local": [
+        "373",
+        "1102"
+      ],
+      "tsunkit": [
+        "373"
+      ],
+      "tsunkitWikiId": "F125"
+    },
+    {
+      "id": "1143",
+      "local": [
+        "375",
+        "1020"
+      ],
+      "tsunkit": [
+        "375"
+      ],
+      "tsunkitWikiId": "F128"
+    },
+    {
+      "id": "1150",
+      "local": [
+        "1031"
+      ],
+      "tsunkit": [],
+      "tsunkitWikiId": "2605F2"
+    },
+    {
+      "id": "1159",
+      "local": [
+        "360",
+        "1041"
+      ],
+      "tsunkit": [
+        "1041"
+      ],
+      "tsunkitWikiId": "F137"
+    },
+    {
+      "id": "1164",
+      "local": [],
+      "tsunkit": [
+        "1158"
+      ],
+      "tsunkitWikiId": "F142"
+    },
+    {
+      "id": "1170",
+      "local": [],
+      "tsunkit": [
+        "313",
+        "1050"
+      ],
+      "tsunkitWikiId": "F143"
+    }
+  ]
+}

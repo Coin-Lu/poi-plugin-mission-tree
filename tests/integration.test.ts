@@ -1,0 +1,81 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { parseQuestData } from '../src/core/data.ts'
+import { buildGraph, findNode, getAncestors } from '../src/core/graph.ts'
+import { computeStatuses, summarizeStatuses } from '../src/core/status.ts'
+import { layoutGraph } from '../src/core/layout.ts'
+import { cloneDefaultFilter, filterGraph } from '../src/core/filter.ts'
+import type { RawQuestData } from '../src/types.ts'
+
+const dataPath = fileURLToPath(new URL('../data/quests.json', import.meta.url))
+const raw = JSON.parse(readFileSync(dataPath, 'utf8')) as RawQuestData
+
+test('data builder reads upstream sources without quest-info-2', () => {
+  const script = readFileSync(
+    fileURLToPath(new URL('../scripts/build-data.mjs', import.meta.url)),
+    'utf8'
+  )
+  assert.equal(script.includes('poi-plugin-quest-info-2'), false)
+  assert.equal(script.includes('QUEST_INFO_DIR'), false)
+  assert.equal(raw.meta?.dataSources?.kcwiki?.startsWith('https://raw.githubusercontent.com/kcwikizh/kcQuests/'), true)
+  assert.equal(raw.meta?.dataSources?.kcanotify?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
+})
+
+test('generated dataset has expected real-data shape', () => {
+  assert.equal(raw.nodes.length, 652)
+  assert.equal(raw.meta?.counts?.nodes, 652)
+  assert.equal(raw.meta?.counts?.edges, 904)
+  assert.equal(raw.meta?.cycles?.length, 0)
+  assert.equal(raw.meta?.counts?.roots, 27)
+  assert.equal(raw.meta?.counts?.leaves, 222)
+  assert.ok(raw.nodes.every((node) => Boolean(node.category)))
+})
+
+test('real graph is acyclic, connected through known nodes and has no dangling edges', () => {
+  const dataset = parseQuestData(raw)
+  const graph = buildGraph(dataset)
+  assert.equal(graph.nodes.size, 652)
+  assert.equal(graph.edges.length, 904)
+  assert.equal(graph.cycles.length, 0)
+  for (const edge of graph.edges) {
+    assert.ok(graph.nodes.has(edge.from))
+    assert.ok(graph.nodes.has(edge.to))
+  }
+  assert.ok(findNode(graph, 'A1'))
+  assert.ok(findNode(graph, 'A2'))
+  const a2 = findNode(graph, 'A2')
+  assert.ok(a2)
+  assert.ok(getAncestors(graph, a2.id).size >= 1)
+})
+
+test('real graph computes statuses and filtered views without errors', () => {
+  const dataset = parseQuestData(raw)
+  const graph = buildGraph(dataset)
+  const statuses = computeStatuses(graph, { now: Date.now() })
+  assert.equal(statuses.size, graph.nodes.size)
+  const summary = summarizeStatuses(statuses)
+  assert.equal(
+    summary.completed + summary.unlocked + summary.active + summary.locked + summary.unknown,
+    graph.nodes.size
+  )
+  assert.equal(summary.unknown, graph.nodes.size)
+
+  const filter = cloneDefaultFilter()
+  const visible = filterGraph(graph, statuses, filter)
+  assert.equal(visible.ids.size, graph.nodes.size)
+  assert.equal(visible.edges.length, graph.edges.length)
+})
+
+test('real graph layout completes within a generous performance budget', () => {
+  const dataset = parseQuestData(raw)
+  const graph = buildGraph(dataset)
+  const started = performance.now()
+  const layout = layoutGraph(graph)
+  const elapsed = performance.now() - started
+  assert.equal(layout.nodes.size, graph.nodes.size)
+  assert.ok(layout.width > 0 && layout.height > 0)
+  assert.ok(elapsed < 2000, `layout took ${elapsed.toFixed(1)}ms`)
+  console.log(`[perf] nodes=${graph.nodes.size} edges=${graph.edges.length} layout=${elapsed.toFixed(1)}ms`)
+})

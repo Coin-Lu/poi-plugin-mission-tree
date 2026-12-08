@@ -1,0 +1,179 @@
+import React, { useRef, useState } from 'react'
+import { Button, Dialog, DialogBody } from '@blueprintjs/core'
+import type { ObservedLog, QuestDataset, TsunKitImport } from '../types.ts'
+import { parseTsunKitJson, TSUNKIT_MAX_FILE_BYTES } from '../core/tsunkit.ts'
+
+interface DataDialogProps {
+  dataset: QuestDataset
+  observed: ObservedLog
+  tsunkit: TsunKitImport | null
+  tsunkitMatched: number
+  onImportTsunKit: (data: TsunKitImport) => boolean
+  onClearTsunKit: () => void
+  onClose: () => void
+  onClearObserved: () => void
+}
+
+function formatDate(value?: string): string {
+  if (!value) return '未知'
+  const time = Date.parse(value)
+  if (!Number.isFinite(time)) return value
+  return new Date(time).toLocaleString()
+}
+
+export function DataDialog(props: DataDialogProps): React.ReactElement {
+  const { dataset, observed, tsunkit } = props
+  const meta = dataset.meta
+  const fileRef = useRef<HTMLInputElement | null>(null)
+  const [importing, setImporting] = useState(false)
+  const [importError, setImportError] = useState<string | null>(null)
+
+  const importFile = async (file: File | undefined): Promise<void> => {
+    if (!file) return
+    setImportError(null)
+    if (file.size > TSUNKIT_MAX_FILE_BYTES) {
+      setImportError('文件超过 2 MB，请选择 TsunKit API 返回的 JSON 数据。')
+      return
+    }
+    setImporting(true)
+    try {
+      const data = parseTsunKitJson(await file.text(), file.name)
+      if (!props.onImportTsunKit(data)) {
+        setImportError('导入数据已解析，但保存到本机失败；请检查浏览器存储空间。')
+      }
+    } catch (error) {
+      setImportError(error instanceof Error ? error.message : '导入失败。')
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  return (
+    <Dialog
+      isOpen
+      className="mt-modal"
+      title="数据来源"
+      onClose={props.onClose}
+      canOutsideClickClose
+      canEscapeKeyClose
+    >
+      <DialogBody className="mt-modal-body">
+        <div className="mt-modal-intro">
+          原始任务数据只读；完成观察记录只保存在本机，用于辅助状态判定。
+        </div>
+
+        <div className="mt-modal-grid">
+          <section>
+            <h3>静态数据</h3>
+            <dl className="mt-kv">
+              <dt>基础关系</dt>
+              <dd>{dataset.quests.reduce((sum, quest) => sum + quest.prerequisites.length, 0)}</dd>
+              <dt>Kcwiki 指纹</dt>
+              <dd>{meta.dataVersions?.kcwiki || '未知'}</dd>
+              <dt>Kcanotify 数据版本</dt>
+              <dd>{meta.dataVersions?.kcanotify || '未知'}</dd>
+              <dt>生成时间</dt>
+              <dd>{formatDate(meta.generatedAt)}</dd>
+            </dl>
+            {meta.audit ? (
+              <div className="mt-info">
+                依赖冲突审计：{meta.audit.source}，{meta.audit.modified}，
+                {meta.audit.conflictCount} 个任务存在不同前置记录，
+                {meta.audit.supplementCount} 个任务使用补全前置。仅保存差异片段，不复制完整第三方数据库。
+              </div>
+            ) : null}
+            {meta.warnings?.length ? (
+              <details className="mt-memo" open>
+                <summary>数据校验提示（{meta.warnings.length}）</summary>
+                <ul className="mt-warning-list">
+                  {meta.warnings.slice(0, 30).map((warning, index) => (
+                    <li key={index}>{warning.message}</li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+            {meta.unresolved?.length ? (
+              <div className="mt-warning">
+                未解析前置：
+                {meta.unresolved.map((item) => `${item.questId}（${item.codes.join('、')}）`).join('；')}
+              </div>
+            ) : null}
+          </section>
+
+          <section>
+            <h3>完成观察记录</h3>
+            <p className="mt-muted mt-small">
+              当前保存 <strong>{Object.keys(observed).length}</strong> 条记录。记录来自任务列表状态或任务从完整列表消失，
+              按周期过期；它只影响本机显示，不会修改游戏或 POI 数据。
+            </p>
+            <div className="mt-button-row">
+              <Button
+                size="small"
+                onClick={() => {
+                  if (window.confirm('清除完成观察记录？之后只能依据任务列表直接状态判断。')) {
+                    props.onClearObserved()
+                  }
+                }}
+              >
+                清除完成记录
+              </Button>
+            </div>
+          </section>
+
+          <section className="mt-modal-section-wide">
+            <h3>TsunKit 详细奖励（可选）</h3>
+            <p className="mt-muted mt-small">
+              导入 TsunKit 导出的任务 JSON 后，可在任务详情和卡片展开区查看资源、道具、装备与任选奖励。
+              数据只保存在本机，不会上传，也不修改任务前置关系。图标会从 tsunkit.net 公开资源接口加载。
+            </p>
+            {tsunkit ? (
+              <div className="mt-info">
+                已导入 <strong>{tsunkit.total}</strong> 个任务，匹配当前数据{' '}
+                <strong>{props.tsunkitMatched}</strong> 个；TsunKit 数据日期{' '}
+                {formatDate(tsunkit.modified || undefined)}，导入于{' '}
+                {tsunkit.importedAt ? new Date(tsunkit.importedAt).toLocaleString() : '未知'}。
+                <div className="mt-muted mt-small">文件：{tsunkit.fileName}</div>
+              </div>
+            ) : (
+              <div className="mt-muted mt-small">尚未导入 TsunKit 数据，当前只显示静态奖励文本。</div>
+            )}
+            {importError ? <div className="mt-warning">{importError}</div> : null}
+            <div className="mt-button-row">
+              <Button
+                size="small"
+                disabled={importing}
+                onClick={() => fileRef.current?.click()}
+              >
+                {importing ? '导入中…' : tsunkit ? '重新导入 JSON' : '导入 JSON'}
+              </Button>
+              {tsunkit ? (
+                <Button
+                  size="small"
+                  onClick={() => {
+                    if (window.confirm('清除已导入的 TsunKit 奖励数据？')) {
+                      props.onClearTsunKit()
+                      setImportError(null)
+                    }
+                  }}
+                >
+                  清除导入数据
+                </Button>
+              ) : null}
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0]
+                  event.currentTarget.value = ''
+                  void importFile(file)
+                }}
+              />
+            </div>
+          </section>
+        </div>
+      </DialogBody>
+    </Dialog>
+  )
+}

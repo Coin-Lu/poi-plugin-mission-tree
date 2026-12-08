@@ -1,0 +1,25 @@
+import { MATERIAL_ICON_DATA } from './materialIcons.ts'
+
+export interface ResourceRewardMeta {
+  label: string
+  icon: string
+}
+
+/** POI ships the four game resource icons under this path. */
+export const RESOURCE_REWARDS: ResourceRewardMeta[] = [
+  { label: '燃料', icon: MATERIAL_ICON_DATA.fuel },
+  { label: '弹药', icon: MATERIAL_ICON_DATA.ammo },
+  { label: '钢材', icon: MATERIAL_ICON_DATA.steel },
+  { label: '铝土', icon: MATERIAL_ICON_DATA.bauxite },
+]
+
+export function rewardHelpLines(
+  hasDetailedRewards: boolean,
+  modified: string | null | undefined,
+  hasTsunKit: boolean
+): string[] {
+  const date = modified ? [`数据日期：${modified.slice(0, 10)}`] : []
+  if (hasDetailedRewards) return ['奖励来源：TsunKit', ...date]
+  if (hasTsunKit) return ['TsunKit 未收录此任务的详细奖励。', ...date]
+  return ['奖励来源：本地任务数据']
+}

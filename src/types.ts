@@ -1,0 +1,274 @@
+export type QuestStatus = 'completed' | 'unlocked' | 'active' | 'locked' | 'unknown'
+
+export type ChainMode = 'upstream' | 'downstream' | 'both'
+
+export type Frequency = 'daily' | 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'single' | 'other'
+
+export type QuestCategory =
+  | 'composition'
+  | 'sortie'
+  | 'exercise'
+  | 'expedition'
+  | 'supply'
+  | 'arsenal'
+  | 'modernization'
+  | 'unknown'
+
+export type QuestSource = 'kcwiki' | 'kcanotify' | 'live'
+
+export type EdgeSource = 'data' | 'supplement'
+
+export interface AltPrerequisites {
+  source: 'tsunkit'
+  modified: string
+  ids: string[]
+  wikiIds: string[]
+}
+
+export type TsunKitRewardCategory =
+  | 'inventory'
+  | 'equipment'
+  | 'ship'
+  | 'furniture'
+  | 'feature'
+  | 'senka'
+  | 'unknown'
+
+export interface TsunKitRewardItem {
+  category: TsunKitRewardCategory
+  id?: number
+  name: string
+  nameEn?: string
+  amount?: number
+  stars?: number
+}
+
+export interface TsunKitRewardChoice {
+  kind: 'choice'
+  items: TsunKitRewardItem[]
+}
+
+export interface TsunKitRewardGrant {
+  kind: 'grant'
+  item: TsunKitRewardItem
+}
+
+export type TsunKitRewardEntry = TsunKitRewardGrant | TsunKitRewardChoice
+
+export interface TsunKitRewards {
+  resources?: [number, number, number, number]
+  other?: TsunKitRewardEntry[]
+}
+
+export interface TsunKitQuest {
+  prereqs: string[]
+  rewards?: TsunKitRewards
+}
+
+export interface TsunKitImport {
+  schemaVersion: 1
+  modified: string | null
+  importedAt: number
+  fileName: string
+  total: number
+  quests: Record<string, TsunKitQuest>
+}
+
+export interface QuestNodeData {
+  id: string
+  gameId: number
+  wikiId: string
+  title: string
+  description: string
+  memo?: string
+  rewards?: string
+  frequency: Frequency
+  category: QuestCategory
+  prerequisites: string[]
+  source: QuestSource
+  confidence: 'high' | 'medium' | 'low'
+  unresolvedPrerequisites?: string[]
+  altPrerequisites?: AltPrerequisites
+  prereqSource?: 'tsunkit-supplement'
+  dataWarning?: string
+}
+
+export interface QuestDataMeta {
+  schemaVersion: number
+  generatedAt: string
+  dataVersions?: Record<string, string>
+  dataSources?: Record<string, string>
+  counts?: Record<string, number>
+  frequencies?: Record<string, number>
+  categories?: Record<string, number>
+  sources?: Record<string, number>
+  roots?: string[]
+  leaves?: string[]
+  cycles?: string[][]
+  warnings?: GraphWarning[]
+  unresolved?: Array<{ questId: string; codes: string[]; supplemented: boolean }>
+  audit?: {
+    source: string
+    url: string
+    modified: string
+    conflictCount: number
+    supplementCount: number
+    note?: string
+  } | null
+}
+
+export interface RawQuestData {
+  schemaVersion: number
+  generatedAt: string
+  dataVersions?: Record<string, string>
+  nodes: QuestNodeData[]
+  meta?: QuestDataMeta
+}
+
+export interface QuestDataset {
+  nodes: Map<string, QuestNodeData>
+  quests: QuestNodeData[]
+  meta: QuestDataMeta
+  byteLength: number
+}
+
+export interface GraphEdge {
+  from: string
+  to: string
+  source: EdgeSource
+}
+
+export interface GraphWarning {
+  type: string
+  message: string
+  questIds?: string[]
+}
+
+export interface QuestGraph {
+  nodes: Map<string, QuestNodeData>
+  edges: GraphEdge[]
+  pre: Map<string, string[]>
+  post: Map<string, string[]>
+  cycles: string[][]
+  warnings: GraphWarning[]
+  signature: string
+}
+
+export interface StatusOverrides {
+  statuses: Record<string, QuestStatus>
+}
+
+export type ObservedSource = 'questlist' | 'disappeared' | 'manual'
+
+export interface ObservedCompletion {
+  at: number
+  period: string
+  source: ObservedSource
+}
+
+export type ObservedLog = Record<string, ObservedCompletion>
+
+export interface QuestListEntry {
+  state: 1 | 2 | 3
+  progress: number
+  updatedAt: number
+  title?: string
+  detail?: string
+  category?: number
+  type?: number
+}
+
+export interface QuestSnapshot {
+  tabId: number | null
+  at: number | null
+  quests: Record<string, QuestListEntry>
+  responseIds: string[]
+  execCount: number | null
+  total: number | null
+}
+
+export interface PoiActiveQuest {
+  detail?: {
+    api_state?: number
+    api_progress_flag?: number
+  }
+  time?: number
+}
+
+export interface StatusInfo {
+  status: QuestStatus
+  evidence: 'direct' | 'manual' | 'observed' | 'inferred' | 'unknown'
+  reason: string
+  inferred: boolean
+  rewardPending?: boolean
+  period?: string
+}
+
+export interface StatusContext {
+  snapshot?: QuestSnapshot | null
+  observed?: ObservedLog
+  manual?: Record<string, QuestStatus>
+  now?: number
+}
+
+export interface StatusSummary {
+  completed: number
+  unlocked: number
+  active: number
+  locked: number
+  unknown: number
+}
+
+export interface FilterState {
+  scope: 'all' | 'chain'
+  /** Include upstream prerequisites in a chain view. */
+  chainPre: boolean
+  /** Include downstream successors in a chain view. */
+  chainPost: boolean
+  targetId: string | null
+  search: string
+  statuses: Record<QuestStatus, boolean>
+  frequencies: Record<Frequency, boolean>
+  categories: Record<QuestCategory, boolean>
+  showEdges: boolean
+  showIds: boolean
+  showMissing: boolean
+}
+
+export interface VisibleGraph {
+  ids: Set<string>
+  edges: GraphEdge[]
+  total: number
+  hidden: number
+}
+
+export interface LayoutNode {
+  id: string
+  layer: number
+  order: number
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface LayoutEdge {
+  from: string
+  to: string
+  points: Array<[number, number]>
+}
+
+export interface GraphLayout {
+  nodes: Map<string, LayoutNode>
+  edges: LayoutEdge[]
+  layers: string[][]
+  width: number
+  height: number
+  signature: string
+}
+
+export interface ViewTransform {
+  x: number
+  y: number
+  scale: number
+}

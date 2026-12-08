@@ -1,0 +1,48 @@
+{
+  "name": "poi-plugin-mission-tree",
+  "version": "0.1.0",
+  "description": "POI Visual Task Tree Manager: Task Dependencies, Status, and Upstream/Downstream Chain Browsing",
+  "main": "src/index.tsx",
+  "author": "coin_lu",
+  "license": "MIT",
+  "keywords": [
+    "poi",
+    "poi-plugin",
+    "kancolle",
+    "quest",
+    "graph"
+  ],
+  "files": [
+    "src",
+    "assets",
+    "data",
+    "docs"
+  ],
+  "scripts": {
+    "test": "node --no-warnings --test tests/*.test.ts",
+    "build:data": "node scripts/build-data.mjs",
+    "check:babel": "node scripts/check-babel.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "poiPlugin": {
+    "title": "任务有树",
+    "description": "以有向图浏览任务前置/后置关系，显示实时任务状态",
+    "icon": "fa/sitemap",
+    "priority": 8,
+    "apiVer": {
+      "12.0.0": "0.1.0"
+    }
+  },
+  "devDependencies": {
+    "@babel/core": "^7.26.0",
+    "@blueprintjs/core": "^6.12.1",
+    "@babel/plugin-transform-dynamic-import": "^7.25.9",
+    "@babel/preset-env": "^7.26.0",
+    "@babel/preset-react": "^7.26.0",
+    "@babel/preset-typescript": "^7.26.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "typescript": "^5.7.0"
+  }
+}

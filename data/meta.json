@@ -1,0 +1,436 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-06T20:47:29.912Z",
+  "dataVersions": {
+    "kcwiki": "3f00738844488594eec2593f784a5831386632e7",
+    "kcanotify": "2026112501"
+  },
+  "dataSources": {
+    "kcwiki": "https://raw.githubusercontent.com/kcwikizh/kcQuests/3f00738844488594eec2593f784a5831386632e7/quests-scn.json",
+    "kcanotify": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/quests-scn.json"
+  },
+  "counts": {
+    "nodes": 652,
+    "edges": 904,
+    "roots": 27,
+    "leaves": 222,
+    "withDescription": 652,
+    "withRewards": 652,
+    "unresolvedQuests": 5,
+    "supplementedQuests": 4
+  },
+  "frequencies": {
+    "single": 507,
+    "daily": 24,
+    "weekly": 22,
+    "monthly": 14,
+    "quarterly": 28,
+    "yearly": 57
+  },
+  "categories": {
+    "composition": 96,
+    "sortie": 281,
+    "exercise": 66,
+    "expedition": 43,
+    "supply": 4,
+    "arsenal": 151,
+    "modernization": 11
+  },
+  "categoryLists": {
+    "daily": 24,
+    "weekly": 22,
+    "monthly": 14,
+    "quarterly": 28,
+    "yearly": 57,
+    "single": 507
+  },
+  "sources": {
+    "kcwiki": 646,
+    "kcanotify": 6
+  },
+  "roots": [
+    "101",
+    "202",
+    "301",
+    "348",
+    "353",
+    "369",
+    "438",
+    "601",
+    "640",
+    "701",
+    "714",
+    "866",
+    "867",
+    "1017",
+    "1045",
+    "1047",
+    "1050",
+    "1051",
+    "1053",
+    "1107",
+    "1110",
+    "1144",
+    "1148",
+    "1151",
+    "1152",
+    "1164",
+    "1170"
+  ],
+  "leaves": [
+    "140",
+    "142",
+    "187",
+    "211",
+    "212",
+    "222",
+    "241",
+    "244",
+    "251",
+    "252",
+    "254",
+    "256",
+    "257",
+    "261",
+    "262",
+    "268",
+    "277",
+    "282",
+    "286",
+    "288",
+    "297",
+    "314",
+    "315",
+    "316",
+    "318",
+    "319",
+    "325",
+    "326",
+    "328",
+    "332",
+    "336",
+    "338",
+    "339",
+    "342",
+    "344",
+    "345",
+    "346",
+    "347",
+    "351",
+    "353",
+    "354",
+    "355",
+    "362",
+    "364",
+    "366",
+    "369",
+    "381",
+    "386",
+    "404",
+    "409",
+    "411",
+    "417",
+    "428",
+    "434",
+    "436",
+    "437",
+    "438",
+    "440",
+    "443",
+    "444",
+    "445",
+    "501",
+    "504",
+    "613",
+    "614",
+    "615",
+    "616",
+    "620",
+    "623",
+    "628",
+    "631",
+    "633",
+    "637",
+    "639",
+    "640",
+    "645",
+    "650",
+    "651",
+    "652",
+    "653",
+    "654",
+    "655",
+    "656",
+    "657",
+    "660",
+    "663",
+    "666",
+    "667",
+    "668",
+    "670",
+    "671",
+    "672",
+    "675",
+    "677",
+    "678",
+    "681",
+    "683",
+    "684",
+    "686",
+    "687",
+    "688",
+    "691",
+    "692",
+    "696",
+    "698",
+    "705",
+    "715",
+    "717",
+    "719",
+    "807",
+    "813",
+    "816",
+    "822",
+    "830",
+    "833",
+    "834",
+    "842",
+    "845",
+    "847",
+    "848",
+    "852",
+    "853",
+    "857",
+    "858",
+    "862",
+    "863",
+    "865",
+    "866",
+    "868",
+    "872",
+    "874",
+    "877",
+    "879",
+    "881",
+    "885",
+    "887",
+    "888",
+    "890",
+    "895",
+    "898",
+    "903",
+    "911",
+    "912",
+    "913",
+    "914",
+    "915",
+    "916",
+    "918",
+    "922",
+    "928",
+    "930",
+    "935",
+    "936",
+    "937",
+    "939",
+    "940",
+    "943",
+    "945",
+    "948",
+    "949",
+    "952",
+    "968",
+    "969",
+    "973",
+    "975",
+    "978",
+    "981",
+    "983",
+    "989",
+    "993",
+    "996",
+    "998",
+    "1003",
+    "1004",
+    "1005",
+    "1007",
+    "1008",
+    "1010",
+    "1012",
+    "1013",
+    "1016",
+    "1019",
+    "1021",
+    "1025",
+    "1029",
+    "1033",
+    "1042",
+    "1044",
+    "1045",
+    "1047",
+    "1051",
+    "1052",
+    "1053",
+    "1104",
+    "1107",
+    "1108",
+    "1109",
+    "1110",
+    "1113",
+    "1120",
+    "1123",
+    "1128",
+    "1129",
+    "1130",
+    "1132",
+    "1133",
+    "1134",
+    "1137",
+    "1139",
+    "1140",
+    "1141",
+    "1142",
+    "1143",
+    "1144",
+    "1145",
+    "1148",
+    "1151",
+    "1154",
+    "1163",
+    "1167",
+    "1170",
+    "1172"
+  ],
+  "cycles": [],
+  "unresolved": [
+    {
+      "questId": "644",
+      "codes": [
+        "Cs1"
+      ],
+      "supplemented": true
+    },
+    {
+      "questId": "652",
+      "codes": [
+        "C2"
+      ],
+      "supplemented": true
+    },
+    {
+      "questId": "867",
+      "codes": [
+        "2611Cw3"
+      ],
+      "supplemented": false
+    },
+    {
+      "questId": "1017",
+      "codes": [
+        "2409B1"
+      ],
+      "supplemented": false
+    },
+    {
+      "questId": "1036",
+      "codes": [
+        "2507C1"
+      ],
+      "supplemented": false
+    },
+    {
+      "questId": "1143",
+      "codes": [
+        "2409B1"
+      ],
+      "supplemented": false
+    },
+    {
+      "questId": "1155",
+      "codes": [
+        "2508B1"
+      ],
+      "supplemented": false
+    },
+    {
+      "questId": "1158",
+      "codes": [
+        "2412B5"
+      ],
+      "supplemented": true
+    }
+  ],
+  "audit": {
+    "source": "TsunKit",
+    "url": "https://tsunkit.net/quests",
+    "modified": "2026-11-26",
+    "conflictCount": 88,
+    "supplementCount": 4,
+    "note": "Derived audit/conflict/supplement snippets only; not the full TsunKit database. TsunKit data has no confirmed redistribution license; see README."
+  },
+  "warnings": [
+    {
+      "type": "supplemented-prerequisite",
+      "questIds": [
+        "644"
+      ],
+      "message": "任务 644 使用了 TsunKit 备用前置关系：643。"
+    },
+    {
+      "type": "supplemented-prerequisite",
+      "questIds": [
+        "652"
+      ],
+      "message": "任务 652 使用了 TsunKit 备用前置关系：303, 604, 648。"
+    },
+    {
+      "type": "unresolved-prerequisite",
+      "questIds": [
+        "867"
+      ],
+      "message": "任务 867 的前置编号 2611Cw3 在上游数据中不存在，已保留为警告，不生成虚假节点。"
+    },
+    {
+      "type": "unresolved-prerequisite",
+      "questIds": [
+        "1017"
+      ],
+      "message": "任务 1017 的前置编号 2409B1 在上游数据中不存在，已保留为警告，不生成虚假节点。"
+    },
+    {
+      "type": "supplemented-prerequisite",
+      "questIds": [
+        "1019"
+      ],
+      "message": "任务 1019 使用了 TsunKit 备用前置关系：376。"
+    },
+    {
+      "type": "unresolved-prerequisite",
+      "questIds": [
+        "1036"
+      ],
+      "message": "任务 1036 的前置编号 2507C1 在上游数据中不存在，已保留为警告，不生成虚假节点。"
+    },
+    {
+      "type": "unresolved-prerequisite",
+      "questIds": [
+        "1143"
+      ],
+      "message": "任务 1143 的前置编号 2409B1 在上游数据中不存在，已保留为警告，不生成虚假节点。"
+    },
+    {
+      "type": "unresolved-prerequisite",
+      "questIds": [
+        "1155"
+      ],
+      "message": "任务 1155 的前置编号 2508B1 在上游数据中不存在，已保留为警告，不生成虚假节点。"
+    },
+    {
+      "type": "supplemented-prerequisite",
+      "questIds": [
+        "1158"
+      ],
+      "message": "任务 1158 使用了 TsunKit 备用前置关系：317。"
+    }
+  ]
+}
