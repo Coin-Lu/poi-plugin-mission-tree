@@ -110,6 +110,11 @@ export function computeStatuses(
   const isSatisfied = (node: QuestNodeData, item: NodeFacts | undefined): boolean =>
     Boolean(item && item.ever) && (!isPeriodicFrequency(node.frequency) || isFresh(node, item))
 
+  // Prerequisite codes the static data could not resolve are a data gap, not a
+  // satisfied condition: never guess completion for or through such a quest.
+  const hasDataGap = (node: QuestNodeData): boolean =>
+    Boolean(node.unresolvedPrerequisites && node.unresolvedPrerequisites.length)
+
   const addSeed = (
     id: string,
     frequency: Frequency,
@@ -279,6 +284,7 @@ export function computeStatuses(
       const existing = facts.get(node.id)
       if (existing?.ever || existing?.status || lockedBy.has(node.id)) continue
       if (isPeriodicFrequency(node.frequency)) continue
+      if (hasDataGap(node)) continue
       const pres = preOf(node.id)
       if (pres.length === 0) continue
       const satisfied = pres.every((id) => {
@@ -357,7 +363,9 @@ export function computeStatuses(
       result.set(node.id, {
         status: 'unknown',
         evidence: 'unknown',
-        reason: '没有前置任务，也没有任务列表状态，无法确定',
+        reason: hasDataGap(node)
+          ? '上游数据无法解析该任务的前置编号，无法确定'
+          : '没有前置任务，也没有任务列表状态，无法确定',
         inferred: true,
       })
       continue
@@ -370,8 +378,9 @@ export function computeStatuses(
     result.set(node.id, {
       status: 'unknown',
       evidence: 'unknown',
-      reason:
-        unsatisfied.length === 0
+      reason: hasDataGap(node)
+        ? '上游数据无法解析该任务的部分前置编号，无法确定'
+        : unsatisfied.length === 0
           ? '全部前置任务已完成，但周期任务的当前周期状态无法确认'
           : staleOnly
             ? '全部前置任务已完成，但当前周期状态无法确认'

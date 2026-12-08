@@ -409,3 +409,23 @@ test('a periodic completion expires once the period rolls over', () => {
   assert.equal(after.get('1')?.status, 'unknown')
   assert.equal(after.get('1')?.clearedEver, true)
 })
+
+test('unresolved prerequisite codes block completion inference', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'single', pre: ['1'], unresolved: ['Cs1'] },
+    { id: '3', frequency: 'single', pre: ['2'] },
+  ])
+  const statuses = computeStatuses(graph, { manual: { '1': 'completed' }, now: NOW })
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('2')?.status, 'unknown')
+  assert.equal(statuses.get('2')?.reason.includes('无法解析'), true)
+  assert.equal(statuses.get('3')?.status, 'unknown')
+})
+
+test('a quest whose only prerequisites are unresolved stays unknown', () => {
+  const { graph } = makeGraph([{ id: '867', frequency: 'single', unresolved: ['2611Cw3'] }])
+  const statuses = computeStatuses(graph, { snapshot: makeSnapshot({}), now: NOW })
+  assert.equal(statuses.get('867')?.status, 'unknown')
+  assert.equal(statuses.get('867')?.reason.includes('无法解析'), true)
+})

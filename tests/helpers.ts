@@ -20,6 +20,7 @@ export interface QuestSpec {
   wikiId?: string
   category?: QuestCategory
   supplement?: boolean
+  unresolved?: string[]
 }
 
 export function makeDataset(specs: QuestSpec[]): QuestDataset {
@@ -39,6 +40,7 @@ export function makeDataset(specs: QuestSpec[]): QuestDataset {
       source: 'kcwiki' as const,
       confidence: 'high' as const,
       ...(spec.supplement ? { prereqSource: 'tsunkit-supplement' as const } : {}),
+      ...(spec.unresolved ? { unresolvedPrerequisites: spec.unresolved } : {}),
     })),
     meta: {
       schemaVersion: 1,
