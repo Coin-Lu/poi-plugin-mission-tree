@@ -19,10 +19,12 @@ interface QuestListAction {
     api_list?: unknown[]
     api_exec_count?: number
     api_count?: number
+    api_disp_page?: number
     api_quest_id?: number | string
   }
   postBody?: {
     api_tab_id?: number | string
+    api_disp_page?: number | string
     api_quest_id?: number | string
   }
   at?: number
@@ -99,11 +101,18 @@ export function reducer(state: PluginState = initialState, action: QuestListActi
     // questlist response. Drop it immediately so the list/status update now.
     const quests = { ...state.snapshot.quests }
     delete quests[id]
+    const responseIds = state.snapshot.responseIds.filter((responseId) => responseId !== id)
     return {
       snapshot: {
         ...state.snapshot,
         quests,
-        responseIds: state.snapshot.responseIds.filter((responseId) => responseId !== id),
+        responseIds,
+        // The list no longer matches the server count, so absence of other
+        // quests is not authoritative until the next full response arrives.
+        listComplete:
+          state.snapshot.listComplete &&
+          state.snapshot.total !== null &&
+          responseIds.length >= state.snapshot.total,
       },
     }
   }
@@ -113,16 +122,35 @@ export function reducer(state: PluginState = initialState, action: QuestListActi
   const now = action.at ?? Date.now()
   const tabId =
     action.postBody?.api_tab_id === undefined ? null : Number(action.postBody.api_tab_id)
-  // Tab 0 is the game's "all quests" tab, so its response is authoritative:
-  // replacing the snapshot removes quests that disappeared after completion.
-  // Other tabs are merged because they only cover one frequency/category.
-  const quests: Record<string, QuestListEntry> = tabId === 0 ? {} : { ...(state.snapshot?.quests || {}) }
-  const responseIds: string[] = []
+  const page = Math.max(
+    1,
+    Number(action.postBody?.api_disp_page ?? body.api_disp_page ?? 1) || 1
+  )
+  const total = body.api_count === undefined ? null : Number(body.api_count)
+  const previous = state.snapshot
+  // Tab 0 is the game's "all quests" tab, so its responses describe the whole
+  // list. The list is paged (api_count is the tab total), therefore page 1
+  // starts a new generation and later pages of the same generation are merged
+  // into it instead of replacing it. Other tabs only cover one
+  // frequency/category and are merged into whatever we already know.
+  const tabZero = tabId === 0
+  const continuesGeneration =
+    tabZero &&
+    page > 1 &&
+    previous?.tabId === 0 &&
+    (total === null ? previous.total === null : previous.total === total)
+  const replace = tabZero && !continuesGeneration
+  const quests: Record<string, QuestListEntry> = replace ? {} : { ...(previous?.quests || {}) }
+  const responseIds: string[] = replace
+    ? []
+    : tabZero
+      ? [...new Set(previous?.responseIds || [])]
+      : []
   for (const raw of body.api_list) {
     const parsed = asEntry(raw, now)
     if (!parsed) continue
     quests[parsed.id] = parsed.entry
-    responseIds.push(parsed.id)
+    if (!responseIds.includes(parsed.id)) responseIds.push(parsed.id)
   }
   const snapshot: QuestSnapshot = {
     tabId: Number.isFinite(tabId as number) ? (tabId as number) : null,
@@ -130,7 +158,9 @@ export function reducer(state: PluginState = initialState, action: QuestListActi
     quests,
     responseIds,
     execCount: body.api_exec_count === undefined ? null : Number(body.api_exec_count),
-    total: body.api_count === undefined ? null : Number(body.api_count),
+    total,
+    // Only the all-quests tab can prove that a quest is not being offered.
+    listComplete: tabZero && total !== null && responseIds.length >= total,
   }
   return { snapshot }
 }

@@ -378,6 +378,7 @@ export function mergeActiveQuests(
     responseIds: snapshot?.responseIds || [],
     execCount: snapshot?.execCount ?? null,
     total: snapshot?.total ?? null,
+    listComplete: snapshot?.listComplete === true,
   }
 }
 

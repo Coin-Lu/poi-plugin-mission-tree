@@ -105,6 +105,7 @@ test('runtime nodes are created for unknown live quest ids and merged without mu
     responseIds: ['900'],
     execCount: 1,
     total: 1,
+    listComplete: true,
   })
   assert.equal(nodes.has('900'), true)
   assert.equal(dataset.nodes.has('900'), false)

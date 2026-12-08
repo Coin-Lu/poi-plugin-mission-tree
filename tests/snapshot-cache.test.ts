@@ -38,6 +38,7 @@ function snapshot(): QuestSnapshot {
     responseIds: ['101', '102'],
     execCount: 1,
     total: 2,
+    listComplete: true,
   }
 }
 
