@@ -12,12 +12,39 @@ const WRAPPED_KEY = '_'
  * (including every api_state=1 entry), which made the unlocked count always 0.
  * Accept the flat shape as well so reducer-only previews/tests keep working.
  */
-export function selectPluginSnapshot(extensionState: unknown): QuestSnapshot | null {
+function pluginStateObject(extensionState: unknown): Record<string, unknown> | null {
   if (!extensionState || typeof extensionState !== 'object') return null
   const outer = extensionState as Record<string, unknown>
   const wrapped = outer[WRAPPED_KEY]
-  const inner =
-    wrapped && typeof wrapped === 'object' ? (wrapped as Record<string, unknown>) : outer
-  const snapshot = inner.snapshot
+  return wrapped && typeof wrapped === 'object' ? (wrapped as Record<string, unknown>) : outer
+}
+
+export function selectPluginSnapshot(extensionState: unknown): QuestSnapshot | null {
+  const inner = pluginStateObject(extensionState)
+  const snapshot = inner?.snapshot
   return snapshot && typeof snapshot === 'object' ? (snapshot as QuestSnapshot) : null
+}
+
+export interface PendingListProgress {
+  /** Quests received so far for the all-quests tab generation. */
+  received: number
+  /** Quest count the tab reported; the list is complete at this many. */
+  total: number
+}
+
+/**
+ * Progress of the all-quests tab pages that have not covered the whole list
+ * yet. Such pages are held back instead of becoming the snapshot, so the UI
+ * can tell the user that paging through the tab is what unlocks an update.
+ */
+export function selectPendingListProgress(
+  extensionState: unknown
+): PendingListProgress | null {
+  const pending = pluginStateObject(extensionState)?.pending
+  if (!pending || typeof pending !== 'object') return null
+  const value = pending as Record<string, unknown>
+  const received = Array.isArray(value.responseIds) ? value.responseIds.length : 0
+  const total = typeof value.total === 'number' ? value.total : null
+  if (received === 0 || total === null || received >= total) return null
+  return { received, total }
 }

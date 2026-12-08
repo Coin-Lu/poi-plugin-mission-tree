@@ -88,6 +88,21 @@ test('corrupt quest entries are dropped without losing valid entries', () => {
   assert.deepEqual(Object.keys(loaded.snapshot.quests), ['101'])
 })
 
+test('only complete snapshots are cached', () => {
+  installStorage()
+  assert.equal(saveCachedSnapshot({ ...snapshot(), listComplete: false }, 5000), false)
+  assert.equal(loadCachedSnapshot(5000), null)
+  saveCachedSnapshot(snapshot(), 5000)
+  const stored = JSON.parse(
+    (globalThis as unknown as { localStorage: { getItem: (key: string) => string | null } })
+      .localStorage.getItem(SNAPSHOT_CACHE_KEY) as string
+  )
+  stored.snapshot.listComplete = false
+  ;(globalThis as unknown as { localStorage: { setItem: (key: string, value: string) => void } })
+    .localStorage.setItem(SNAPSHOT_CACHE_KEY, JSON.stringify(stored))
+  assert.equal(loadCachedSnapshot(5000), null)
+})
+
 test('empty snapshots are not cached and clear removes the entry', () => {
   const data = installStorage()
   assert.equal(

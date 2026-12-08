@@ -487,10 +487,11 @@ export function recordObservations(
     }
   }
 
-  // Only compare two consecutive full-tab responses. A quest disappearing from
-  // the complete list between such responses is evidence of completion for
-  // daily/weekly/etc. quests, but never the sole basis for "locked".
-  if (previous && previous.tabId === 0 && next.tabId === 0) {
+  // Only compare two consecutive complete all-quests responses. A quest
+  // disappearing from the complete list between such responses is evidence of
+  // completion for daily/weekly/etc. quests, but never the sole basis for
+  // "locked". A partial list would make quests on other pages look finished.
+  if (previous && next && previous.listComplete && next.listComplete && previous.tabId === 0 && next.tabId === 0) {
     const nextIds = new Set(next.responseIds)
     const previousIds = new Set(previous.responseIds)
     for (const id of previousIds) {

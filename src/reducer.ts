@@ -6,11 +6,35 @@ export const QUEST_STOP_ACTION = '@@Response/kcsapi/api_req_quest/stop'
 export const QUEST_CLEAR_ACTION = '@@Response/kcsapi/api_req_quest/clearitemget'
 
 export interface PluginState {
+  /**
+   * Last snapshot that covered the whole all-quests tab. Partial responses
+   * never become the state, so every snapshot is an authoritative list.
+   */
   snapshot: QuestSnapshot | null
+  /**
+   * Pages of the current all-quests generation received so far. They are
+   * promoted to `snapshot` only once they cover the whole list.
+   */
+  pending: QuestSnapshot | null
 }
 
 export const initialState: PluginState = {
   snapshot: null,
+  pending: null,
+}
+
+/** Apply a mutation to both the authoritative and the partially received list. */
+function mapLists(
+  state: PluginState,
+  update: (snapshot: QuestSnapshot) => QuestSnapshot | null
+): PluginState {
+  const snapshot = state.snapshot ? update(state.snapshot) : null
+  const pending = state.pending ? update(state.pending) : null
+  if (snapshot === state.snapshot && pending === state.pending) return state
+  return {
+    snapshot: snapshot === null ? state.snapshot : snapshot,
+    pending: pending === state.pending ? state.pending : pending,
+  }
 }
 
 interface QuestListAction {
@@ -56,65 +80,53 @@ export function reducer(state: PluginState = initialState, action: QuestListActi
   if (!action) return state
   if (action.type === QUEST_START_ACTION) {
     const id = questIdOf(action)
-    if (!id || !state.snapshot) return state
-    const existing = state.snapshot.quests[id]
+    if (!id) return state
     const now = action.at ?? Date.now()
-    return {
-      snapshot: {
-        ...state.snapshot,
+    return mapLists(state, (snapshot) => {
+      const existing = snapshot.quests[id]
+      if (!existing) return snapshot
+      return {
+        ...snapshot,
         quests: {
-          ...state.snapshot.quests,
-          [id]: {
-            ...(existing || {}),
-            state: 2,
-            progress: existing?.progress ?? 0,
-            updatedAt: now,
-          },
+          ...snapshot.quests,
+          [id]: { ...existing, state: 2, progress: existing.progress ?? 0, updatedAt: now },
         },
-      },
-    }
+      }
+    })
   }
   if (action.type === QUEST_STOP_ACTION) {
     const id = questIdOf(action)
-    if (!id || !state.snapshot || !state.snapshot.quests[id]) return state
+    if (!id) return state
     const now = action.at ?? Date.now()
-    return {
-      snapshot: {
-        ...state.snapshot,
+    return mapLists(state, (snapshot) => {
+      const existing = snapshot.quests[id]
+      if (!existing) return snapshot
+      return {
+        ...snapshot,
         quests: {
-          ...state.snapshot.quests,
-          [id]: {
-            ...state.snapshot.quests[id],
-            state: 1,
-            progress: 0,
-            updatedAt: now,
-          },
+          ...snapshot.quests,
+          [id]: { ...existing, state: 1, progress: 0, updatedAt: now },
         },
-      },
-    }
+      }
+    })
   }
   if (action.type === QUEST_CLEAR_ACTION) {
     const id = questIdOf(action)
-    if (!id || !state.snapshot || !state.snapshot.quests[id]) return state
+    if (!id) return state
     // Claiming the reward removes the quest from POI's activeQuests, but the
-    // plugin snapshot would otherwise keep it as state 3 until the next full
-    // questlist response. Drop it immediately so the list/status update now.
-    const quests = { ...state.snapshot.quests }
-    delete quests[id]
-    const responseIds = state.snapshot.responseIds.filter((responseId) => responseId !== id)
-    return {
-      snapshot: {
-        ...state.snapshot,
+    // snapshot would otherwise keep it as state 3 until the next full questlist
+    // response. Drop it immediately. The snapshot is still the complete list
+    // the server returned, so it stays authoritative for absence inference.
+    return mapLists(state, (snapshot) => {
+      if (!snapshot.quests[id]) return snapshot
+      const quests = { ...snapshot.quests }
+      delete quests[id]
+      return {
+        ...snapshot,
         quests,
-        responseIds,
-        // The list no longer matches the server count, so absence of other
-        // quests is not authoritative until the next full response arrives.
-        listComplete:
-          state.snapshot.listComplete &&
-          state.snapshot.total !== null &&
-          responseIds.length >= state.snapshot.total,
-      },
-    }
+        responseIds: snapshot.responseIds.filter((responseId) => responseId !== id),
+      }
+    })
   }
   if (action.type !== QUESTLIST_ACTION) return state
   const body = action.body
@@ -122,47 +134,51 @@ export function reducer(state: PluginState = initialState, action: QuestListActi
   const now = action.at ?? Date.now()
   const tabId =
     action.postBody?.api_tab_id === undefined ? null : Number(action.postBody.api_tab_id)
+  // api_tab_id selects a frequency/category tab (0 = all quests, 1 = daily, …).
+  // Only the all-quests tab describes the whole list, so any other tab must
+  // never become the snapshot state.
+  if (tabId !== 0) return state
   const page = Math.max(
     1,
     Number(action.postBody?.api_disp_page ?? body.api_disp_page ?? 1) || 1
   )
   const total = body.api_count === undefined ? null : Number(body.api_count)
-  const previous = state.snapshot
-  // Tab 0 is the game's "all quests" tab, so its responses describe the whole
-  // list. The list is paged (api_count is the tab total), therefore page 1
-  // starts a new generation and later pages of the same generation are merged
-  // into it instead of replacing it. Other tabs only cover one
-  // frequency/category and are merged into whatever we already know.
-  const tabZero = tabId === 0
+  // The game normally sends the whole tab in one response and pages it on its
+  // own; api_count lets us verify that. Should a response ever be shorter than
+  // the tab total, page 1 starts a new generation and later pages of the same
+  // generation are merged into it instead of being published on their own.
+  const previous = state.pending
   const continuesGeneration =
-    tabZero &&
     page > 1 &&
     previous?.tabId === 0 &&
     (total === null ? previous.total === null : previous.total === total)
-  const replace = tabZero && !continuesGeneration
-  const quests: Record<string, QuestListEntry> = replace ? {} : { ...(previous?.quests || {}) }
-  const responseIds: string[] = replace
-    ? []
-    : tabZero
-      ? [...new Set(previous?.responseIds || [])]
-      : []
+  const base = continuesGeneration ? previous : null
+  const quests: Record<string, QuestListEntry> = base ? { ...base.quests } : {}
+  const responseIds: string[] = base ? [...base.responseIds] : []
   for (const raw of body.api_list) {
     const parsed = asEntry(raw, now)
     if (!parsed) continue
     quests[parsed.id] = parsed.entry
     if (!responseIds.includes(parsed.id)) responseIds.push(parsed.id)
   }
-  const snapshot: QuestSnapshot = {
-    tabId: Number.isFinite(tabId as number) ? (tabId as number) : null,
+  const candidate: QuestSnapshot = {
+    tabId: 0,
     at: now,
     quests,
     responseIds,
     execCount: body.api_exec_count === undefined ? null : Number(body.api_exec_count),
     total,
-    // Only the all-quests tab can prove that a quest is not being offered.
-    listComplete: tabZero && total !== null && responseIds.length >= total,
+    listComplete: total !== null && responseIds.length >= total,
   }
-  return { snapshot }
+  if (candidate.listComplete) return { snapshot: candidate, pending: null }
+  if (total !== null) {
+    // The response does not cover the tab (unexpected, or a paged response):
+    // keep it aside and leave the previous complete snapshot authoritative.
+    return { snapshot: state.snapshot, pending: candidate }
+  }
+  // Without api_count the response cannot be verified. Lists are normally sent
+  // whole, so accept it as the current state but keep absence inference off.
+  return { snapshot: candidate, pending: null }
 }
 
 export default reducer

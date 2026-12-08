@@ -295,6 +295,20 @@ test('recordObservations records state 3 and disappearance only on full-tab comp
   assert.equal(tabOne.log['2'], undefined)
 })
 
+test('disappearance is only compared between complete lists', () => {
+  const dataset = makeDataset([{ id: '1', frequency: 'single' }, { id: '2', frequency: 'single' }])
+  const first = makeSnapshot({ '1': [1], '2': [2] }, 0, NOW)
+  const partial = { ...makeSnapshot({ '1': [1] }, 0, NOW + 1000), listComplete: false }
+  const result = recordObservations(first, partial, {}, dataset, NOW + 1000)
+  assert.equal(result.changed, false)
+  assert.equal(result.log['2'], undefined)
+
+  // With two complete lists the same disappearance is real evidence.
+  const complete = makeSnapshot({ '1': [1] }, 0, NOW + 1000)
+  const recorded = recordObservations(first, complete, {}, dataset, NOW + 1000)
+  assert.equal(recorded.log['2']?.source, 'disappeared')
+})
+
 test('state 1 clears an old observed completion', () => {
   const dataset = makeDataset([{ id: '1', frequency: 'daily' }])
   const log: ObservedLog = { '1': { at: NOW, period: '2026-05-15', source: 'questlist' } }

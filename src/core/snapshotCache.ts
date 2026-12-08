@@ -89,7 +89,9 @@ export function loadCachedSnapshot(now: number = Date.now()): CachedSnapshot | n
     const savedAt = finiteNumber(value.savedAt)
     if (savedAt === null || savedAt > now + 5 * 60 * 1000) return null
     const snapshot = sanitizeSnapshot(value.snapshot)
-    if (!snapshot) return null
+    // Only a snapshot that covered the whole list is worth restoring: every
+    // inference in the plugin assumes the snapshot is authoritative.
+    if (!snapshot || !snapshot.listComplete) return null
     return { snapshot, savedAt }
   } catch {
     return null
@@ -99,7 +101,7 @@ export function loadCachedSnapshot(now: number = Date.now()): CachedSnapshot | n
 /** Persist the latest live snapshot. Never throws if storage is unavailable. */
 export function saveCachedSnapshot(snapshot: QuestSnapshot, now: number = Date.now()): boolean {
   const sanitized = sanitizeSnapshot(snapshot)
-  if (!sanitized) return false
+  if (!sanitized || !sanitized.listComplete) return false
   return writeStorage(
     SNAPSHOT_CACHE_KEY,
     JSON.stringify({ version: SNAPSHOT_CACHE_VERSION, savedAt: now, snapshot: sanitized })
