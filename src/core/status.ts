@@ -274,30 +274,49 @@ export function computeStatuses(
     }
   }
 
-  // Pass 4: for a non-periodic quest, all prerequisites being satisfied proves
-  // completion: there is no reset boundary that could invalidate it. Periodic
-  // quests stay unknown because an incomplete one would be visible in the list.
+  // Absence is only evidence when the snapshot really covers the whole
+  // all-quests tab, and the riskier direction is opt-in.
+  const settings = context.settings || {}
+  const listKnown = Boolean(snapshot && snapshot.listComplete && snapshot.at !== null)
+  const canAssumeAbsence = listKnown && settings.assumeAbsentCompleted === true
+  const isAbsent = (node: QuestNodeData): boolean =>
+    canAssumeAbsence && !(snapshot as QuestSnapshot).quests[node.id]
+  // A periodic conclusion is only valid inside the period of the snapshot it
+  // was read from; an older complete list says nothing about this cycle.
+  const snapshotInPeriod = (node: QuestNodeData): boolean =>
+    !isPeriodicFrequency(node.frequency) ||
+    periodKey(node.frequency, (snapshot as QuestSnapshot).at as number) ===
+      periodKey(node.frequency, now)
+
+  // Pass 4: all prerequisites being satisfied proves completion for a
+  // non-periodic quest: there is no reset boundary that could invalidate it.
+  // Periodic quests and quests without known prerequisites would simply be
+  // visible while unfinished, so they need the opt-in absence proof instead.
   let inferredChanged = true
   while (inferredChanged) {
     inferredChanged = false
     for (const node of graph.nodes.values()) {
       const existing = facts.get(node.id)
       if (existing?.ever || existing?.status || lockedBy.has(node.id)) continue
-      if (isPeriodicFrequency(node.frequency)) continue
       if (hasDataGap(node)) continue
       const pres = preOf(node.id)
-      if (pres.length === 0) continue
       const satisfied = pres.every((id) => {
         const preNode = graph.nodes.get(id)
         return preNode ? isSatisfied(preNode, facts.get(id)) : false
       })
       if (!satisfied) continue
+      const requiresAbsence = isPeriodicFrequency(node.frequency) || pres.length === 0
+      if (requiresAbsence && !(isAbsent(node) && snapshotInPeriod(node))) continue
       const item = ensure(node.id)
       item.ever = true
       item.periods.add(periodKey(node.frequency, now))
-      item.evidence = 'inferred'
+      // Absence-based conclusions are assumptions, not proofs: the complete
+      // list cannot rule out an unlock gate that is not a quest prerequisite.
+      item.evidence = requiresAbsence ? 'assumed' : 'inferred'
       item.inferred = true
-      item.reason = '全部前置任务已完成，推断该非周期任务已完成'
+      item.reason = requiresAbsence
+        ? '未出现在完整任务列表中且前置已满足，推断已完成'
+        : '全部前置任务已完成，推断该非周期任务已完成'
       inferredChanged = true
     }
   }

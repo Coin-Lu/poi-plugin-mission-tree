@@ -4,6 +4,7 @@ import questData from '../data/quests.json'
 import type {
   ChainMode,
   FilterState,
+  InferenceSettings,
   QuestCategory,
   QuestDataset,
   QuestStatus,
@@ -21,6 +22,7 @@ import { filterListQuests } from './core/list.ts'
 import { summarizeQuestRecords } from './core/progress.ts'
 import { cloneListFilter } from './core/filter.ts'
 import { loadTrackedIds, saveTrackedIds, toggleTracked } from './core/tracking.ts'
+import { loadSettings, saveSettings } from './core/settings.ts'
 import {
   loadOverrides,
   manualStatusMap,
@@ -72,12 +74,16 @@ export function App(): React.ReactElement {
   )
 
   const [statusOverrides, setStatusOverrides] = useState(() => loadOverrides())
+  const [inference, setInference] = useState<InferenceSettings>(() => loadSettings())
   const manualStatuses = useMemo(() => manualStatusMap(statusOverrides), [statusOverrides])
   const [trackedIds, setTrackedIds] = useState<string[]>(() => loadTrackedIds())
   const [tsunkit, setTsunKit] = useState<TsunKitImport | null>(() => loadTsunKitImport())
   useEffect(() => {
     saveOverrides(statusOverrides)
   }, [statusOverrides])
+  useEffect(() => {
+    saveSettings(inference)
+  }, [inference])
   useEffect(() => {
     saveTrackedIds(trackedIds)
   }, [trackedIds])
@@ -95,8 +101,9 @@ export function App(): React.ReactElement {
         snapshot: effectiveSnapshot,
         observed,
         manual: statusOverrides.statuses,
+        settings: inference,
       }),
-    [graph, effectiveSnapshot, observed, statusOverrides.statuses]
+    [graph, effectiveSnapshot, observed, statusOverrides.statuses, inference]
   )
   const summary = useMemo(() => summarizeStatuses(statuses), [statuses])
   const categoryCounts = useMemo(() => {
@@ -295,6 +302,18 @@ export function App(): React.ReactElement {
                 ? ` · 页签 ${effectiveSnapshot.tabId}`
                 : ''}
             </span>
+            {effectiveSnapshot && effectiveSnapshot.tabId === 0 ? (
+              <span
+                className={effectiveSnapshot.listComplete ? 'mt-sync-ok' : 'mt-sync-cached'}
+                title={
+                  effectiveSnapshot.listComplete
+                    ? '已接收“全部”页签的完整列表，未列出的任务可以按设置参与推断'
+                    : '“全部”页签是分页返回的，当前快照只包含部分页面；不会据此推断任务未出现'
+                }
+              >
+                {effectiveSnapshot.listComplete ? '列表完整' : '列表不完整'}
+              </span>
+            ) : null}
             {cachedAt ? <span>缓存于 {timeLabel(cachedAt)}</span> : null}
             <span title="已接受任务数 / 当前可接受任务上限">
               已接受 {effectiveSnapshot?.execCount ?? activeCount} / 可接受上限 {activeCapacity}
@@ -335,6 +354,8 @@ export function App(): React.ReactElement {
       {dataOpen ? (
         <DataDialog
           dataset={DATASET}
+          settings={inference}
+          onChangeSettings={setInference}
           observed={observed}
           tsunkit={tsunkit}
           tsunkitMatched={tsunkitMatched}
