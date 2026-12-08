@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-06T20:47:29.912Z",
+  "generatedAt": "2026-12-08T20:30:29.458Z",
   "dataVersions": {
-    "kcwiki": "3f00738844488594eec2593f784a5831386632e7",
+    "kcwiki": "4e046d09622d424b904e57d6b929c32f125a0b89",
     "kcanotify": "2026112501"
   },
   "dataSources": {
-    "kcwiki": "https://raw.githubusercontent.com/kcwikizh/kcQuests/3f00738844488594eec2593f784a5831386632e7/quests-scn.json",
+    "kcwiki": "https://raw.githubusercontent.com/kcwikizh/kcQuests/4e046d09622d424b904e57d6b929c32f125a0b89/quests-scn.json",
     "kcanotify": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/quests-scn.json"
   },
   "counts": {
