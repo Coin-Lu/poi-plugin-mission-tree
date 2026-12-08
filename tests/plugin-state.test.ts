@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { selectPluginSnapshot } from '../src/core/pluginState.ts'
+import { selectPendingListProgress, selectPluginSnapshot } from '../src/core/pluginState.ts'
 import reducer, { QUESTLIST_ACTION } from '../src/reducer.ts'
 import { makeSnapshot } from './helpers.ts'
 
@@ -40,4 +40,40 @@ test('unlocked questlist entries survive the POI reducer wrapper', () => {
   const snapshot = selectPluginSnapshot({ _: state })
   assert.equal(snapshot?.quests['101']?.state, 1)
   assert.equal(snapshot?.quests['102']?.state, 2)
+})
+
+test('pending list progress reports pages that do not cover the whole tab', () => {
+  const partial = reducer(undefined, {
+    type: QUESTLIST_ACTION,
+    body: {
+      api_list: [
+        { api_no: '101', api_state: 2 },
+        { api_no: '102', api_state: 1 },
+      ],
+      api_exec_count: 1,
+      api_count: 5,
+    },
+    postBody: { api_tab_id: 0, api_disp_page: 1 },
+    at: 1000,
+  })
+  assert.equal(selectPluginSnapshot({ _: partial }), null)
+  assert.deepEqual(selectPendingListProgress({ _: partial }), { received: 2, total: 5 })
+
+  const complete = reducer(undefined, {
+    type: QUESTLIST_ACTION,
+    body: {
+      api_list: [
+        { api_no: '101', api_state: 2 },
+        { api_no: '102', api_state: 1 },
+      ],
+      api_exec_count: 1,
+      api_count: 2,
+    },
+    postBody: { api_tab_id: 0, api_disp_page: 1 },
+    at: 2000,
+  })
+  assert.ok(selectPluginSnapshot({ _: complete }))
+  assert.equal(selectPendingListProgress({ _: complete }), null)
+  assert.equal(selectPendingListProgress(undefined), null)
+  assert.equal(selectPendingListProgress({ _: { pending: null } }), null)
 })

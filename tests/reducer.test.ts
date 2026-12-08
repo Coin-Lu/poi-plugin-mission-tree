@@ -18,10 +18,10 @@ function pageAction(list: unknown[], page: number, total: number, at: number, ta
   }
 }
 
-function action(list: unknown[], tabId = 0, at = 1000) {
+function action(list: unknown[], tabId = 0, at = 1000, total = list.length) {
   return {
     type: QUESTLIST_ACTION,
-    body: { api_list: list, api_exec_count: 3, api_count: 101 },
+    body: { api_list: list, api_exec_count: 3, api_count: total },
     postBody: { api_tab_id: tabId },
     at,
   }
@@ -29,7 +29,7 @@ function action(list: unknown[], tabId = 0, at = 1000) {
 
 test('unknown action and malformed body keep the same state reference', () => {
   assert.equal(reducer(undefined, { type: '@@INIT' }), initialState)
-  const state: PluginState = { snapshot: null }
+  const state: PluginState = { snapshot: null, pending: null }
   assert.equal(reducer(state, { type: QUESTLIST_ACTION }), state)
   assert.equal(reducer(state, { type: QUESTLIST_ACTION, body: {} }), state)
 })
@@ -47,14 +47,16 @@ test('questlist response normalizes ids, state, progress and metadata', () => {
         { api_no: '105', api_state: 'x' },
       ],
       0,
-      1234
+      1234,
+      3
     )
   )
   assert.ok(next.snapshot)
   assert.equal(next.snapshot?.tabId, 0)
   assert.equal(next.snapshot?.at, 1234)
   assert.equal(next.snapshot?.execCount, 3)
-  assert.equal(next.snapshot?.total, 101)
+  assert.equal(next.snapshot?.total, 3)
+  assert.equal(next.snapshot?.listComplete, true)
   assert.deepEqual(Object.keys(next.snapshot?.quests || {}).sort(), ['101', '102', '103'])
   assert.deepEqual(next.snapshot?.quests['101'], {
     state: 2,
@@ -69,23 +71,39 @@ test('questlist response normalizes ids, state, progress and metadata', () => {
   assert.deepEqual(next.snapshot?.responseIds, ['101', '102', '103'])
 })
 
-test('tabs merge instead of replacing each other', () => {
+test('other tabs never replace the all-quests snapshot', () => {
   const first = reducer(undefined, action([{ api_no: '1', api_state: 2 }], 0, 1000))
   const second = reducer(first, action([{ api_no: '2', api_state: 1 }], 1, 2000))
-  assert.deepEqual(Object.keys(second.snapshot?.quests || {}).sort(), ['1', '2'])
-  assert.equal(second.snapshot?.tabId, 1)
-  assert.deepEqual(second.snapshot?.responseIds, ['2'])
+  assert.equal(second, first)
+  assert.deepEqual(Object.keys(second.snapshot?.quests || {}), ['1'])
+  assert.equal(second.snapshot?.tabId, 0)
+  assert.deepEqual(second.snapshot?.responseIds, ['1'])
 })
 
-test('missing tab id becomes null and finite values are coerced', () => {
+test('responses without a tab id are ignored', () => {
   const next = reducer(undefined, {
     type: QUESTLIST_ACTION,
-    body: { api_list: [] },
+    body: { api_list: [{ api_no: '1', api_state: 1 }], api_count: 1 },
     at: 5,
   })
-  assert.equal(next.snapshot?.tabId, null)
-  assert.equal(next.snapshot?.execCount, null)
-  assert.equal(next.snapshot?.total, null)
+  assert.equal(next, initialState)
+  assert.equal(next.snapshot, null)
+  assert.equal(next.pending, null)
+})
+
+test('an incomplete list never becomes the snapshot', () => {
+  const next = reducer(undefined, pageAction([{ api_no: '1', api_state: 2 }], 1, 3, 1000))
+  assert.equal(next.snapshot, null)
+  assert.equal(next.pending?.responseIds.length, 1)
+  assert.equal(next.pending?.listComplete, false)
+  // A complete list already seen is not overwritten by a partial response.
+  const complete = reducer(
+    undefined,
+    pageAction([{ api_no: '1', api_state: 2 }, { api_no: '2', api_state: 1 }], 1, 2, 2000)
+  )
+  const partial = reducer(complete, pageAction([{ api_no: '1', api_state: 2 }], 1, 4, 3000))
+  assert.equal(partial.snapshot, complete.snapshot)
+  assert.equal(partial.pending?.responseIds.length, 1)
 })
 
 test('accepting a quest marks it active immediately and preserves metadata', () => {
@@ -160,20 +178,21 @@ test('tab 0 response replaces stale entries, other tabs merge', () => {
   assert.equal(second.snapshot?.quests['2'], undefined)
 })
 
-test('all-quests tab pages of one generation are merged into the snapshot', () => {
+test('a response shorter than api_count is held back until it is covered', () => {
   const first = reducer(undefined, pageAction([{ api_no: '1', api_state: 2 }], 1, 3, 1000))
-  assert.equal(first.snapshot?.listComplete, false)
+  assert.equal(first.snapshot, null)
+  assert.equal(first.pending?.listComplete, false)
   const second = reducer(first, pageAction([{ api_no: '2', api_state: 1 }], 2, 3, 2000))
-  assert.deepEqual(Object.keys(second.snapshot?.quests || {}).sort(), ['1', '2'])
-  assert.deepEqual([...(second.snapshot?.responseIds || [])].sort(), ['1', '2'])
-  assert.equal(second.snapshot?.listComplete, false)
+  assert.equal(second.snapshot, null)
+  assert.deepEqual(Object.keys(second.pending?.quests || {}).sort(), ['1', '2'])
   const third = reducer(second, pageAction([{ api_no: '3', api_state: 1 }], 3, 3, 3000))
+  assert.equal(third.pending, null)
   assert.deepEqual([...(third.snapshot?.responseIds || [])].sort(), ['1', '2', '3'])
   assert.equal(third.snapshot?.listComplete, true)
   assert.equal(third.snapshot?.at, 3000)
 })
 
-test('a new first page starts a fresh generation instead of accumulating', () => {
+test('a new first page replaces the pending generation', () => {
   const first = reducer(undefined, pageAction([{ api_no: '1', api_state: 2 }], 1, 3, 1000))
   const second = reducer(first, pageAction([{ api_no: '2', api_state: 1 }], 2, 3, 2000))
   const refreshed = reducer(second, pageAction([{ api_no: '1', api_state: 2 }], 1, 1, 3000))
@@ -183,14 +202,17 @@ test('a new first page starts a fresh generation instead of accumulating', () =>
 })
 
 test('only the all-quests tab can be complete', () => {
-  const first = reducer(undefined, pageAction([{ api_no: '1', api_state: 2 }], 1, 1, 1000, 1))
-  assert.equal(first.snapshot?.tabId, 1)
-  assert.equal(first.snapshot?.listComplete, false)
-  const unknownTab = reducer(undefined, { type: QUESTLIST_ACTION, body: { api_list: [{ api_no: '1', api_state: 1 }] }, at: 5 })
-  assert.equal(unknownTab.snapshot?.listComplete, false)
+  const otherTab = reducer(undefined, pageAction([{ api_no: '1', api_state: 2 }], 1, 1, 1000, 1))
+  assert.equal(otherTab, initialState)
+  const unknownTab = reducer(undefined, {
+    type: QUESTLIST_ACTION,
+    body: { api_list: [{ api_no: '1', api_state: 1 }] },
+    at: 5,
+  })
+  assert.equal(unknownTab, initialState)
 })
 
-test('claiming a reward drops list completeness until the next full response', () => {
+test('claiming a reward keeps the snapshot authoritative', () => {
   const state = reducer(
     undefined,
     pageAction([{ api_no: '1', api_state: 2 }, { api_no: '2', api_state: 3 }], 1, 2, 1000)
@@ -201,6 +223,21 @@ test('claiming a reward drops list completeness until the next full response', (
     postBody: { api_quest_id: '2' },
     at: 2000,
   })
-  assert.equal(cleared.snapshot?.listComplete, false)
+  assert.equal(cleared.snapshot?.listComplete, true)
   assert.deepEqual(cleared.snapshot?.responseIds, ['1'])
+  assert.deepEqual(Object.keys(cleared.snapshot?.quests || {}), ['1'])
+})
+
+test('a list without api_count is accepted but not marked complete', () => {
+  const next = reducer(undefined, {
+    type: QUESTLIST_ACTION,
+    body: { api_list: [{ api_no: '1', api_state: 2 }], api_exec_count: 1 },
+    postBody: { api_tab_id: 0 },
+    at: 1000,
+  })
+  assert.ok(next.snapshot)
+  assert.deepEqual(next.snapshot?.responseIds, ['1'])
+  assert.equal(next.snapshot?.listComplete, false)
+  assert.equal(next.snapshot?.total, null)
+  assert.equal(next.pending, null)
 })

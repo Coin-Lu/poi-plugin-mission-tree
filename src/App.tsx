@@ -13,7 +13,7 @@ import type {
 } from './types.ts'
 import { PACKAGE_NAME } from './constants.ts'
 import { PLUGIN_STYLESHEET_HREF } from './stylesheet.ts'
-import { selectPluginSnapshot } from './core/pluginState.ts'
+import { selectPendingListProgress, selectPluginSnapshot } from './core/pluginState.ts'
 import { parseQuestData } from './core/data.ts'
 import { buildGraph } from './core/graph.ts'
 import { computeStatuses, summarizeStatuses } from './core/status.ts'
@@ -56,6 +56,9 @@ export function App(): React.ReactElement {
   // POI wraps plugin reducers as state.ext[packageName]._; selectPluginSnapshot
   // accepts both the wrapped and flat shapes.
   const snapshot = useSelector((state: any) => selectPluginSnapshot(state?.ext?.[PACKAGE_NAME]))
+  const pendingList = useSelector((state: any) =>
+    selectPendingListProgress(state?.ext?.[PACKAGE_NAME])
+  )
   const activeQuests = useSelector((state: any) => state?.info?.quests?.activeQuests)
   const questRecords = useSelector((state: any) => state?.info?.quests?.records)
   const activeCapacity = useSelector(
@@ -302,16 +305,12 @@ export function App(): React.ReactElement {
                 ? ` · 页签 ${effectiveSnapshot.tabId}`
                 : ''}
             </span>
-            {effectiveSnapshot && effectiveSnapshot.tabId === 0 ? (
+            {pendingList ? (
               <span
-                className={effectiveSnapshot.listComplete ? 'mt-sync-ok' : 'mt-sync-cached'}
-                title={
-                  effectiveSnapshot.listComplete
-                    ? '已接收“全部”页签的完整列表，未列出的任务可以按设置参与推断'
-                    : '“全部”页签是分页返回的，当前快照只包含部分页面；不会据此推断任务未出现'
-                }
+                className="mt-sync-cached"
+                title="响应没有覆盖“全部”页签的全部任务，收到完整列表前不更新状态"
               >
-                {effectiveSnapshot.listComplete ? '列表完整' : '列表不完整'}
+                列表不完整（{pendingList.received}/{pendingList.total}），暂不更新状态
               </span>
             ) : null}
             {cachedAt ? <span>缓存于 {timeLabel(cachedAt)}</span> : null}
