@@ -48,3 +48,14 @@ export function selectPendingListProgress(
   if (received === 0 || total === null || received >= total) return null
   return { received, total }
 }
+
+/**
+ * Admiral level from POI's basic info (api_get_member/basic and api_port/port).
+ * The plugin only uses it to pick a default for the aggressive inference switch.
+ */
+export function selectAdmiralLevel(basicState: unknown): number | null {
+  if (!basicState || typeof basicState !== 'object') return null
+  const value = Number((basicState as Record<string, unknown>).api_level)
+  if (!Number.isFinite(value) || value <= 0) return null
+  return Math.floor(value)
+}

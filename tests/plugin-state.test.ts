@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { selectPendingListProgress, selectPluginSnapshot } from '../src/core/pluginState.ts'
+import {
+  selectAdmiralLevel,
+  selectPendingListProgress,
+  selectPluginSnapshot,
+} from '../src/core/pluginState.ts'
 import reducer, { QUESTLIST_ACTION } from '../src/reducer.ts'
 import { makeSnapshot } from './helpers.ts'
 
@@ -76,4 +80,13 @@ test('pending list progress reports pages that do not cover the whole tab', () =
   assert.equal(selectPendingListProgress({ _: complete }), null)
   assert.equal(selectPendingListProgress(undefined), null)
   assert.equal(selectPendingListProgress({ _: { pending: null } }), null)
+})
+
+test('admiral level comes from POI basic info and is validated', () => {
+  assert.equal(selectAdmiralLevel({ api_level: 105 }), 105)
+  assert.equal(selectAdmiralLevel({ api_level: '120' }), 120)
+  assert.equal(selectAdmiralLevel({ api_level: 0 }), null)
+  assert.equal(selectAdmiralLevel({ api_level: 'x' }), null)
+  assert.equal(selectAdmiralLevel(undefined), null)
+  assert.equal(selectAdmiralLevel({}), null)
 })

@@ -88,11 +88,6 @@ export function QuestDetails(props: QuestDetailsProps): React.ReactElement {
               query={props.searchQuery}
             />
           </p>
-          {status.evidence === 'assumed' ? (
-            <p className="mt-details-evidence" title="依据推断设置得出，可在下方手动修正">
-              推断依据：{status.reason}
-            </p>
-          ) : null}
         </div>
         {props.onToggleTracking ? (
           <TrackStar

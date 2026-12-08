@@ -13,7 +13,11 @@ import type {
 } from './types.ts'
 import { PACKAGE_NAME } from './constants.ts'
 import { PLUGIN_STYLESHEET_HREF } from './stylesheet.ts'
-import { selectPendingListProgress, selectPluginSnapshot } from './core/pluginState.ts'
+import {
+  selectAdmiralLevel,
+  selectPendingListProgress,
+  selectPluginSnapshot,
+} from './core/pluginState.ts'
 import { parseQuestData } from './core/data.ts'
 import { buildGraph } from './core/graph.ts'
 import { computeStatuses, summarizeStatuses } from './core/status.ts'
@@ -22,7 +26,7 @@ import { filterListQuests } from './core/list.ts'
 import { summarizeQuestRecords } from './core/progress.ts'
 import { cloneListFilter } from './core/filter.ts'
 import { loadTrackedIds, saveTrackedIds, toggleTracked } from './core/tracking.ts'
-import { loadSettings, saveSettings } from './core/settings.ts'
+import { loadSettings, resolveAssumeAbsentCompleted, saveSettings } from './core/settings.ts'
 import {
   loadOverrides,
   manualStatusMap,
@@ -59,6 +63,7 @@ export function App(): React.ReactElement {
   const pendingList = useSelector((state: any) =>
     selectPendingListProgress(state?.ext?.[PACKAGE_NAME])
   )
+  const admiralLevel = useSelector((state: any) => selectAdmiralLevel(state?.info?.basic))
   const activeQuests = useSelector((state: any) => state?.info?.quests?.activeQuests)
   const questRecords = useSelector((state: any) => state?.info?.quests?.records)
   const activeCapacity = useSelector(
@@ -79,6 +84,10 @@ export function App(): React.ReactElement {
   const [statusOverrides, setStatusOverrides] = useState(() => loadOverrides())
   const [inference, setInference] = useState<InferenceSettings>(() => loadSettings())
   const manualStatuses = useMemo(() => manualStatusMap(statusOverrides), [statusOverrides])
+  const aggressiveInference = useMemo(
+    () => resolveAssumeAbsentCompleted(inference, admiralLevel),
+    [inference, admiralLevel]
+  )
   const [trackedIds, setTrackedIds] = useState<string[]>(() => loadTrackedIds())
   const [tsunkit, setTsunKit] = useState<TsunKitImport | null>(() => loadTsunKitImport())
   useEffect(() => {
@@ -104,9 +113,9 @@ export function App(): React.ReactElement {
         snapshot: effectiveSnapshot,
         observed,
         manual: statusOverrides.statuses,
-        settings: inference,
+        settings: { assumeAbsentCompleted: aggressiveInference },
       }),
-    [graph, effectiveSnapshot, observed, statusOverrides.statuses, inference]
+    [graph, effectiveSnapshot, observed, statusOverrides.statuses, aggressiveInference]
   )
   const summary = useMemo(() => summarizeStatuses(statuses), [statuses])
   const categoryCounts = useMemo(() => {
@@ -354,6 +363,7 @@ export function App(): React.ReactElement {
         <DataDialog
           dataset={DATASET}
           settings={inference}
+          admiralLevel={admiralLevel}
           onChangeSettings={setInference}
           observed={observed}
           tsunkit={tsunkit}
