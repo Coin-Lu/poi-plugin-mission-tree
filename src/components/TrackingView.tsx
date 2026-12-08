@@ -71,12 +71,7 @@ function TrackingNextRow(props: TrackingNextRowProps): React.ReactElement {
   const info = props.statuses.get(props.id)
   const meta = STATUS_META[info ? displayStatus(info) : 'unknown']
   return (
-    <RelationPopover
-      id={props.id}
-      graph={props.graph}
-      statuses={props.statuses}
-      progress={props.progress ? { [props.id]: props.progress } : {}}
-    >
+    <RelationPopover id={props.id} graph={props.graph}>
       <Button
         className="mt-track-next-row"
         variant="minimal"
