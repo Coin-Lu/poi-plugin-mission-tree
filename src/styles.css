@@ -771,6 +771,11 @@ body.mt-standalone-window {
   border-radius: 8px;
   background: var(--mt-panel);
   transition: border-color 120ms linear, background 120ms linear;
+  /* The list can show every quest at once. Skipping style, layout and paint
+     for cards outside the scrollport keeps selecting all statuses cheap; the
+     remembered size is used once a card has been rendered at least once. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 88px;
 }
 
 .mt-card:hover {
@@ -1550,8 +1555,7 @@ body.mt-standalone-window {
   outline-offset: 2px;
 }
 
-.bp6-popover.mt-help-popover,
-.bp6-popover.mt-rel-tip-popover {
+.bp6-popover.mt-help-popover {
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
 }
 
@@ -1578,8 +1582,7 @@ body.mt-standalone-window {
   display: none;
 }
 
-.mt-help-popover .bp6-popover-content,
-.mt-rel-tip-popover .bp6-popover-content {
+.mt-help-popover .bp6-popover-content {
   position: relative;
   z-index: 0;
 }
@@ -1819,11 +1822,15 @@ body.mt-standalone-window {
   font-size: 9px;
 }
 
-.mt-rel-tip-popover .bp6-popover-content {
-  padding: 0;
+/* Shared hover card for related quests; see HoverPreviewProvider. */
+.mt-hover-preview {
+  position: fixed;
+  z-index: 40;
   border: 1px solid var(--mt-line);
   border-radius: 7px;
   background: var(--mt-panel);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
 }
 
 .mt-rel-tip {
@@ -2151,13 +2158,6 @@ body.mt-standalone-window {
 .mt-card-tag-relation:focus-visible {
   outline: 1px solid var(--mt-accent-text);
   outline-offset: 1px;
-}
-
-.mt-card-tag-dot {
-  flex: 0 0 auto;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
 }
 
 .mt-legend-minimal {

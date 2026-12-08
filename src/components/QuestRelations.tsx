@@ -44,12 +44,7 @@ export function QuestRelationSection(props: QuestRelationSectionProps): React.Re
               const progress = props.progress[id]
               return (
                 <div className="mt-rel" key={id}>
-                  <RelationPopover
-                    id={id}
-                    graph={props.graph}
-                    statuses={props.statuses}
-                    progress={props.progress}
-                  >
+                  <RelationPopover id={id} graph={props.graph}>
                     <Button
                       className="mt-rel-main"
                       variant="minimal"

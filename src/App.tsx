@@ -41,6 +41,7 @@ import {
   loadTsunKitImport,
   saveTsunKitImport,
 } from './core/tsunkit.ts'
+import { HoverPreviewProvider } from './components/HoverPreview.tsx'
 import { Toolbar } from './components/Toolbar.tsx'
 import { QuestList } from './components/QuestList.tsx'
 import { TaskGraphView } from './components/TaskGraphView.tsx'
@@ -220,6 +221,8 @@ export function App(): React.ReactElement {
     []
   )
 
+  const handleOpenChain = useCallback((id: string) => openGraph(id), [openGraph])
+
   const openList = useCallback(() => {
     setView('list')
     setGraphTargetId(null)
@@ -234,7 +237,7 @@ export function App(): React.ReactElement {
 
   const activeCount = summary.active
 
-  return (
+  const appBody = (
     <div className="mt-app">
       {PLUGIN_STYLESHEET_HREF ? (
         <link rel="stylesheet" href={PLUGIN_STYLESHEET_HREF} />
@@ -350,7 +353,7 @@ export function App(): React.ReactElement {
             searchQuery={listFilter.search}
             onToggle={handleToggleCard}
             onToggleTracking={handleToggleTracking}
-            onOpenChain={(id) => openGraph(id)}
+            onOpenChain={handleOpenChain}
             onSetStatus={handleSetStatus}
             onRestore={handleRestore}
           />
@@ -375,5 +378,11 @@ export function App(): React.ReactElement {
         />
       ) : null}
     </div>
+  )
+
+  return (
+    <HoverPreviewProvider graph={graph} statuses={statuses} progress={questProgress}>
+      {appBody}
+    </HoverPreviewProvider>
   )
 }

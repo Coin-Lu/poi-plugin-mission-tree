@@ -73,13 +73,7 @@ function RelationTags(props: {
           progress ? ` · ${progress.count}/${progress.required}` : ''
         }`
         return (
-          <RelationPopover
-            key={id}
-            id={id}
-            graph={props.graph}
-            statuses={props.statuses}
-            progress={props.progress}
-          >
+          <RelationPopover key={id} id={id} graph={props.graph}>
             <span
               className="mt-card-tag mt-card-tag-relation"
               style={{ borderColor: meta.border, background: meta.soft, color: 'var(--mt-text)' }}
@@ -98,7 +92,6 @@ function RelationTags(props: {
                 }
               }}
             >
-              <span className="mt-card-tag-dot" style={{ background: meta.color }} />
               {relationLabel(props.graph, id)}
             </span>
           </RelationPopover>
@@ -109,7 +102,7 @@ function RelationTags(props: {
   )
 }
 
-export function QuestCard(props: QuestCardProps): React.ReactElement {
+function QuestCardView(props: QuestCardProps): React.ReactElement {
   const { node, status, graph, statuses, manualStatus, expanded } = props
   const category = categoryMeta(node.category)
   const icon = categoryIcon(node.category)
@@ -243,3 +236,10 @@ export function QuestCard(props: QuestCardProps): React.ReactElement {
     </article>
   )
 }
+
+/**
+ * The list re-renders on every filter change and can hold hundreds of cards, so
+ * skip the cards whose props did not change. QuestList passes stable references
+ * for the shared maps and callbacks, which keeps this comparison cheap.
+ */
+export const QuestCard = React.memo(QuestCardView)
