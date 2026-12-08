@@ -1,4 +1,4 @@
-import type { ObservedLog, QuestStatus, StatusOverrides } from '../types.ts'
+import type { ManualStatusMark, ObservedLog, QuestStatus, StatusOverrides } from '../types.ts'
 import { isStatus } from './data.ts'
 
 export const STORAGE_KEYS = {
@@ -24,24 +24,41 @@ export function emptyOverrides(): StatusOverrides {
 
 /**
  * Only manual status is persisted now. Older builds also stored edge/text
- * corrections in the same key; those fields are ignored on load so existing
- * profiles migrate without errors.
+ * corrections and plain status strings in the same key; corrections are
+ * ignored and plain strings are stamped with the load time, so a legacy mark
+ * still covers the period it is loaded in and expires afterwards.
  */
-export function sanitizeOverrides(raw: unknown): StatusOverrides {
+export function sanitizeOverrides(raw: unknown, now: number = Date.now()): StatusOverrides {
   const value = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  const statuses: Record<string, QuestStatus> = {}
+  const statuses: Record<string, ManualStatusMark> = {}
+  const readMark = (input: unknown): ManualStatusMark | null => {
+    if (typeof input === 'string') return isStatus(input) ? { status: input, at: now } : null
+    if (!input || typeof input !== 'object') return null
+    const item = input as Record<string, unknown>
+    if (!isStatus(item.status)) return null
+    const at = typeof item.at === 'number' && Number.isFinite(item.at) ? item.at : now
+    return { status: item.status, at }
+  }
   if (value.statuses && typeof value.statuses === 'object') {
-    for (const [id, status] of Object.entries(value.statuses as Record<string, unknown>)) {
-      if (isStatus(status)) statuses[String(id)] = status
+    for (const [id, input] of Object.entries(value.statuses as Record<string, unknown>)) {
+      const mark = readMark(input)
+      if (mark) statuses[String(id)] = mark
     }
   }
   return { statuses }
 }
 
-function parseOverrides(raw: string | null): StatusOverrides | null {
+/** Plain status map for components that only render the manual label. */
+export function manualStatusMap(overrides: StatusOverrides): Record<string, QuestStatus> {
+  const result: Record<string, QuestStatus> = {}
+  for (const [id, mark] of Object.entries(overrides.statuses)) result[id] = mark.status
+  return result
+}
+
+function parseOverrides(raw: string | null, now: number): StatusOverrides | null {
   if (!raw) return null
   try {
-    return sanitizeOverrides(JSON.parse(raw))
+    return sanitizeOverrides(JSON.parse(raw), now)
   } catch {
     return null
   }
@@ -71,19 +88,20 @@ function writeStorage(key: string, value: string): boolean {
  * quest-graph key is imported once and becomes the source of truth. A marker
  * prevents that older snapshot from being re-imported on later runs.
  */
-export function loadOverrides(): StatusOverrides {
+export function loadOverrides(now: number = Date.now()): StatusOverrides {
   if (readStorage(MIGRATION_KEYS.overrides) === '1') {
-    return parseOverrides(readStorage(STORAGE_KEYS.overrides)) ?? emptyOverrides()
+    return parseOverrides(readStorage(STORAGE_KEYS.overrides), now) ?? emptyOverrides()
   }
 
-  const migrated = parseOverrides(readStorage(LEGACY_STORAGE_KEYS.overrides))
+  const migrated = parseOverrides(readStorage(LEGACY_STORAGE_KEYS.overrides), now)
   if (migrated) {
     saveOverrides(migrated)
     writeStorage(MIGRATION_KEYS.overrides, '1')
     return migrated
   }
 
-  const current = parseOverrides(readStorage(STORAGE_KEYS.overrides)) ?? emptyOverrides()
+  const current =
+    parseOverrides(readStorage(STORAGE_KEYS.overrides), now) ?? emptyOverrides()
   writeStorage(MIGRATION_KEYS.overrides, '1')
   return current
 }
@@ -91,7 +109,7 @@ export function loadOverrides(): StatusOverrides {
 export function saveOverrides(overrides: StatusOverrides): boolean {
   return writeStorage(
     STORAGE_KEYS.overrides,
-    JSON.stringify({ version: 2, statuses: overrides.statuses })
+    JSON.stringify({ version: 3, statuses: overrides.statuses })
   )
 }
 
@@ -144,10 +162,11 @@ export function saveObserved(observed: ObservedLog): boolean {
 export function setManualStatus(
   overrides: StatusOverrides,
   id: string,
-  status: QuestStatus | null
+  status: QuestStatus | null,
+  at: number = Date.now()
 ): StatusOverrides {
   const statuses = { ...overrides.statuses }
-  if (status) statuses[id] = status
+  if (status) statuses[id] = { status, at }
   else delete statuses[id]
   return { statuses }
 }

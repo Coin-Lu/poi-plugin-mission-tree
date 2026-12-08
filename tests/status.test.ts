@@ -429,3 +429,32 @@ test('a quest whose only prerequisites are unresolved stays unknown', () => {
   assert.equal(statuses.get('867')?.status, 'unknown')
   assert.equal(statuses.get('867')?.reason.includes('无法解析'), true)
 })
+
+test('a manual completion of a periodic quest expires with its period', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+  ])
+  const marked = computeStatuses(graph, {
+    manual: { '1': { status: 'completed', at: NOW } },
+    now: NOW,
+  })
+  assert.equal(marked.get('1')?.status, 'completed')
+  assert.equal(marked.get('2')?.status, 'completed')
+
+  const later = computeStatuses(graph, {
+    manual: { '1': { status: 'completed', at: NOW } },
+    now: NOW + 24 * 60 * 60 * 1000,
+  })
+  assert.equal(later.get('1')?.status, 'unknown')
+  assert.equal(later.get('1')?.clearedEver, true)
+  assert.equal(later.get('1')?.evidence, 'manual')
+  assert.equal(later.get('2')?.status, 'unknown')
+})
+
+test('a manual completion without a timestamp applies to the current period', () => {
+  const { graph } = makeGraph([{ id: '1', frequency: 'daily' }])
+  const statuses = computeStatuses(graph, { manual: { '1': 'completed' }, now: NOW })
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('1')?.clearedPeriod, '2026-05-15')
+})

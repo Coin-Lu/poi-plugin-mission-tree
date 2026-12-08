@@ -50,10 +50,12 @@ test('manual statuses migrate from the quest-graph key and win over stale data',
       statuses: { '101': 'active' },
     }),
   })
-  assert.deepEqual(loadOverrides(), { statuses: { '101': 'completed' } })
+  assert.deepEqual(loadOverrides(5000), {
+    statuses: { '101': { status: 'completed', at: 5000 } },
+  })
   assert.equal(data.get(MIGRATION_KEYS.overrides), '1')
   assert.deepEqual(JSON.parse(data.get(STORAGE_KEYS.overrides) as string).statuses, {
-    '101': 'completed',
+    '101': { status: 'completed', at: 5000 },
   })
 })
 
@@ -63,7 +65,9 @@ test('the current key wins after the migration marker is set', () => {
     [LEGACY_STORAGE_KEYS.overrides]: JSON.stringify({ statuses: { '101': 'completed' } }),
     [STORAGE_KEYS.overrides]: JSON.stringify({ version: 2, statuses: { '101': 'active' } }),
   })
-  assert.deepEqual(loadOverrides(), { statuses: { '101': 'active' } })
+  assert.deepEqual(loadOverrides(6000), {
+    statuses: { '101': { status: 'active', at: 6000 } },
+  })
 })
 
 test('a corrupt quest-graph entry falls back to the current key', () => {
@@ -71,7 +75,9 @@ test('a corrupt quest-graph entry falls back to the current key', () => {
     [LEGACY_STORAGE_KEYS.overrides]: '{not json',
     [STORAGE_KEYS.overrides]: JSON.stringify({ version: 2, statuses: { '101': 'active' } }),
   })
-  assert.deepEqual(loadOverrides(), { statuses: { '101': 'active' } })
+  assert.deepEqual(loadOverrides(7000), {
+    statuses: { '101': { status: 'active', at: 7000 } },
+  })
   assert.equal(data.get(MIGRATION_KEYS.overrides), '1')
 })
 

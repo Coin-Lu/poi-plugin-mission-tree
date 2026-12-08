@@ -44,6 +44,7 @@ export function ManualStatusEditor(props: ManualStatusEditorProps): React.ReactE
       />
       <div className="mt-muted mt-small">
         手动状态优先于自动判定，并保存在本机；不会修改游戏或 POI 数据。
+        周期任务的“已完成”只在标记时的周期内有效，重置后回到未知，需要时请重新标记。
       </div>
     </section>
   )
