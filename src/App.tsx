@@ -23,6 +23,7 @@ import { cloneListFilter } from './core/filter.ts'
 import { loadTrackedIds, saveTrackedIds, toggleTracked } from './core/tracking.ts'
 import {
   loadOverrides,
+  manualStatusMap,
   restoreQuest,
   saveOverrides,
   setManualStatus,
@@ -71,6 +72,7 @@ export function App(): React.ReactElement {
   )
 
   const [statusOverrides, setStatusOverrides] = useState(() => loadOverrides())
+  const manualStatuses = useMemo(() => manualStatusMap(statusOverrides), [statusOverrides])
   const [trackedIds, setTrackedIds] = useState<string[]>(() => loadTrackedIds())
   const [tsunkit, setTsunKit] = useState<TsunKitImport | null>(() => loadTsunKitImport())
   useEffect(() => {
@@ -225,7 +227,7 @@ export function App(): React.ReactElement {
           statuses={statuses}
           summary={summary}
           categoryCounts={categoryCounts}
-          manualStatuses={statusOverrides.statuses}
+          manualStatuses={manualStatuses}
           progress={questProgress}
           tsunkit={tsunkit}
           trackedIds={trackedIds}
@@ -243,7 +245,7 @@ export function App(): React.ReactElement {
           statuses={statuses}
           summary={summary}
           categoryCounts={categoryCounts}
-          manualStatuses={statusOverrides.statuses}
+          manualStatuses={manualStatuses}
           progress={questProgress}
           tsunkit={tsunkit}
           initialTargetId={graphTargetId}
@@ -314,7 +316,7 @@ export function App(): React.ReactElement {
             progress={questProgress}
             graph={graph}
             statuses={statuses}
-            manualStatuses={statusOverrides.statuses}
+            manualStatuses={manualStatuses}
             tsunkit={tsunkit}
             expandedId={expandedId}
             trackedIds={trackedSet}

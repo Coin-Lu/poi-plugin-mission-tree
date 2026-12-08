@@ -154,8 +154,14 @@ export interface QuestGraph {
   signature: string
 }
 
+export interface ManualStatusMark {
+  status: QuestStatus
+  /** When the user set the mark. Older saves are stamped while loading. */
+  at: number | null
+}
+
 export interface StatusOverrides {
-  statuses: Record<string, QuestStatus>
+  statuses: Record<string, ManualStatusMark>
 }
 
 export type ObservedSource = 'questlist' | 'disappeared' | 'manual'
