@@ -203,17 +203,29 @@ export interface PoiActiveQuest {
 
 export interface StatusInfo {
   status: QuestStatus
-  evidence: 'direct' | 'manual' | 'observed' | 'inferred' | 'unknown'
+  evidence: StatusEvidence
   reason: string
   inferred: boolean
   rewardPending?: boolean
-  period?: string
+  /**
+   * Period key in which the completion evidence lies. 'permanent' marks a
+   * single quest, which never resets. A periodic quest only counts as
+   * completed while this matches the key of the current period.
+   */
+  clearedPeriod?: string
+  /** True when the quest was cleared at some point, even outside this period. */
+  clearedEver?: boolean
 }
+
+export type StatusEvidence = 'direct' | 'manual' | 'observed' | 'inferred' | 'assumed' | 'unknown'
+
+/** A manual status mark. Plain statuses are accepted for older callers. */
+export type ManualStatusInput = QuestStatus | { status: QuestStatus; at?: number | null }
 
 export interface StatusContext {
   snapshot?: QuestSnapshot | null
   observed?: ObservedLog
-  manual?: Record<string, QuestStatus>
+  manual?: Record<string, ManualStatusInput>
   now?: number
 }
 

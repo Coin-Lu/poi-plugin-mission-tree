@@ -1,14 +1,17 @@
 import type {
   Frequency,
+  ManualStatusInput,
   ObservedCompletion,
   ObservedLog,
   PoiActiveQuest,
   QuestDataset,
   QuestGraph,
   QuestListEntry,
+  QuestNodeData,
   QuestSnapshot,
   QuestStatus,
   StatusContext,
+  StatusEvidence,
   StatusInfo,
   StatusSummary,
 } from '../types.ts'
@@ -41,300 +44,340 @@ export function isInProgress(status: StatusInfo): boolean {
   return displayStatus(status) === 'active'
 }
 
-function setIfAbsent(
-  result: Map<string, StatusInfo>,
-  id: string,
-  info: StatusInfo
-): void {
-  if (!result.has(id)) result.set(id, info)
+type SeedClass = 'periodic' | 'permanent'
+
+interface NodeFacts {
+  ever: boolean
+  periods: Set<string>
+  evidence?: StatusEvidence
+  reason?: string
+  inferred?: boolean
+  /** Direct or manual states that are not completions (active/unlocked/locked). */
+  status?: QuestStatus
+  rewardPending?: boolean
 }
 
-type PropagationSeedStatus = 'unlocked' | 'active'
-
-interface PropagationSeed {
+interface SatisfiedSeed {
   id: string
-  status: PropagationSeedStatus
+  seedClass: SeedClass
+  refAt: number
+  reason: string
 }
 
-function propagateUpstreamSameFrequency(
+function normalizeManualMark(
+  input: ManualStatusInput | undefined
+): { status: QuestStatus; at: number | null } | null {
+  if (!input) return null
+  if (typeof input === 'string') return isKnownStatus(input) ? { status: input, at: null } : null
+  if (!isKnownStatus(input.status)) return null
+  const at = input.at
+  return {
+    status: input.status,
+    at: typeof at === 'number' && Number.isFinite(at) ? at : null,
+  }
+}
+
+function seedClassOf(frequency: Frequency): SeedClass {
+  return isPeriodicFrequency(frequency) ? 'periodic' : 'permanent'
+}
+
+export function computeStatuses(
   graph: QuestGraph,
-  result: Map<string, StatusInfo>,
-  frequency: Frequency,
-  seeds: PropagationSeed[]
-): void {
-  const visited = new Set<string>()
-  const queue: Array<{ id: string; source: PropagationSeed }> = []
-
-  for (const seed of seeds) {
-    visited.add(seed.id)
-    queue.push({ id: seed.id, source: seed })
-  }
-
-  for (let head = 0; head < queue.length; head += 1) {
-    const { id, source } = queue[head]
-    for (const pre of graph.pre.get(id) || []) {
-      if (visited.has(pre)) continue
-      visited.add(pre)
-      const node = graph.nodes.get(pre)
-      if (!node) continue
-      if (node.frequency === frequency && !result.has(pre)) {
-        result.set(pre, {
-          status: 'completed',
-          evidence: 'inferred',
-          reason: `由后置任务 ${source.id} 的${STATUS_LABELS[source.status]}状态推断同周期前置已完成`,
-          inferred: true,
-        })
-      }
-      queue.push({ id: pre, source })
-    }
-  }
-}
-
-function propagateDownstreamSameFrequency(
-  graph: QuestGraph,
-  result: Map<string, StatusInfo>,
-  frequency: Frequency,
-  seeds: PropagationSeed[]
-): void {
-  const visited = new Set<string>()
-  const queue: Array<{ id: string; source: PropagationSeed }> = []
-
-  for (const seed of seeds) {
-    visited.add(seed.id)
-    queue.push({ id: seed.id, source: seed })
-  }
-
-  for (let head = 0; head < queue.length; head += 1) {
-    const { id, source } = queue[head]
-    for (const post of graph.post.get(id) || []) {
-      if (visited.has(post)) continue
-      visited.add(post)
-      const node = graph.nodes.get(post)
-      if (!node) continue
-      if (node.frequency === frequency && !result.has(post)) {
-        result.set(post, {
-          status: 'locked',
-          evidence: 'inferred',
-          reason: `前置任务 ${source.id} 尚未完成（同周期推断）`,
-          inferred: true,
-        })
-      }
-      queue.push({ id: post, source })
-    }
-  }
-}
-
-export function computeStatuses(graph: QuestGraph, context: StatusContext = {}): Map<string, StatusInfo> {
-  const result = new Map<string, StatusInfo>()
-  const manual = context.manual || {}
-  const observed = context.observed || {}
-  const snapshot = context.snapshot || null
+  context: StatusContext = {}
+): Map<string, StatusInfo> {
   const now = context.now ?? Date.now()
-  const queue: string[] = []
-  const seedGroups = new Map<Frequency, PropagationSeed[]>()
+  const snapshot = context.snapshot ?? null
+  const observed = context.observed || {}
+  const manual = context.manual || {}
+  const facts = new Map<string, NodeFacts>()
+  const seeds: SatisfiedSeed[] = []
   const preOf = (id: string): string[] => graph.pre.get(id) || []
 
-  const addPropagationSeed = (id: string, status: PropagationSeedStatus): void => {
-    const node = graph.nodes.get(id)
-    if (!node) return
-    const seeds = seedGroups.get(node.frequency) || []
-    seeds.push({ id, status })
-    seedGroups.set(node.frequency, seeds)
+  const ensure = (id: string): NodeFacts => {
+    let item = facts.get(id)
+    if (!item) {
+      item = { ever: false, periods: new Set<string>() }
+      facts.set(id, item)
+    }
+    return item
   }
 
+  const isFresh = (node: QuestNodeData, item: NodeFacts | undefined): boolean =>
+    Boolean(item && item.periods.has(periodKey(node.frequency, now)))
+
+  // A prerequisite is satisfied only with current-cycle evidence when it is
+  // periodic: a completion in an earlier cycle says nothing about this one.
+  const isSatisfied = (node: QuestNodeData, item: NodeFacts | undefined): boolean =>
+    Boolean(item && item.ever) && (!isPeriodicFrequency(node.frequency) || isFresh(node, item))
+
+  const addSeed = (
+    id: string,
+    frequency: Frequency,
+    refAt: number,
+    status: QuestStatus
+  ): void => {
+    const seeded = seedClassOf(frequency)
+    seeds.push({
+      id,
+      seedClass: seeded,
+      refAt,
+      reason:
+        seeded === 'periodic'
+          ? `由后置任务 ${id} 的${STATUS_LABELS[status]}状态推断同周期前置已完成`
+          : `由后置任务 ${id} 的${STATUS_LABELS[status]}状态推断`,
+    })
+  }
+
+  // Pass 1: evidence from the game response, the observation log or the user.
   for (const node of graph.nodes.values()) {
     const id = node.id
-    const manualStatus = manual[id]
-    if (isKnownStatus(manualStatus)) {
-      result.set(id, {
-        status: manualStatus,
-        evidence: 'manual',
-        reason: '用户手动标记',
-        inferred: false,
-      })
-      if (manualStatus === 'completed' || manualStatus === 'active' || manualStatus === 'unlocked') {
-        queue.push(id)
-      }
-      if (manualStatus === 'unlocked' || manualStatus === 'active') {
-        addPropagationSeed(id, manualStatus)
+    const mark = normalizeManualMark(manual[id])
+    if (mark) {
+      const item = ensure(id)
+      item.evidence = 'manual'
+      item.inferred = false
+      item.reason = '用户手动标记'
+      if (mark.status === 'completed') {
+        item.ever = true
+        // A manual completion only covers the period it was marked in, so it
+        // expires for periodic quests once that period is over.
+        item.periods.add(periodKey(node.frequency, mark.at ?? now))
+        addSeed(id, node.frequency, mark.at ?? now, 'completed')
+      } else {
+        item.status = mark.status
+        if (mark.status === 'unlocked' || mark.status === 'active') {
+          addSeed(id, node.frequency, mark.at ?? now, mark.status)
+        }
       }
       continue
     }
 
     const entry = snapshot?.quests[id]
     if (entry) {
+      const at = entry.updatedAt || snapshot?.at || now
+      const item = ensure(id)
       if (entry.state === 3) {
-        result.set(id, {
-          status: 'completed',
-          evidence: 'direct',
-          reason: '任务列表显示已完成，奖励尚未领取（仍视为进行中）',
-          inferred: false,
-          rewardPending: true,
-        })
-        queue.push(id)
+        item.ever = true
+        item.periods.add(periodKey(node.frequency, at))
+        item.evidence = 'direct'
+        item.inferred = false
+        item.rewardPending = true
+        item.reason = '任务列表显示已完成，奖励尚未领取（仍视为进行中）'
+        addSeed(id, node.frequency, at, 'completed')
         continue
       }
       if (entry.state === 2) {
-        result.set(id, {
-          status: 'active',
-          evidence: 'direct',
-          reason: `任务列表显示进行中（进度档位 ${entry.progress}/2）`,
-          inferred: false,
-        })
-        queue.push(id)
-        addPropagationSeed(id, 'active')
+        item.status = 'active'
+        item.evidence = 'direct'
+        item.inferred = false
+        item.reason = `任务列表显示进行中（进度档位 ${entry.progress}/2）`
+        addSeed(id, node.frequency, at, 'active')
         continue
       }
-      if (entry.state === 1) {
-        result.set(id, {
-          status: 'unlocked',
-          evidence: 'direct',
-          reason: '任务列表显示已出现但尚未接取',
-          inferred: false,
-        })
-        addPropagationSeed(id, 'unlocked')
-        continue
-      }
+      item.status = 'unlocked'
+      item.evidence = 'direct'
+      item.inferred = false
+      item.reason = '任务列表显示已出现但尚未接取'
+      addSeed(id, node.frequency, at, 'unlocked')
+      continue
     }
 
     const record = observed[id]
-    if (record && isObservedFresh(node.frequency, record, now)) {
-      result.set(id, {
-        status: 'completed',
-        evidence: 'observed',
-        reason: `曾观察到该任务完成（${record.source === 'disappeared' ? '从任务列表消失' : '任务列表状态'}）`,
-        inferred: true,
-        period: record.period,
-      })
-      queue.push(id)
+    if (record) {
+      const item = ensure(id)
+      item.ever = true
+      item.periods.add(record.period)
+      item.evidence = 'observed'
+      item.inferred = true
+      item.reason = `曾观察到该任务完成（${record.source === 'disappeared' ? '从任务列表消失' : '任务列表状态'}）`
+      addSeed(id, node.frequency, record.at, 'completed')
     }
   }
 
-  // A marked unlocked/active quest gives a frequency-scoped hint: same-frequency
-  // ancestors are complete. Grouping by frequency keeps this to one multi-source
-  // traversal per frequency instead of walking the graph again for every seed.
-  // Completion evidence is applied before locking so a node that is both an
-  // ancestor of one seed and a descendant of another follows the stronger proof.
-  for (const [frequency, seeds] of seedGroups) {
-    propagateUpstreamSameFrequency(graph, result, frequency, seeds)
-  }
-
-  // An active/completed quest proves its prerequisites are complete, across
-  // frequencies. Unlocked quests do not make this stronger claim.
-  while (queue.length) {
-    const id = queue.shift() as string
-    const current = result.get(id)
-    if (!current || (current.status !== 'completed' && current.status !== 'active')) continue
-    for (const pre of preOf(id)) {
-      if (result.has(pre)) continue
-      result.set(pre, {
-        status: 'completed',
-        evidence: 'inferred',
-        reason: `由后置任务 ${id} 的${STATUS_LABELS[displayStatus(current)]}状态推断`,
-        inferred: true,
-      })
-      queue.push(pre)
+  // Pass 2: a quest the game offered (or that was cleared) proves every
+  // prerequisite's clear flag was true at that moment. A periodic seed proves
+  // the flag was set inside the ancestor's own current period; a single seed
+  // only proves the ancestor was cleared at some point.
+  for (const seed of seeds) {
+    const visited = new Set<string>([seed.id])
+    const queue: string[] = [seed.id]
+    for (let head = 0; head < queue.length; head += 1) {
+      for (const pre of preOf(queue[head])) {
+        if (visited.has(pre)) continue
+        visited.add(pre)
+        const preNode = graph.nodes.get(pre)
+        if (!preNode) continue
+        const item = ensure(pre)
+        if (!item.ever) {
+          item.ever = true
+          if (!item.evidence) {
+            item.evidence = 'inferred'
+            item.inferred = true
+            item.reason = seed.reason
+          }
+        }
+        if (seed.seedClass === 'periodic') {
+          item.periods.add(periodKey(preNode.frequency, seed.refAt))
+        }
+        queue.push(pre)
+      }
     }
   }
 
-  // Now the frequency-scoped forward half: same-frequency descendants of an
-  // unlocked/active seed are locked, without overriding completed evidence.
-  for (const [frequency, seeds] of seedGroups) {
-    propagateDownstreamSameFrequency(graph, result, frequency, seeds)
+  // Pass 3: locked, to a fixed point. An unfinished prerequisite keeps its
+  // successors out of reach regardless of node iteration order.
+  const lockedBy = new Map<
+    string,
+    { blocker: string; samePeriod: boolean; rewardPending: boolean }
+  >()
+  const statusOf = (id: string): QuestStatus | undefined => {
+    const item = facts.get(id)
+    if (item?.status) return item.status
+    if (lockedBy.has(id)) return 'locked'
+    if (!item?.ever) return undefined
+    const node = graph.nodes.get(id)
+    if (!node) return undefined
+    if (!isPeriodicFrequency(node.frequency)) return 'completed'
+    return isFresh(node, item) ? 'completed' : 'unknown'
   }
 
-  // Locked propagates forward until stable: an unfinished prerequisite blocks
-  // its successors regardless of node iteration order.
   let lockedChanged = true
   while (lockedChanged) {
     lockedChanged = false
     for (const node of graph.nodes.values()) {
-      if (result.has(node.id)) continue
-      const pres = preOf(node.id)
-      const firstBlocker = pres.find((id) => {
-        const info = result.get(id)
-        if (!info) return false
-        // A completed quest whose reward is still pending remains accepted,
-        // so it must keep blocking its successors just like an active quest.
-        const status = displayStatus(info)
-        return status === 'active' || status === 'unlocked' || status === 'locked'
+      const item = facts.get(node.id)
+      if (item?.status || item?.ever) continue
+      if (lockedBy.has(node.id)) continue
+      const blocker = preOf(node.id).find((id) => {
+        const status = statusOf(id)
+        if (status === 'active' || status === 'unlocked' || status === 'locked') return true
+        if (status === 'completed' && facts.get(id)?.rewardPending) return true
+        return false
       })
-      if (firstBlocker) {
-        const blocker = result.get(firstBlocker)
-        const reason =
-          blocker?.status === 'completed' && blocker.rewardPending
-            ? `前置任务 ${firstBlocker} 已完成但奖励尚未领取`
-            : `前置任务 ${firstBlocker} 尚未完成`
-        result.set(node.id, {
-          status: 'locked',
-          evidence: 'inferred',
-          reason,
-          inferred: true,
-        })
-        lockedChanged = true
-      }
+      if (!blocker) continue
+      const blockerNode = graph.nodes.get(blocker)
+      lockedBy.set(node.id, {
+        blocker,
+        samePeriod: Boolean(
+          blockerNode &&
+            isPeriodicFrequency(node.frequency) &&
+            blockerNode.frequency === node.frequency
+        ),
+        rewardPending: Boolean(facts.get(blocker)?.rewardPending),
+      })
+      lockedChanged = true
     }
   }
 
-  // For a non-periodic quest, all prerequisites being complete is enough to
-  // infer completion: there is no reset boundary that could invalidate the
-  // previous completion. Periodic quests stay unknown because a completion in
-  // an earlier cycle says nothing about the current cycle.
-  //
-  // Iterate to a fixed point so a completed single-quest chain propagates even
-  // when graph iteration order is not topological.
+  // Pass 4: for a non-periodic quest, all prerequisites being satisfied proves
+  // completion: there is no reset boundary that could invalidate it. Periodic
+  // quests stay unknown because an incomplete one would be visible in the list.
   let inferredChanged = true
   while (inferredChanged) {
     inferredChanged = false
     for (const node of graph.nodes.values()) {
-      if (result.has(node.id)) continue
+      const existing = facts.get(node.id)
+      if (existing?.ever || existing?.status || lockedBy.has(node.id)) continue
+      if (isPeriodicFrequency(node.frequency)) continue
       const pres = preOf(node.id)
       if (pres.length === 0) continue
-      if (isPeriodicFrequency(node.frequency)) continue
-      if (!pres.every((id) => result.get(id)?.status === 'completed')) continue
-      result.set(node.id, {
-        status: 'completed',
-        evidence: 'inferred',
-        reason: '全部前置任务已完成，推断该非周期任务已完成',
-        inferred: true,
+      const satisfied = pres.every((id) => {
+        const preNode = graph.nodes.get(id)
+        return preNode ? isSatisfied(preNode, facts.get(id)) : false
       })
+      if (!satisfied) continue
+      const item = ensure(node.id)
+      item.ever = true
+      item.periods.add(periodKey(node.frequency, now))
+      item.evidence = 'inferred'
+      item.inferred = true
+      item.reason = '全部前置任务已完成，推断该非周期任务已完成'
       inferredChanged = true
     }
   }
 
-  // Anything still without evidence is unknown, never a guessed completion.
+  // Pass 5: derive the display status; anything still without evidence is
+  // unknown, never a guessed completion.
+  const result = new Map<string, StatusInfo>()
   for (const node of graph.nodes.values()) {
-    if (result.has(node.id)) continue
+    const item = facts.get(node.id)
+    const currentKey = periodKey(node.frequency, now)
+    if (item?.status) {
+      result.set(node.id, {
+        status: item.status,
+        evidence: item.evidence || 'direct',
+        reason: item.reason || '',
+        inferred: item.inferred ?? false,
+        clearedEver: item.ever,
+      })
+      continue
+    }
+    if (item?.ever) {
+      const fresh = isFresh(node, item)
+      if (fresh || !isPeriodicFrequency(node.frequency)) {
+        result.set(node.id, {
+          status: 'completed',
+          evidence: item.evidence || 'inferred',
+          reason: item.reason || '推断已完成',
+          inferred: item.inferred ?? true,
+          clearedEver: true,
+          clearedPeriod: fresh ? currentKey : 'permanent',
+          ...(item.rewardPending ? { rewardPending: true } : {}),
+        })
+      } else {
+        const periods = [...item.periods]
+        result.set(node.id, {
+          status: 'unknown',
+          evidence: item.evidence || 'observed',
+          reason: periods.length
+            ? `曾在 ${periods[periods.length - 1]} 周期完成，本周期（${currentKey}）未确认`
+            : '由后置任务推断曾完成，本周期尚未确认',
+          inferred: true,
+          clearedEver: true,
+        })
+      }
+      continue
+    }
+    const locked = lockedBy.get(node.id)
+    if (locked) {
+      result.set(node.id, {
+        status: 'locked',
+        evidence: 'inferred',
+        reason: locked.rewardPending
+          ? `前置任务 ${locked.blocker} 已完成但奖励尚未领取`
+          : locked.samePeriod
+            ? `前置任务 ${locked.blocker} 尚未完成（同周期推断）`
+            : `前置任务 ${locked.blocker} 尚未完成`,
+        inferred: true,
+      })
+      continue
+    }
     const pres = preOf(node.id)
     if (pres.length === 0) {
-      setIfAbsent(result, node.id, {
+      result.set(node.id, {
         status: 'unknown',
         evidence: 'unknown',
         reason: '没有前置任务，也没有任务列表状态，无法确定',
         inferred: true,
       })
-    } else if (
-      pres.every((id) => {
-        const info = result.get(id)
-        return info ? displayStatus(info) === 'completed' : false
-      })
-    ) {
-      setIfAbsent(result, node.id, {
-        status: 'unknown',
-        evidence: 'unknown',
-        reason: isPeriodicFrequency(node.frequency)
-          ? '全部前置任务已完成，但周期任务的当前周期状态无法确认'
-          : '全部前置任务已完成，但状态推断未能完成',
-        inferred: true,
-      })
-    } else {
-      setIfAbsent(result, node.id, {
-        status: 'unknown',
-        evidence: 'unknown',
-        reason: '部分前置状态未知，无法判断是否解锁',
-        inferred: true,
-      })
+      continue
     }
+    const unsatisfied = pres.filter((id) => {
+      const preNode = graph.nodes.get(id)
+      return preNode ? !isSatisfied(preNode, facts.get(id)) : true
+    })
+    const staleOnly = unsatisfied.every((id) => Boolean(facts.get(id)?.ever))
+    result.set(node.id, {
+      status: 'unknown',
+      evidence: 'unknown',
+      reason:
+        unsatisfied.length === 0
+          ? '全部前置任务已完成，但周期任务的当前周期状态无法确认'
+          : staleOnly
+            ? '全部前置任务已完成，但当前周期状态无法确认'
+            : '部分前置状态未知，无法判断是否解锁',
+      inferred: true,
+    })
   }
 
   return result
