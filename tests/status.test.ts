@@ -458,3 +458,106 @@ test('a manual completion without a timestamp applies to the current period', ()
   assert.equal(statuses.get('1')?.status, 'completed')
   assert.equal(statuses.get('1')?.clearedPeriod, '2026-05-15')
 })
+
+const ASSUME = { assumeAbsentCompleted: true }
+
+test('a missing quest is never assumed to be completed by default', () => {
+  const { graph } = makeGraph([{ id: '1' }, { id: '2', pre: ['1'] }])
+  const statuses = computeStatuses(graph, { snapshot: makeSnapshot({}), now: NOW })
+  assert.equal(statuses.get('1')?.status, 'unknown')
+  assert.equal(statuses.get('2')?.status, 'unknown')
+})
+
+test('a complete list plus opt-in assumes missing quests are completed', () => {
+  const { graph } = makeGraph([{ id: '1' }, { id: '2', pre: ['1'] }, { id: '3', pre: ['2'] }])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({}),
+    settings: ASSUME,
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('1')?.evidence, 'assumed')
+  assert.equal(statuses.get('1')?.reason.includes('完整任务列表'), true)
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('3')?.status, 'completed')
+})
+
+test('absence inference requires a complete all-quests list', () => {
+  const partial = { ...makeSnapshot({}), total: 5, listComplete: false }
+  const { graph } = makeGraph([{ id: '1' }])
+  const statuses = computeStatuses(graph, { snapshot: partial, settings: ASSUME, now: NOW })
+  assert.equal(statuses.get('1')?.status, 'unknown')
+})
+
+test('a quest that is offered in the list is never assumed complete', () => {
+  const { graph } = makeGraph([{ id: '1' }, { id: '2', pre: ['1'] }])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '1': [1] }),
+    settings: ASSUME,
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'unlocked')
+  assert.equal(statuses.get('2')?.status, 'locked')
+})
+
+test('an unfinished prerequisite blocks absence inference', () => {
+  const { graph } = makeGraph([{ id: '1' }, { id: '2', pre: ['1'] }])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '1': [2, 1] }),
+    settings: ASSUME,
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'active')
+  assert.equal(statuses.get('2')?.status, 'locked')
+})
+
+test('absence inference covers periodic quests in the current cycle', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'weekly', pre: ['1'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({}),
+    settings: ASSUME,
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('1')?.clearedPeriod, '2026-05-15')
+  assert.equal(statuses.get('2')?.status, 'completed')
+})
+
+test('absence inference ignores a complete list from an earlier cycle', () => {
+  const { graph } = makeGraph([{ id: '1', frequency: 'daily' }])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({}, 0, NOW - 24 * 60 * 60 * 1000),
+    settings: ASSUME,
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'unknown')
+})
+
+test('a periodic prerequisite without this-cycle evidence keeps the successor unknown', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'weekly', pre: ['1'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({}),
+    observed: { '1': { at: NOW - 24 * 60 * 60 * 1000, period: '2026-05-14', source: 'questlist' } },
+    settings: ASSUME,
+    now: NOW,
+  })
+  // The stale daily completion is not current-cycle evidence, so the opt-in
+  // rule for the weekly quest cannot apply.
+  assert.equal(statuses.get('2')?.status, 'unknown')
+})
+
+test('data gaps block absence inference', () => {
+  const { graph } = makeGraph([{ id: '1', unresolved: ['Cs1'] }])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({}),
+    settings: ASSUME,
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'unknown')
+})

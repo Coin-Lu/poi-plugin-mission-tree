@@ -228,10 +228,21 @@ export type StatusEvidence = 'direct' | 'manual' | 'observed' | 'inferred' | 'as
 /** A manual status mark. Plain statuses are accepted for older callers. */
 export type ManualStatusInput = QuestStatus | { status: QuestStatus; at?: number | null }
 
+/** Opt-in inference switches; all of them are off unless the user enables them. */
+export interface InferenceSettings {
+  /**
+   * Treat a quest that is missing from a complete all-quests list as completed
+   * when its prerequisites are satisfied. Needed for periodic quests and for
+   * quests without known prerequisites, where absence is the only evidence.
+   */
+  assumeAbsentCompleted: boolean
+}
+
 export interface StatusContext {
   snapshot?: QuestSnapshot | null
   observed?: ObservedLog
   manual?: Record<string, ManualStatusInput>
+  settings?: Partial<InferenceSettings>
   now?: number
 }
 

@@ -1293,6 +1293,18 @@ body.mt-standalone-window {
   min-width: 0;
 }
 
+.mt-details-evidence {
+  margin: 4px 0 0;
+  padding: 3px 7px;
+  border-left: 2px solid var(--mt-status-unknown);
+  border-radius: 3px;
+  background: var(--mt-status-unknown-soft);
+  color: var(--mt-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .mt-details-kicker {
   padding-right: 28px;
 }

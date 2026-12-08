@@ -1,10 +1,12 @@
 import React, { useRef, useState } from 'react'
-import { Button, Dialog, DialogBody } from '@blueprintjs/core'
-import type { ObservedLog, QuestDataset, TsunKitImport } from '../types.ts'
+import { Button, Checkbox, Dialog, DialogBody } from '@blueprintjs/core'
+import type { InferenceSettings, ObservedLog, QuestDataset, TsunKitImport } from '../types.ts'
 import { parseTsunKitJson, TSUNKIT_MAX_FILE_BYTES } from '../core/tsunkit.ts'
 
 interface DataDialogProps {
   dataset: QuestDataset
+  settings: InferenceSettings
+  onChangeSettings: (next: InferenceSettings) => void
   observed: ObservedLog
   tsunkit: TsunKitImport | null
   tsunkitMatched: number
@@ -118,6 +120,24 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
                 清除完成记录
               </Button>
             </div>
+          </section>
+
+          <section>
+            <h3>推断设置</h3>
+            <Checkbox
+              checked={props.settings.assumeAbsentCompleted}
+              onChange={(event) =>
+                props.onChangeSettings({
+                  ...props.settings,
+                  assumeAbsentCompleted: event.currentTarget.checked,
+                })
+              }
+              label="把未出现在完整任务列表中的任务视为已完成"
+            />
+            <p className="mt-muted mt-small">
+              只在“全部”页签的列表被完整接收后生效。任务的前置已经满足却不在列表中时，通常说明它已经完成；
+              周期任务和无前置任务只能靠这个信号判断，因此默认关闭。这类结论标记为假设完成，可以手动纠正。
+            </p>
           </section>
 
           <section className="mt-modal-section-wide">
