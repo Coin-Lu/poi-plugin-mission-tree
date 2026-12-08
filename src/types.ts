@@ -234,8 +234,11 @@ export interface InferenceSettings {
    * Treat a quest that is missing from a complete all-quests list as completed
    * when its prerequisites are satisfied. Needed for periodic quests and for
    * quests without known prerequisites, where absence is the only evidence.
+   *
+   * `null` follows the recommendation for the current admiral level; a boolean
+   * records an explicit user choice.
    */
-  assumeAbsentCompleted: boolean
+  assumeAbsentCompleted: boolean | null
 }
 
 export interface StatusContext {
