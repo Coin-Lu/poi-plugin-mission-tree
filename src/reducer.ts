@@ -155,10 +155,22 @@ export function reducer(state: PluginState = initialState, action: QuestListActi
   const base = continuesGeneration ? previous : null
   const quests: Record<string, QuestListEntry> = base ? { ...base.quests } : {}
   const responseIds: string[] = base ? [...base.responseIds] : []
+  // `updatedAt` marks when an entry entered its current state, not when it was
+  // last listed: a daily quest finished yesterday stays finished yesterday (and
+  // therefore expires) even while the game keeps offering it as an unclaimed
+  // reward.
+  const known: Record<string, QuestListEntry> = {
+    ...(state.snapshot?.quests || {}),
+    ...(base?.quests || {}),
+  }
   for (const raw of body.api_list) {
     const parsed = asEntry(raw, now)
     if (!parsed) continue
-    quests[parsed.id] = parsed.entry
+    const earlier = known[parsed.id]
+    quests[parsed.id] =
+      earlier && earlier.state === parsed.entry.state
+        ? { ...parsed.entry, updatedAt: earlier.updatedAt }
+        : parsed.entry
     if (!responseIds.includes(parsed.id)) responseIds.push(parsed.id)
   }
   const candidate: QuestSnapshot = {

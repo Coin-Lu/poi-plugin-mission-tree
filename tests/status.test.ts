@@ -338,6 +338,41 @@ test('mergeActiveQuests adds states 2/3 from POI activeQuests without downgradin
   assert.equal(merged?.quests['4'], undefined)
 })
 
+test('mergeActiveQuests keeps the moment a state began and the list time', () => {
+  const snapshot = makeSnapshot({ '1': [3], '2': [2] }, 0, NOW)
+  // POI re-lists both entries later (`time` is the response time, not the
+  // moment the state started).
+  const merged = mergeActiveQuests(snapshot, {
+    '1': { detail: { api_state: 3, api_progress_flag: 2 }, time: NOW + 5000 },
+    '2': { detail: { api_state: 2, api_progress_flag: 1 }, time: NOW + 5000 },
+    '3': { detail: { api_state: 2 }, time: NOW + 5000 },
+  })
+  assert.equal(merged?.at, NOW)
+  assert.equal(merged?.quests['1'].updatedAt, NOW)
+  assert.equal(merged?.quests['2'].updatedAt, NOW)
+  // A quest the list never showed adopts the moment POI learned about it.
+  assert.equal(merged?.quests['3'].updatedAt, NOW + 5000)
+})
+
+test('a daily quest finished yesterday is not finished today', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+  ])
+  const yesterday = NOW - 24 * 60 * 60 * 1000
+  const snapshot = makeSnapshot({ '1': [3] }, 0, yesterday)
+  const merged = mergeActiveQuests(snapshot, {
+    '1': { detail: { api_state: 3 }, time: NOW },
+  })
+  const statuses = computeStatuses(graph, { snapshot: merged, now: NOW })
+  assert.equal(merged?.at, yesterday)
+  assert.equal(merged?.quests['1'].updatedAt, yesterday)
+  assert.equal(statuses.get('1')?.status, 'unknown')
+  assert.equal(statuses.get('1')?.clearedEver, true)
+  assert.equal(displayStatus(statuses.get('1')!), 'unknown')
+  assert.equal(statuses.get('1')?.rewardPending, undefined)
+})
+
 test('recordObservations records state 3 and disappearance only on full-tab comparisons', () => {
   const dataset = makeDataset([
     { id: '1', frequency: 'single' },
