@@ -1,4 +1,4 @@
--# 任务有树（Mission Tree）
+# 任务有树（Mission Tree）
 
 **任务有树**（`poi-plugin-mission-tree`）是面向 [POI](https://github.com/poooi/poi) 浏览器的《舰队 Collection》（KanColle）任务管理插件。它将任务列表、任务状态和任务前置关系整合在一起，提供任务搜索、图形化依赖浏览与目标任务追踪。
 
