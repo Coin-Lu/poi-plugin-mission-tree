@@ -1,6 +1,6 @@
 {
   "name": "poi-plugin-mission-tree",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "POI Visual Task Tree Manager: Task Dependencies, Status, and Upstream/Downstream Chain Browsing",
   "main": "src/index.tsx",
   "author": "coin_lu",
@@ -30,7 +30,7 @@
     "icon": "fa/sitemap",
     "priority": 8,
     "apiVer": {
-      "12.0.0": "0.1.1"
+      "12.0.0": "0.1.2"
     }
   },
   "devDependencies": {
