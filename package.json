@@ -16,7 +16,9 @@
     "src",
     "assets",
     "data",
-    "docs"
+    "docs",
+	"CHANGELOG.md",
+	"README.md"
   ],
   "scripts": {
     "test": "node --no-warnings --test tests/*.test.ts",
