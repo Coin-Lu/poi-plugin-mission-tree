@@ -15,7 +15,7 @@ import type {
   StatusInfo,
   StatusSummary,
 } from '../types.ts'
-import { isObservedFresh, isPeriodicFrequency, periodKey } from './period.ts'
+import { isObservedFresh, isPeriodicFrequency, periodKey, periodStart } from './period.ts'
 
 export const STATUS_LABELS: Record<QuestStatus, string> = {
   completed: '已完成',
@@ -199,20 +199,32 @@ export function computeStatuses(
     }
   }
 
-  // Pass 2: a quest the game offered (or that was cleared) proves every
-  // prerequisite's clear flag was true at that moment. A periodic seed proves
-  // the flag was set inside the ancestor's own current period; a single seed
-  // only proves the ancestor was cleared at some point.
+  // Pass 2: a quest the game offered (or that was cleared) proves that its
+  // prerequisites' clear flags are true now, not when they were set. A
+  // periodic seed therefore places each periodic prerequisite inside its own
+  // current period. Going further up, all we know is that the moment we just
+  // crossed (the prerequisite's clearing) is no earlier than the start of the
+  // period we crossed: an ancestor's period can only be proven to host that
+  // moment when the period starts no later than this bound. A permanent node
+  // erases the bound, so everything above it is only known to be cleared at
+  // some point in the past (a weekly quest behind a completed single quest is
+  // not necessarily cleared this week).
+  const NO_BOUND = Number.NEGATIVE_INFINITY
   for (const seed of seeds) {
-    const visited = new Set<string>([seed.id])
+    const bounds = new Map<string, number>([
+      [seed.id, seed.seedClass === 'periodic' ? Number.POSITIVE_INFINITY : NO_BOUND],
+    ])
     const queue: string[] = [seed.id]
-    for (let head = 0; head < queue.length; head += 1) {
-      for (const pre of preOf(queue[head])) {
-        if (visited.has(pre)) continue
-        visited.add(pre)
+    while (queue.length) {
+      const current = queue.pop() as string
+      const bound = bounds.get(current) ?? NO_BOUND
+      for (const pre of preOf(current)) {
         const preNode = graph.nodes.get(pre)
         if (!preNode) continue
         const item = ensure(pre)
+        const periodic = isPeriodicFrequency(preNode.frequency)
+        const start = periodic ? periodStart(preNode.frequency, seed.refAt) : NO_BOUND
+        const fresh = periodic && start <= bound
         if (!item.ever) {
           item.ever = true
           if (!item.evidence) {
@@ -221,9 +233,11 @@ export function computeStatuses(
             item.reason = seed.reason
           }
         }
-        if (seed.seedClass === 'periodic') {
-          item.periods.add(periodKey(preNode.frequency, seed.refAt))
-        }
+        if (fresh) item.periods.add(periodKey(preNode.frequency, seed.refAt))
+        const nextBound = fresh ? start : NO_BOUND
+        const known = bounds.get(pre)
+        if (known !== undefined && known >= nextBound) continue
+        bounds.set(pre, nextBound)
         queue.push(pre)
       }
     }
