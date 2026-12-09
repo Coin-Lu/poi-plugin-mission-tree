@@ -67,6 +67,13 @@ export function App(): React.ReactElement {
   const admiralLevel = useSelector((state: any) => selectAdmiralLevel(state?.info?.basic))
   const activeQuests = useSelector((state: any) => state?.info?.quests?.activeQuests)
   const questRecords = useSelector((state: any) => state?.info?.quests?.records)
+  // POI keeps the accepted count from every questlist response (not just the
+  // all-quests tab) and decrements it when a reward is claimed, so it is the
+  // live number; the snapshot only carries the count of the last full list.
+  const activeNum = useSelector((state: any) => {
+    const value = Number(state?.info?.quests?.activeNum)
+    return Number.isFinite(value) && value >= 0 ? value : null
+  })
   const activeCapacity = useSelector(
     (state: any) => Number(state?.info?.quests?.activeCapacity) || 5
   )
@@ -327,7 +334,8 @@ export function App(): React.ReactElement {
             ) : null}
             {cachedAt ? <span>缓存于 {timeLabel(cachedAt)}</span> : null}
             <span title="已接受任务数 / 当前可接受任务上限">
-              已接受 {effectiveSnapshot?.execCount ?? activeCount} / 可接受上限 {activeCapacity}
+              已接受 {activeNum ?? effectiveSnapshot?.execCount ?? activeCount} / 可接受上限{' '}
+              {activeCapacity}
             </span>
             <span className="mt-spacer" />
             {graph.cycles.length ? (
