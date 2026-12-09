@@ -86,6 +86,71 @@ test('frequency-scoped propagation walks through other frequencies', () => {
   assert.equal(statuses.get('2')?.status, 'unknown')
 })
 
+test('a completed single quest does not keep a periodic prerequisite fresh', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'weekly' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+    { id: '3', frequency: 'weekly', pre: ['2'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '3': [1] }),
+    now: NOW,
+  })
+  // The single quest was cleared once in the past; the game re-offers the
+  // weekly quest without requiring this week's prerequisite again.
+  assert.equal(statuses.get('3')?.status, 'unlocked')
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('1')?.status, 'unknown')
+  assert.equal(statuses.get('1')?.clearedEver, true)
+  assert.equal(statuses.get('1')?.reason.includes('本周期'), true)
+})
+
+test('a periodic ancestor keeps its period when the window covers it', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'monthly' },
+    { id: '2', frequency: 'weekly', pre: ['1'] },
+    { id: '3', frequency: 'weekly', pre: ['2'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '3': [1] }),
+    now: NOW,
+  })
+  // The week that proves the middle quest sits inside the current month.
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('1')?.status, 'completed')
+})
+
+test('a week that straddles the month start cannot prove the month', () => {
+  const now = Date.UTC(2026, 8, 1, 1, 0, 0) // 1 Sep 2026 10:00 JST, week began 31 Aug
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'monthly' },
+    { id: '2', frequency: 'weekly', pre: ['1'] },
+    { id: '3', frequency: 'weekly', pre: ['2'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '3': [1] }, 0, now),
+    now,
+  })
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('1')?.status, 'unknown')
+  assert.equal(statuses.get('1')?.clearedEver, true)
+})
+
+test('a daily prerequisite is stale behind a weekly proof', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'weekly', pre: ['1'] },
+    { id: '3', frequency: 'weekly', pre: ['2'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '3': [1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('1')?.status, 'unknown')
+  assert.equal(statuses.get('1')?.clearedEver, true)
+})
+
 test('completion evidence wins when a node is also downstream of another seed', () => {
   const { graph } = makeGraph([
     { id: '1', frequency: 'single' },
