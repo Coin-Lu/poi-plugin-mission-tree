@@ -438,7 +438,12 @@ export function mergeActiveQuests(
   const entries = activeQuests || {}
   if (!snapshot && Object.keys(entries).length === 0) return null
   const quests: Record<string, QuestListEntry> = { ...(snapshot?.quests || {}) }
-  let at = snapshot?.at ?? null
+  // POI stamps `time: Date.now()` on every response that lists an accepted
+  // quest, so it says when the quest was last seen, not when its state began.
+  // Only a state change may move `updatedAt`, otherwise a daily quest finished
+  // yesterday would look finished today after the reset. For the same reason
+  // the moment of the last full list (`at`) must not move either.
+  const at = snapshot?.at ?? null
   for (const [id, active] of Object.entries(entries)) {
     const state = Number(active?.detail?.api_state)
     if (state !== 2 && state !== 3) continue
@@ -448,13 +453,13 @@ export function mergeActiveQuests(
     quests[id] = {
       state: state as 2 | 3,
       progress: Number(active?.detail?.api_progress_flag) || existing?.progress || 0,
-      updatedAt: Math.max(existing?.updatedAt || 0, time),
+      updatedAt:
+        existing && existing.state === state ? existing.updatedAt : Math.max(existing?.updatedAt || 0, time),
       title: existing?.title,
       detail: existing?.detail,
       category: existing?.category,
       type: existing?.type,
     }
-    at = at === null ? time : Math.max(at, time)
   }
   return {
     tabId: snapshot?.tabId ?? null,

@@ -241,3 +241,15 @@ test('a list without api_count is accepted but not marked complete', () => {
   assert.equal(next.snapshot?.total, null)
   assert.equal(next.pending, null)
 })
+
+test('a repeated state keeps the moment it began', () => {
+  const first = reducer(undefined, action([{ api_no: '1', api_state: 3 }], 0, 1000))
+  assert.equal(first.snapshot?.quests['1'].updatedAt, 1000)
+  // The game keeps listing the finished quest until its reward is claimed.
+  const second = reducer(first, action([{ api_no: '1', api_state: 3 }], 0, 5000))
+  assert.equal(second.snapshot?.quests['1'].updatedAt, 1000)
+  assert.equal(second.snapshot?.at, 5000)
+  // A real transition, on the other hand, happens now.
+  const changed = reducer(second, action([{ api_no: '1', api_state: 2 }], 0, 6000))
+  assert.equal(changed.snapshot?.quests['1'].updatedAt, 6000)
+})
