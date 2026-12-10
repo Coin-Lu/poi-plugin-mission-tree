@@ -1,3 +1,5 @@
+@charset "UTF-8";
+
 /* poi-plugin-mission-tree — all selectors use the mt- prefix to avoid affecting POI global styles */
 /* POI creates plugin windows with transparent: true on macOS. Keep the
    standalone document opaque so a compositor frame cannot expose the desktop. */
@@ -360,7 +362,7 @@ body.mt-standalone-window {
 
 .mt-sync-ok::before,
 .mt-sync-wait::before {
-  content: "●";
+  content: "\25CF";
   margin-right: 4px;
   font-size: 8px;
   vertical-align: 1px;
