@@ -60,6 +60,14 @@ export function sanitizeSnapshot(raw: unknown): QuestSnapshot | null {
       if (typeof rawEntry.detail === 'string') entry.detail = rawEntry.detail
       if (typeof rawEntry.category === 'number') entry.category = rawEntry.category
       if (typeof rawEntry.type === 'number') entry.type = rawEntry.type
+      if (
+        typeof rawEntry.resetMonth === 'number' &&
+        Number.isInteger(rawEntry.resetMonth) &&
+        rawEntry.resetMonth >= 1 &&
+        rawEntry.resetMonth <= 12
+      ) {
+        entry.resetMonth = rawEntry.resetMonth
+      }
       quests[id] = entry
     }
   }

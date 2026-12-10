@@ -1,4 +1,5 @@
 import type { QuestListEntry, QuestSnapshot } from './types.ts'
+import { yearlyResetMonth } from './core/period.ts'
 
 export const QUESTLIST_ACTION = '@@Response/kcsapi/api_get_member/questlist'
 export const QUEST_START_ACTION = '@@Response/kcsapi/api_req_quest/start'
@@ -69,6 +70,8 @@ function asEntry(raw: unknown, now: number): { id: string; entry: QuestListEntry
   if (quest.api_detail) entry.detail = String(quest.api_detail)
   if (quest.api_category !== undefined) entry.category = Number(quest.api_category)
   if (quest.api_type !== undefined) entry.type = Number(quest.api_type)
+  const resetMonth = yearlyResetMonth(quest.api_label_type)
+  if (resetMonth) entry.resetMonth = resetMonth
   return { id, entry }
 }
 

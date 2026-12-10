@@ -695,3 +695,27 @@ test('expired periodic active/unlocked snapshot entries do not stay active or un
   assert.equal(statuses.get('3')?.status, 'unknown')
   assert.equal(statuses.get('4')?.status, 'active')
 })
+
+test('runtime api_label_type resetMonth keeps yearly quest fresh across Jan 1 and expires on its reset month', () => {
+  const dataset = makeDataset([{ id: '345', frequency: 'yearly' }])
+  const graph = buildGraph(dataset)
+  const nov2026 = Date.UTC(2026, 10, 15, 12, 0, 0)
+  const jan2027 = Date.UTC(2027, 0, 15, 12, 0, 0)
+  const oct2027 = Date.UTC(2027, 9, 1, 12, 0, 0)
+
+  const beforeClaim = mergeActiveQuests(makeSnapshot({ '345': [2] }, 0, nov2026), {
+    '345': { detail: { api_state: 3, api_label_type: 110 }, time: nov2026 },
+  })
+  const afterClaim = makeSnapshot({}, 0, nov2026 + 1000)
+  const recorded = recordObservations(beforeClaim, afterClaim, {}, dataset, nov2026 + 1000)
+  assert.equal(recorded.log['345']?.resetMonth, 10)
+  assert.equal(recorded.log['345']?.period, '2026-M10')
+
+  const stillFresh = computeStatuses(graph, { observed: recorded.log, now: jan2027 })
+  assert.equal(stillFresh.get('345')?.status, 'completed')
+
+  const expired = computeStatuses(graph, { observed: recorded.log, now: oct2027 })
+  assert.equal(expired.get('345')?.status, 'unknown')
+  assert.equal(expired.get('345')?.clearedEver, true)
+  assert.equal(Object.keys(pruneObserved(recorded.log, dataset, oct2027)).length, 0)
+})

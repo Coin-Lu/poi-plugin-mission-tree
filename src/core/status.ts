@@ -15,7 +15,15 @@ import type {
   StatusInfo,
   StatusSummary,
 } from '../types.ts'
-import { isObservedFresh, isPeriodicFrequency, periodKey, periodStart } from './period.ts'
+import {
+  RESET_HOUR_JST,
+  isObservedFresh,
+  isPeriodicFrequency,
+  periodKey,
+  periodStart,
+  validResetMonth,
+  yearlyResetMonth,
+} from './period.ts'
 
 export const STATUS_LABELS: Record<QuestStatus, string> = {
   completed: '已完成',
@@ -102,8 +110,13 @@ export function computeStatuses(
     return item
   }
 
+  const resetMonthOf = (id: string): number | undefined =>
+    validResetMonth(snapshot?.quests[id]?.resetMonth) ??
+    validResetMonth(observed[id]?.resetMonth) ??
+    validResetMonth(graph.nodes.get(id)?.resetMonth)
+
   const isFresh = (node: QuestNodeData, item: NodeFacts | undefined): boolean =>
-    Boolean(item && item.periods.has(periodKey(node.frequency, now)))
+    Boolean(item && item.periods.has(periodKey(node.frequency, now, RESET_HOUR_JST, resetMonthOf(node.id))))
 
   // A prerequisite is satisfied only with current-cycle evidence when it is
   // periodic: a completion in an earlier cycle says nothing about this one.
@@ -146,7 +159,7 @@ export function computeStatuses(
         item.ever = true
         // A manual completion only covers the period it was marked in, so it
         // expires for periodic quests once that period is over.
-        item.periods.add(periodKey(node.frequency, mark.at ?? now))
+        item.periods.add(periodKey(node.frequency, mark.at ?? now, RESET_HOUR_JST, resetMonthOf(id)))
         addSeed(id, node.frequency, mark.at ?? now, 'completed')
       } else {
         item.status = mark.status
@@ -160,13 +173,15 @@ export function computeStatuses(
     const entry = snapshot?.quests[id]
     if (entry) {
       const at = entry.updatedAt || snapshot?.at || now
+      const resetMonth = resetMonthOf(id)
       const inPeriod =
         !isPeriodicFrequency(node.frequency) ||
-        periodKey(node.frequency, at) === periodKey(node.frequency, now)
+        periodKey(node.frequency, at, RESET_HOUR_JST, resetMonth) ===
+          periodKey(node.frequency, now, RESET_HOUR_JST, resetMonth)
       if (entry.state === 3) {
         const item = ensure(id)
         item.ever = true
-        item.periods.add(periodKey(node.frequency, at))
+        item.periods.add(periodKey(node.frequency, at, RESET_HOUR_JST, resetMonth))
         item.evidence = 'direct'
         item.inferred = false
         item.rewardPending = true
@@ -227,8 +242,9 @@ export function computeStatuses(
         const preNode = graph.nodes.get(pre)
         if (!preNode) continue
         const item = ensure(pre)
+        const preResetMonth = resetMonthOf(pre)
         const periodic = isPeriodicFrequency(preNode.frequency)
-        const start = periodic ? periodStart(preNode.frequency, seed.refAt) : NO_BOUND
+        const start = periodic ? periodStart(preNode.frequency, seed.refAt, RESET_HOUR_JST, preResetMonth) : NO_BOUND
         const fresh = periodic && start <= bound
         if (!item.ever) {
           item.ever = true
@@ -238,7 +254,7 @@ export function computeStatuses(
             item.reason = seed.reason
           }
         }
-        if (fresh) item.periods.add(periodKey(preNode.frequency, seed.refAt))
+        if (fresh) item.periods.add(periodKey(preNode.frequency, seed.refAt, RESET_HOUR_JST, preResetMonth))
         const nextBound = fresh ? start : NO_BOUND
         const known = bounds.get(pre)
         if (known !== undefined && known >= nextBound) continue
@@ -302,10 +318,14 @@ export function computeStatuses(
     canAssumeAbsence && !(snapshot as QuestSnapshot).quests[node.id]
   // A periodic conclusion is only valid inside the period of the snapshot it
   // was read from; an older complete list says nothing about this cycle.
-  const snapshotInPeriod = (node: QuestNodeData): boolean =>
-    !isPeriodicFrequency(node.frequency) ||
-    periodKey(node.frequency, (snapshot as QuestSnapshot).at as number) ===
-      periodKey(node.frequency, now)
+  const snapshotInPeriod = (node: QuestNodeData): boolean => {
+    const resetMonth = resetMonthOf(node.id)
+    return (
+      !isPeriodicFrequency(node.frequency) ||
+      periodKey(node.frequency, (snapshot as QuestSnapshot).at as number, RESET_HOUR_JST, resetMonth) ===
+        periodKey(node.frequency, now, RESET_HOUR_JST, resetMonth)
+    )
+  }
 
   // Pass 4: all prerequisites being satisfied proves completion for a
   // non-periodic quest: there is no reset boundary that could invalidate it.
@@ -328,7 +348,7 @@ export function computeStatuses(
       if (requiresAbsence && !(isAbsent(node) && snapshotInPeriod(node))) continue
       const item = ensure(node.id)
       item.ever = true
-      item.periods.add(periodKey(node.frequency, now))
+      item.periods.add(periodKey(node.frequency, now, RESET_HOUR_JST, resetMonthOf(node.id)))
       // Absence-based conclusions are assumptions, not proofs: the complete
       // list cannot rule out an unlock gate that is not a quest prerequisite.
       item.evidence = requiresAbsence ? 'assumed' : 'inferred'
@@ -345,7 +365,7 @@ export function computeStatuses(
   const result = new Map<string, StatusInfo>()
   for (const node of graph.nodes.values()) {
     const item = facts.get(node.id)
-    const currentKey = periodKey(node.frequency, now)
+    const currentKey = periodKey(node.frequency, now, RESET_HOUR_JST, resetMonthOf(node.id))
     if (item?.status) {
       result.set(node.id, {
         status: item.status,
@@ -455,6 +475,7 @@ export function mergeActiveQuests(
     const existing = quests[id]
     if (existing && existing.state === 3 && state !== 3) continue
     const time = Number(active?.time) || at || Date.now()
+    const resetMonth = yearlyResetMonth(active?.detail?.api_label_type) ?? existing?.resetMonth
     quests[id] = {
       state: state as 2 | 3,
       progress: Number(active?.detail?.api_progress_flag) || existing?.progress || 0,
@@ -464,6 +485,7 @@ export function mergeActiveQuests(
       detail: existing?.detail,
       category: existing?.category,
       type: existing?.type,
+      ...(resetMonth ? { resetMonth } : {}),
     }
   }
   return {
@@ -496,10 +518,15 @@ export function recordObservations(
   const put = (id: string, at: number, source: ObservedCompletion['source']): void => {
     const node = dataset.nodes.get(id) || null
     if (!node) return
-    const period = periodKey(node.frequency, at)
+    const resetMonth =
+      validResetMonth(next.quests[id]?.resetMonth) ??
+      validResetMonth(previous?.quests[id]?.resetMonth) ??
+      validResetMonth(node.resetMonth) ??
+      validResetMonth(current[id]?.resetMonth)
+    const period = periodKey(node.frequency, at, RESET_HOUR_JST, resetMonth)
     const existing = log[id]
-    if (existing && existing.period === period && existing.at >= at) return
-    log[id] = { at, period, source }
+    if (existing && existing.period === period && existing.at >= at && existing.resetMonth === resetMonth) return
+    log[id] = { at, period, source, ...(resetMonth ? { resetMonth } : {}) }
     changed = true
   }
 
@@ -540,7 +567,7 @@ export function pruneObserved(log: ObservedLog, dataset: QuestDataset, now: numb
       result[id] = record
       continue
     }
-    if (isObservedFresh(node.frequency, record, now)) result[id] = record
+    if (isObservedFresh(node.frequency, record, now, node.resetMonth)) result[id] = record
     else changed = true
   }
   return changed ? result : log

@@ -83,6 +83,8 @@ export interface QuestNodeData {
   memo?: string
   rewards?: string
   frequency: Frequency
+  /** Reset month (1-12) for yearly quests when known. */
+  resetMonth?: number
   category: QuestCategory
   prerequisites: string[]
   source: QuestSource
@@ -170,6 +172,7 @@ export interface ObservedCompletion {
   at: number
   period: string
   source: ObservedSource
+  resetMonth?: number
 }
 
 export type ObservedLog = Record<string, ObservedCompletion>
@@ -182,6 +185,7 @@ export interface QuestListEntry {
   detail?: string
   category?: number
   type?: number
+  resetMonth?: number
 }
 
 export interface QuestSnapshot {
@@ -203,6 +207,7 @@ export interface PoiActiveQuest {
   detail?: {
     api_state?: number
     api_progress_flag?: number
+    api_label_type?: number
   }
   time?: number
 }

@@ -9,6 +9,22 @@ function pad(value: number): string {
   return String(value).padStart(2, '0')
 }
 
+export function validResetMonth(month: unknown): number | undefined {
+  return typeof month === 'number' && Number.isInteger(month) && month >= 1 && month <= 12
+    ? month
+    : undefined
+}
+
+/**
+ * Extract the yearly quest reset month (1-12) from `api_label_type`
+ * (101-112 = January-December). Returns undefined for other label types.
+ */
+export function yearlyResetMonth(labelType: unknown): number | undefined {
+  const value = Number(labelType)
+  if (!Number.isInteger(value) || value < 101 || value > 112) return undefined
+  return value - 100
+}
+
 /**
  * Kancolle resets daily at 05:00 JST. Shift the timestamp so that the reset
  * boundary becomes 00:00 UTC, then use UTC fields for stable date arithmetic.
@@ -17,7 +33,12 @@ function shiftedDate(at: number, resetHour = RESET_HOUR_JST): Date {
   return new Date(at + JST_OFFSET_MINUTES * 60 * 1000 - resetHour * 60 * 60 * 1000)
 }
 
-export function periodKey(frequency: Frequency, at: number = Date.now(), resetHour = RESET_HOUR_JST): string {
+export function periodKey(
+  frequency: Frequency,
+  at: number = Date.now(),
+  resetHour = RESET_HOUR_JST,
+  resetMonth?: number
+): string {
   if (frequency === 'single' || frequency === 'other') return 'permanent'
   const date = shiftedDate(at, resetHour)
   const year = date.getUTCFullYear()
@@ -32,7 +53,12 @@ export function periodKey(frequency: Frequency, at: number = Date.now(), resetHo
   }
   if (frequency === 'monthly') return `${year}-${pad(month)}`
   if (frequency === 'quarterly') return `${year}-Q${Math.floor((month - 1) / 3) + 1}`
-  if (frequency === 'yearly') return `${year}`
+  if (frequency === 'yearly') {
+    const targetMonth = validResetMonth(resetMonth)
+    if (!targetMonth || targetMonth === 1) return `${year}`
+    const periodYear = month >= targetMonth ? year : year - 1
+    return `${periodYear}-M${pad(targetMonth)}`
+  }
   return 'permanent'
 }
 
@@ -49,7 +75,8 @@ export function isPeriodicFrequency(frequency: Frequency): boolean {
 export function periodStart(
   frequency: Frequency,
   at: number = Date.now(),
-  resetHour = RESET_HOUR_JST
+  resetHour = RESET_HOUR_JST,
+  resetMonth?: number
 ): number {
   if (!isPeriodicFrequency(frequency)) return Number.NEGATIVE_INFINITY
   const shift = JST_OFFSET_MINUTES * 60 * 1000 - resetHour * 60 * 60 * 1000
@@ -68,7 +95,9 @@ export function periodStart(
   } else if (frequency === 'quarterly') {
     start = Date.UTC(year, Math.floor(month / 3) * 3, 1)
   } else {
-    start = Date.UTC(year, 0, 1)
+    const targetMonth = validResetMonth(resetMonth) ?? 1
+    const periodYear = month + 1 >= targetMonth ? year : year - 1
+    start = Date.UTC(periodYear, targetMonth - 1, 1)
   }
   return start - shift
 }
@@ -76,11 +105,13 @@ export function periodStart(
 export function isObservedFresh(
   frequency: Frequency,
   observed: ObservedCompletion | undefined,
-  now: number = Date.now()
+  now: number = Date.now(),
+  resetMonth?: number
 ): boolean {
   if (!observed) return false
   if (frequency === 'single' || frequency === 'other') return true
-  return observed.period === periodKey(frequency, now)
+  const month = validResetMonth(resetMonth) ?? validResetMonth(observed.resetMonth)
+  return observed.period === periodKey(frequency, now, RESET_HOUR_JST, month)
 }
 
 export function periodLabel(frequency: Frequency): string {
