@@ -80,3 +80,22 @@ test('all semantic colors referenced by metadata are defined', () => {
     assert.ok(name && defined.has(name), `undefined theme token: ${value}`)
   }
 })
+
+test('stylesheet declares its own encoding', () => {
+  // POI's plugin windows load index-plugin.html without <meta charset>, so a
+  // linked stylesheet would otherwise be decoded as windows-1252.
+  assert.ok(
+    stylesheet.startsWith('@charset "UTF-8";'),
+    'styles.css must start with @charset "UTF-8";'
+  )
+})
+
+test('generated content stays ASCII-only', () => {
+  // @charset protects the file as a whole, but keep pseudo-element glyphs
+  // written as CSS escapes so they survive any decoding of the sheet.
+  const values = [...stylesheet.matchAll(/content:\s*([^;]+);/g)].map((match) => match[1].trim())
+  assert.ok(values.length > 0, 'expected at least one content declaration')
+  for (const value of values) {
+    assert.match(value, /^[\x20-\x7e]*$/, `non-ASCII content value: ${value}`)
+  }
+})
