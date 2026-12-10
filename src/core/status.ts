@@ -160,8 +160,11 @@ export function computeStatuses(
     const entry = snapshot?.quests[id]
     if (entry) {
       const at = entry.updatedAt || snapshot?.at || now
-      const item = ensure(id)
+      const inPeriod =
+        !isPeriodicFrequency(node.frequency) ||
+        periodKey(node.frequency, at) === periodKey(node.frequency, now)
       if (entry.state === 3) {
+        const item = ensure(id)
         item.ever = true
         item.periods.add(periodKey(node.frequency, at))
         item.evidence = 'direct'
@@ -171,20 +174,22 @@ export function computeStatuses(
         addSeed(id, node.frequency, at, 'completed')
         continue
       }
-      if (entry.state === 2) {
-        item.status = 'active'
+      const status: QuestStatus = entry.state === 2 ? 'active' : 'unlocked'
+      // A periodic quest from an earlier period has reset and is no longer
+      // active or unlocked now, though seeing it then still proves its
+      // prerequisites were satisfied at `at`.
+      addSeed(id, node.frequency, at, status)
+      if (inPeriod) {
+        const item = ensure(id)
+        item.status = status
         item.evidence = 'direct'
         item.inferred = false
-        item.reason = `任务列表显示进行中（进度档位 ${entry.progress}/2）`
-        addSeed(id, node.frequency, at, 'active')
+        item.reason =
+          entry.state === 2
+            ? `任务列表显示进行中（进度档位 ${entry.progress}/2）`
+            : '任务列表显示已出现但尚未接取'
         continue
       }
-      item.status = 'unlocked'
-      item.evidence = 'direct'
-      item.inferred = false
-      item.reason = '任务列表显示已出现但尚未接取'
-      addSeed(id, node.frequency, at, 'unlocked')
-      continue
     }
 
     const record = observed[id]

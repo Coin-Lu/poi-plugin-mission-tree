@@ -675,3 +675,23 @@ test('data gaps block absence inference', () => {
   })
   assert.equal(statuses.get('1')?.status, 'unknown')
 })
+
+test('expired periodic active/unlocked snapshot entries do not stay active or unlocked', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'daily', pre: ['1'] },
+    { id: '3', frequency: 'daily', pre: ['2'] },
+    { id: '4', frequency: 'weekly', pre: ['1'] },
+  ])
+  // NOW is 2026-05-15 (Friday); yesterday is 2026-05-14 (Thursday, same week).
+  const yesterday = NOW - 24 * 60 * 60 * 1000
+  const snapshot = makeSnapshot({ '2': [1], '3': [2, 1], '4': [2, 1] }, 0, yesterday)
+  const merged = mergeActiveQuests(snapshot, {})
+  const statuses = computeStatuses(graph, { snapshot: merged, now: NOW })
+
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('2')?.status, 'unknown')
+  assert.equal(statuses.get('2')?.clearedEver, true)
+  assert.equal(statuses.get('3')?.status, 'unknown')
+  assert.equal(statuses.get('4')?.status, 'active')
+})
