@@ -52,7 +52,7 @@ function RelationTags(props: {
       <span className="mt-card-tag-label">{props.label}</span>
       {shown.map((id) => {
         const status = props.statuses.get(id)
-        const meta = STATUS_META[status ? displayStatus(status) : 'unknown']
+        const meta = STATUS_META[displayStatus(status)]
         const progress = props.progress[id]
         const label = `${relationLabel(props.graph, id)} · ${meta.label}${
           progress ? ` · ${progress.count}/${progress.required}` : ''

@@ -148,8 +148,7 @@ export function filterCandidates(
   for (const id of candidates) {
     const node = graph.nodes.get(id)
     if (!node) continue
-    const info = statuses.get(id)
-    const status = info ? displayStatus(info) : 'unknown'
+    const status = displayStatus(statuses.get(id))
     if (!filter.statuses[status]) continue
     if (!filter.frequencies[node.frequency]) continue
     if (!filter.categories[node.category]) continue

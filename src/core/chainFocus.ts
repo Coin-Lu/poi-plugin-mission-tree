@@ -58,8 +58,7 @@ export function incompleteIds(
 ): Set<string> {
   const result = new Set<string>()
   for (const id of ids) {
-    const info = statuses.get(id)
-    if (info && displayStatus(info) === 'completed') continue
+    if (displayStatus(statuses.get(id)) === 'completed') continue
     result.add(id)
   }
   return result

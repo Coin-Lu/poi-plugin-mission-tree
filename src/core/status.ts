@@ -44,7 +44,8 @@ export function isKnownStatus(value: unknown): value is QuestStatus {
  * a pending reward therefore still count as in-progress for display and
  * filtering, while keeping their completed status for graph propagation.
  */
-export function displayStatus(status: StatusInfo): QuestStatus {
+export function displayStatus(status?: StatusInfo | null): QuestStatus {
+  if (!status) return 'unknown'
   return status.status === 'completed' && status.rewardPending ? 'active' : status.status
 }
 
