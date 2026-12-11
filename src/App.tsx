@@ -57,6 +57,16 @@ import './styles.css'
 
 const DATASET: QuestDataset = parseQuestData(questData as unknown as RawQuestData)
 
+type RouteState =
+  | { view: 'list' }
+  | { view: 'tracking' }
+  | {
+      view: 'graph'
+      targetId: string | null
+      returnView: 'list' | 'tracking'
+      chainMode: ChainMode
+    }
+
 function timeLabel(at: number | null): string {
   if (!at) return '尚未收到'
   return new Date(at).toLocaleTimeString()
@@ -140,13 +150,9 @@ export function App(): React.ReactElement {
   }, [graph])
   const questProgress = useMemo(() => summarizeQuestRecords(questRecords), [questRecords])
 
-  const [view, setView] = useState<'list' | 'graph' | 'tracking'>('list')
-  const [graphTargetId, setGraphTargetId] = useState<string | null>(null)
-  const [graphReturnView, setGraphReturnView] = useState<'list' | 'tracking'>('list')
-  const [graphChainMode, setGraphChainMode] = useState<ChainMode>('upstream')
+  const [route, setRoute] = useState<RouteState>({ view: 'list' })
   const [listFilter, setListFilter] = useState<FilterState>(() => cloneListFilter())
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const [queryNotice, setQueryNotice] = useState<string | null>(null)
   const [dataOpen, setDataOpen] = useState(false)
 
   const listQuests = useMemo(
@@ -160,44 +166,26 @@ export function App(): React.ReactElement {
       : '当前筛选下没有匹配任务'
     : '输入任务编号、Wiki 编号或名称进行搜索'
 
-  useEffect(() => {
-    if (!queryNotice) return undefined
-    const timer = window.setTimeout(() => setQueryNotice(null), 5000)
-    return () => window.clearTimeout(timer)
-  }, [queryNotice])
-
   const handleFilterChange = useCallback((next: FilterState) => {
     setListFilter(next)
-    setQueryNotice(null)
   }, [])
 
-  const handleSearch = useCallback(
-    (raw: string) => {
-      const query = raw.trim().replace(/^#/, '')
-      setListFilter({ ...listFilter, search: query })
-      setQueryNotice(null)
-    },
-    [listFilter]
-  )
+  const handleSearch = useCallback((raw: string) => {
+    const query = raw.trim().replace(/^#/, '')
+    setListFilter((current) => ({ ...current, search: query }))
+  }, [])
 
   const handleListQueryChange = useCallback((raw: string) => {
     setListFilter((current) => ({ ...current, search: raw }))
-    setQueryNotice(null)
   }, [])
 
-  const handleSetStatus = useCallback(
-    (id: string, status: QuestStatus | null) => {
-      setStatusOverrides(setManualStatus(statusOverrides, id, status))
-    },
-    [statusOverrides]
-  )
+  const handleSetStatus = useCallback((id: string, status: QuestStatus | null) => {
+    setStatusOverrides((current) => setManualStatus(current, id, status))
+  }, [])
 
-  const handleRestore = useCallback(
-    (id: string) => {
-      setStatusOverrides(restoreQuest(statusOverrides, id))
-    },
-    [statusOverrides]
-  )
+  const handleRestore = useCallback((id: string) => {
+    setStatusOverrides((current) => restoreQuest(current, id))
+  }, [])
 
   const handleToggleCard = useCallback((id: string) => {
     setExpandedId((current) => (current === id ? null : id))
@@ -224,10 +212,7 @@ export function App(): React.ReactElement {
       returnView: 'list' | 'tracking' = 'list',
       chainMode: ChainMode = 'upstream'
     ) => {
-      setGraphTargetId(targetId)
-      setGraphChainMode(chainMode)
-      setGraphReturnView(returnView)
-      setView('graph')
+      setRoute({ view: 'graph', targetId, returnView, chainMode })
     },
     []
   )
@@ -235,16 +220,20 @@ export function App(): React.ReactElement {
   const handleOpenChain = useCallback((id: string) => openGraph(id), [openGraph])
 
   const openList = useCallback(() => {
-    setView('list')
-    setGraphTargetId(null)
-    setGraphReturnView('list')
+    setRoute({ view: 'list' })
+  }, [])
+
+  const openTracking = useCallback(() => {
+    setRoute({ view: 'tracking' })
   }, [])
 
   const closeGraph = useCallback(() => {
-    setView(graphReturnView)
-    setGraphTargetId(null)
-    setGraphReturnView('list')
-  }, [graphReturnView])
+    setRoute((current) =>
+      current.view === 'graph' && current.returnView === 'tracking'
+        ? { view: 'tracking' }
+        : { view: 'list' }
+    )
+  }, [])
 
   const activeCount = summary.active
 
@@ -254,7 +243,7 @@ export function App(): React.ReactElement {
         <link rel="stylesheet" href={PLUGIN_STYLESHEET_HREF} />
       ) : null}
 
-      {view === 'tracking' ? (
+      {route.view === 'tracking' ? (
         <TrackingView
           graph={graph}
           statuses={statuses}
@@ -271,7 +260,7 @@ export function App(): React.ReactElement {
           onOpenGraphView={() => openGraph(null, 'tracking')}
           onClose={openList}
         />
-      ) : view === 'graph' ? (
+      ) : route.view === 'graph' ? (
         <TaskGraphView
           dataset={DATASET}
           graph={graph}
@@ -281,14 +270,13 @@ export function App(): React.ReactElement {
           manualStatuses={manualStatuses}
           progress={questProgress}
           tsunkit={tsunkit}
-          initialTargetId={graphTargetId}
-          initialChainMode={graphChainMode}
+          initialTargetId={route.targetId}
+          initialChainMode={route.chainMode}
           trackedIds={trackedSet}
-          backLabel={graphReturnView === 'tracking' ? '← 任务追踪' : '← 任务列表'}
           onSetStatus={handleSetStatus}
           onRestore={handleRestore}
           onToggleTracking={handleToggleTracking}
-          onOpenTracking={() => setView('tracking')}
+          onOpenTracking={openTracking}
           onOpenList={openList}
           onClose={closeGraph}
         />
@@ -299,13 +287,12 @@ export function App(): React.ReactElement {
             filter={listFilter}
             summary={summary}
             categoryCounts={categoryCounts}
-            notice={queryNotice}
             onFilterChange={handleFilterChange}
             onSearch={handleSearch}
             onQueryChange={handleListQueryChange}
             onOpenList={openList}
             onOpenGraph={() => openGraph(null)}
-            onOpenTracking={() => setView('tracking')}
+            onOpenTracking={openTracking}
             trackingCount={trackedIds.length}
           />
 

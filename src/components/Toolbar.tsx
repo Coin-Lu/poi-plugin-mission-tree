@@ -6,33 +6,44 @@ import { BRAND_LOGO } from '../core/brandLogo.ts'
 import { DEFAULT_FILTER, cloneListFilter, toggleChainDirection } from '../core/filter.ts'
 import { FilterPanel } from './FilterPanel.tsx'
 
-export interface ToolbarProps {
-  mode: 'list' | 'graph' | 'tracking'
+interface ToolbarSharedProps {
   filter: FilterState
   summary: Record<QuestStatus, number>
   categoryCounts: Record<QuestCategory, number>
-  notice: string | null
+  trackingCount: number
   onFilterChange: (next: FilterState) => void
-  onSearch?: (query: string) => void
-  onQueryChange?: (query: string) => void
-  onBack?: () => void
-  backLabel?: string
-  onOpenGraph?: () => void
-  onOpenTracking?: () => void
-  onOpenList?: () => void
-  trackingCount?: number
-  searchPlaceholder?: string
+  onOpenList: () => void
+  onOpenTracking: () => void
+  onOpenGraph: () => void
 }
 
+export type ToolbarProps =
+  | (ToolbarSharedProps & {
+      mode: 'list'
+      onSearch: (query: string) => void
+      onQueryChange: (query: string) => void
+      searchPlaceholder?: string
+    })
+  | (ToolbarSharedProps & {
+      mode: 'graph'
+      onSearch: (query: string) => void
+      searchPlaceholder?: string
+    })
+  | (ToolbarSharedProps & {
+      mode: 'tracking'
+    })
+
 export function Toolbar(props: ToolbarProps): React.ReactElement {
-  const { mode, filter, summary, categoryCounts, notice } = props
+  const { mode, filter, summary, categoryCounts } = props
   const [query, setQuery] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
 
   const update = (patch: Partial<FilterState>): void => {
     props.onFilterChange({ ...filter, ...patch })
   }
-  const search = (): void => props.onSearch?.(query)
+  const search = (): void => {
+    if (props.mode !== 'tracking') props.onSearch(query)
+  }
 
   const resetFilters = (): void => {
     // Keep the current scope/target: "reset filters" should not throw away the
@@ -60,14 +71,14 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
           <img className="mt-brand-logo" src={BRAND_LOGO} alt="" width={30} height={30} />
         </div>
 
-        {mode !== 'tracking' ? (
+        {props.mode !== 'tracking' ? (
           <div className="mt-search">
             <InputGroup
               className="mt-search-input"
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value)
-                props.onQueryChange?.(event.target.value)
+                if (props.mode === 'list') props.onQueryChange(event.target.value)
               }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') search()
@@ -79,16 +90,15 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
           </div>
         ) : null}
 
-        {notice ? <span className="mt-notice">{notice}</span> : null}
         {mode === 'tracking' ? <span className="mt-spacer" /> : null}
         <Tabs
           className="mt-view-tabs"
           selectedTabId={mode}
           onChange={(id) => {
             if (typeof id !== 'string' || id === mode) return
-            if (id === 'list') props.onOpenList?.()
-            else if (id === 'tracking') props.onOpenTracking?.()
-            else if (id === 'graph') props.onOpenGraph?.()
+            if (id === 'list') props.onOpenList()
+            else if (id === 'tracking') props.onOpenTracking()
+            else if (id === 'graph') props.onOpenGraph()
           }}
           large
           renderActiveTabPanelOnly

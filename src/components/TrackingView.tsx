@@ -260,14 +260,12 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
     <div className="mt-tracking-view">
       <Toolbar
         mode="tracking"
-        backLabel="← 任务列表"
         filter={filter}
         summary={summary}
         categoryCounts={categoryCounts}
-        notice={null}
         onFilterChange={handleFilterChange}
-        onBack={props.onClose}
         onOpenList={props.onClose}
+        onOpenTracking={() => {}}
         onOpenGraph={props.onOpenGraphView}
         trackingCount={props.trackedIds.length}
       />
