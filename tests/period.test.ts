@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { periodKey, periodStart } from '../src/core/period.ts'
+import {
+  RESET_HOUR_JST,
+  isObservedFresh,
+  periodKey,
+  periodStart,
+  yearlyResetMonth,
+} from '../src/core/period.ts'
 
 const HOUR = 60 * 60 * 1000
 // 2026-05-15 is a Friday. 02:00 JST is still the previous reset day.
@@ -38,4 +44,38 @@ test('periodStart follows the periodKey of the same moment', () => {
 test('periodStart has no boundary for permanent quests', () => {
   assert.equal(periodStart('single', JST), Number.NEGATIVE_INFINITY)
   assert.equal(periodStart('other', JST), Number.NEGATIVE_INFINITY)
+})
+
+test('yearlyResetMonth extracts 1-12 from api_label_type 101-112', () => {
+  assert.equal(yearlyResetMonth(101), 1)
+  assert.equal(yearlyResetMonth(110), 10)
+  assert.equal(yearlyResetMonth(112), 12)
+  assert.equal(yearlyResetMonth(7), undefined)
+  assert.equal(yearlyResetMonth(100), undefined)
+  assert.equal(yearlyResetMonth(113), undefined)
+})
+
+test('yearly periodKey and periodStart respect custom resetMonth', () => {
+  // October-reset quest: 2026-11-15 and 2027-02-15 share the 2026-M10 cycle.
+  const nov2026 = Date.UTC(2026, 10, 15, 12, 0, 0)
+  const feb2027 = Date.UTC(2027, 1, 15, 12, 0, 0)
+  const oct2027Before = Date.UTC(2027, 8, 30, 19, 59, 0) // 2027-10-01 04:59 JST
+  const oct2027After = Date.UTC(2027, 8, 30, 20, 0, 0) // 2027-10-01 05:00 JST
+
+  assert.equal(periodKey('yearly', nov2026, RESET_HOUR_JST, 10), '2026-M10')
+  assert.equal(periodKey('yearly', feb2027, RESET_HOUR_JST, 10), '2026-M10')
+  assert.equal(periodKey('yearly', oct2027Before, RESET_HOUR_JST, 10), '2026-M10')
+  assert.equal(periodKey('yearly', oct2027After, RESET_HOUR_JST, 10), '2027-M10')
+  assert.equal(
+    periodStart('yearly', feb2027, RESET_HOUR_JST, 10),
+    Date.UTC(2026, 8, 30, 20, 0, 0)
+  )
+  assert.equal(
+    isObservedFresh('yearly', { at: nov2026, period: '2026-M10', source: 'questlist', resetMonth: 10 }, feb2027),
+    true
+  )
+  assert.equal(
+    isObservedFresh('yearly', { at: nov2026, period: '2026-M10', source: 'questlist', resetMonth: 10 }, oct2027After),
+    false
+  )
 })

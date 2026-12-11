@@ -31,6 +31,9 @@ test('generated dataset has expected real-data shape', () => {
   assert.equal(raw.meta?.counts?.roots, 27)
   assert.equal(raw.meta?.counts?.leaves, 222)
   assert.ok(raw.nodes.every((node) => Boolean(node.category)))
+  const yearly = raw.nodes.filter((node) => node.frequency === 'yearly')
+  assert.equal(yearly.length, 57)
+  assert.ok(yearly.every((node) => typeof node.resetMonth === 'number' && node.resetMonth >= 1 && node.resetMonth <= 12))
 })
 
 test('real graph is acyclic, connected through known nodes and has no dangling edges', () => {

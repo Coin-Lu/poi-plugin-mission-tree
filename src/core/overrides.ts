@@ -122,6 +122,13 @@ function parseObserved(raw: string): ObservedLog | null {
       if (!record || typeof record !== 'object') continue
       const item = record as Record<string, unknown>
       if (typeof item.at !== 'number' || typeof item.period !== 'string') continue
+      const resetMonth =
+        typeof item.resetMonth === 'number' &&
+        Number.isInteger(item.resetMonth) &&
+        item.resetMonth >= 1 &&
+        item.resetMonth <= 12
+          ? item.resetMonth
+          : undefined
       result[id] = {
         at: item.at,
         period: item.period,
@@ -129,6 +136,7 @@ function parseObserved(raw: string): ObservedLog | null {
           item.source === 'disappeared' || item.source === 'manual' || item.source === 'questlist'
             ? item.source
             : 'questlist',
+        ...(resetMonth ? { resetMonth } : {}),
       }
     }
     return result

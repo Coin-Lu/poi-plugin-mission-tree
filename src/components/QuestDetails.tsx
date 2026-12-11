@@ -67,7 +67,7 @@ export function QuestDetails(props: QuestDetailsProps): React.ReactElement {
             </span>
             <HighlightText text={`#${node.id} / ${node.wikiId}`} query={props.searchQuery} />
             <span className="mt-freq-badge">{frequency.label}</span>
-            <HelpTip label="任务来源与可信度" lines={provenanceLines(node)} />
+            <HelpTip label="任务来源与可信度" lines={provenanceLines(node, status.resetMonth)} />
           </div>
           <div className="mt-details-name-row">
             <h2>

@@ -253,3 +253,19 @@ test('a repeated state keeps the moment it began', () => {
   const changed = reducer(second, action([{ api_no: '1', api_state: 2 }], 0, 6000))
   assert.equal(changed.snapshot?.quests['1'].updatedAt, 6000)
 })
+
+test('extracts yearly resetMonth from api_label_type', () => {
+  const state = reducer(
+    undefined,
+    action(
+      [
+        { api_no: '345', api_state: 2, api_label_type: 110 },
+        { api_no: '211', api_state: 1, api_label_type: 1 },
+      ],
+      0,
+      1000
+    )
+  )
+  assert.equal(state.snapshot?.quests['345'].resetMonth, 10)
+  assert.equal(state.snapshot?.quests['211'].resetMonth, undefined)
+})

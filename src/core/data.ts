@@ -10,6 +10,7 @@ import type {
   RawQuestData,
 } from '../types.ts'
 import { categoryFromApi, inferCategory, normalizeCategory } from './category.ts'
+import { validResetMonth } from './period.ts'
 
 const FREQUENCIES: Frequency[] = ['daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'single', 'other']
 const STATUSES: QuestStatus[] = ['completed', 'unlocked', 'active', 'locked', 'unknown']
@@ -56,6 +57,10 @@ function normalizeNode(raw: unknown): QuestNodeData | null {
   }
   if (value.memo) node.memo = String(value.memo)
   if (value.rewards) node.rewards = String(value.rewards)
+  if (frequency === 'yearly') {
+    const resetMonth = validResetMonth(value.resetMonth)
+    if (resetMonth) node.resetMonth = resetMonth
+  }
   if (value.dataWarning) node.dataWarning = String(value.dataWarning)
   if (value.prereqSource === 'tsunkit-supplement') node.prereqSource = 'tsunkit-supplement'
   if (Array.isArray(value.unresolvedPrerequisites)) {
@@ -103,7 +108,8 @@ export function liveNodeFromEntry(id: string, entry: QuestListEntry): QuestNodeD
     wikiId: '',
     title: entry.title || `运行时任务 ${id}`,
     description: entry.detail || '',
-    frequency: 'other',
+    frequency: entry.resetMonth ? 'yearly' : 'other',
+    ...(entry.resetMonth ? { resetMonth: entry.resetMonth } : {}),
     category: categoryFromApi(entry.category),
     prerequisites: [],
     source: 'live',

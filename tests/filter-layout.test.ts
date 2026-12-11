@@ -13,7 +13,7 @@ import {
   presetUnlocked,
 } from '../src/core/filter.ts'
 import { layoutGraph, layoutStats } from '../src/core/layout.ts'
-import { makeGraph, makeSnapshot } from './helpers.ts'
+import { makeGraph, makeSnapshot, NOW } from './helpers.ts'
 
 const SPECS = [
   { id: '1', frequency: 'single' as const },
@@ -27,6 +27,7 @@ function fixture() {
   const { graph } = makeGraph(SPECS)
   const statuses = computeStatuses(graph, {
     snapshot: makeSnapshot({ '1': [3], '2': [2], '3': [1] }),
+    now: NOW,
   })
   return { graph, statuses }
 }
