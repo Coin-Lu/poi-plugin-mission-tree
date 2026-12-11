@@ -28,6 +28,7 @@ import { QuestStatusOrProgress } from './QuestStatusOrProgress.tsx'
 import { RelationPopover } from './QuestRelationTip.tsx'
 import { TrackStar } from './TrackStar.tsx'
 import { useQuestWorkspace } from './QuestWorkspace.tsx'
+import { useDetailsDrawer } from '../hooks/useDetailsDrawer.ts'
 
 interface TrackingViewProps {
   summary: Record<QuestStatus, number>
@@ -150,8 +151,6 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
   const { graph, statuses, progressByQuest: progress, trackedIds: trackedSet, onToggleTracking } =
     useQuestWorkspace()
   const graphRef = useRef<GraphViewHandle>(null)
-  const detailsRef = useRef<HTMLElement | null>(null)
-  const [detailsInset, setDetailsInset] = useState(0)
   const [filter, setFilter] = useState<FilterState>(() => cloneDefaultFilter())
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [focusRequest, setFocusRequest] = useState(0)
@@ -185,6 +184,8 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
   const filterKey = useMemo(() => JSON.stringify(filter), [filter])
   const selectedNode = selectedId ? graph.nodes.get(selectedId) || null : null
   const selectedStatus = selectedId ? statuses.get(selectedId) || null : null
+  const closeDetails = useCallback(() => setSelectedId(null), [])
+  const { detailsRef, detailsInset } = useDetailsDrawer(Boolean(selectedNode), closeDetails)
 
   useEffect(() => {
     if (!trackedIds.length) setSelectedId(null)
@@ -194,36 +195,6 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
     const timer = window.setTimeout(() => graphRef.current?.fit(), 40)
     return () => window.clearTimeout(timer)
   }, [trackedKey, filterKey, fitRequest])
-
-  useEffect(() => {
-    const element = detailsRef.current
-    if (!selectedNode || !element) {
-      setDetailsInset(0)
-      return undefined
-    }
-    const update = (): void => {
-      const rect = element.getBoundingClientRect()
-      const isSideSheet = rect.width > 0 && rect.width < window.innerWidth * 0.8
-      setDetailsInset(isSideSheet ? Math.round(rect.width) : 0)
-    }
-    update()
-    window.addEventListener('resize', update)
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
-    observer?.observe(element)
-    return () => {
-      window.removeEventListener('resize', update)
-      observer?.disconnect()
-    }
-  }, [selectedNode])
-
-  useEffect(() => {
-    if (!selectedId) return undefined
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setSelectedId(null)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [selectedId])
 
   const handleFilterChange = useCallback((next: FilterState) => {
     setFilter(next)

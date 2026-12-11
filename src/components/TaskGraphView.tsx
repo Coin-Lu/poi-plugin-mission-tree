@@ -16,6 +16,7 @@ import type { GraphViewHandle, GraphViewTransform } from './GraphView.tsx'
 import { scopeViewTransition } from '../core/scopeView.ts'
 import { QuestDetails } from './QuestDetails.tsx'
 import { useQuestWorkspace } from './QuestWorkspace.tsx'
+import { useDetailsDrawer } from '../hooks/useDetailsDrawer.ts'
 
 interface TaskGraphViewProps {
   dataset: QuestDataset
@@ -38,8 +39,6 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
   } = props
   const { graph, statuses, trackedIds } = useQuestWorkspace()
   const graphRef = useRef<GraphViewHandle>(null)
-  const detailsRef = useRef<HTMLElement | null>(null)
-  const [detailsInset, setDetailsInset] = useState(0)
   const [layoutVersion, setLayoutVersion] = useState(0)
   const [filter, setFilter] = useState<FilterState>(() => {
     const base = cloneDefaultFilter()
@@ -92,29 +91,8 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
   }, [fitKey, fitRequest])
   const selectedNode = selectedId ? graph.nodes.get(selectedId) || null : null
   const selectedStatus = selectedId ? statuses.get(selectedId) || null : null
-
-  useEffect(() => {
-    const element = detailsRef.current
-    if (!selectedNode || !element) {
-      setDetailsInset(0)
-      return undefined
-    }
-    const update = (): void => {
-      const rect = element.getBoundingClientRect()
-      // On narrow screens the drawer becomes a bottom sheet. In that layout
-      // it does not steal horizontal room from the graph.
-      const isSideSheet = rect.width > 0 && rect.width < window.innerWidth * 0.8
-      setDetailsInset(isSideSheet ? Math.round(rect.width) : 0)
-    }
-    update()
-    window.addEventListener('resize', update)
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
-    observer?.observe(element)
-    return () => {
-      window.removeEventListener('resize', update)
-      observer?.disconnect()
-    }
-  }, [selectedNode])
+  const closeDetails = useCallback(() => setSelectedId(null), [])
+  const { detailsRef, detailsInset } = useDetailsDrawer(Boolean(selectedNode), closeDetails)
 
   const handleSelect = useCallback((id: string | null) => setSelectedId(id), [])
 
@@ -123,15 +101,6 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
     const timer = window.setTimeout(() => setNotice(null), 5000)
     return () => window.clearTimeout(timer)
   }, [notice])
-
-  useEffect(() => {
-    if (!selectedId) return undefined
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setSelectedId(null)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [selectedId])
 
   const handleFilterChange = useCallback(
     (next: FilterState) => {
