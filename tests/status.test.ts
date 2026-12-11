@@ -713,6 +713,7 @@ test('runtime api_label_type resetMonth keeps yearly quest fresh across Jan 1 an
 
   const stillFresh = computeStatuses(graph, { observed: recorded.log, now: jan2027 })
   assert.equal(stillFresh.get('345')?.status, 'completed')
+  assert.equal(stillFresh.get('345')?.resetMonth, 10)
 
   const expired = computeStatuses(graph, { observed: recorded.log, now: oct2027 })
   assert.equal(expired.get('345')?.status, 'unknown')

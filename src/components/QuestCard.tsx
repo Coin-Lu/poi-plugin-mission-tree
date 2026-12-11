@@ -167,7 +167,7 @@ function QuestCardView(props: QuestCardProps): React.ReactElement {
                   query={props.searchQuery}
                 />
               </span>
-              <HelpTip label="任务来源与可信度" lines={provenanceLines(node)} />
+              <HelpTip label="任务来源与可信度" lines={provenanceLines(node, status.resetMonth)} />
             </span>
             <span
               className="mt-card-name"

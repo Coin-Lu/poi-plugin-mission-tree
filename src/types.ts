@@ -226,6 +226,8 @@ export interface StatusInfo {
   clearedPeriod?: string
   /** True when the quest was cleared at some point, even outside this period. */
   clearedEver?: boolean
+  /** Runtime or static reset month (1-12) for yearly quests when known. */
+  resetMonth?: number
 }
 
 export type StatusEvidence = 'direct' | 'manual' | 'observed' | 'inferred' | 'assumed' | 'unknown'

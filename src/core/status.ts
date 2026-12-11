@@ -363,11 +363,15 @@ export function computeStatuses(
   // Pass 5: derive the display status; anything still without evidence is
   // unknown, never a guessed completion.
   const result = new Map<string, StatusInfo>()
+  const putResult = (node: QuestNodeData, info: StatusInfo): void => {
+    const resetMonth = node.frequency === 'yearly' ? resetMonthOf(node.id) : undefined
+    result.set(node.id, resetMonth ? { ...info, resetMonth } : info)
+  }
   for (const node of graph.nodes.values()) {
     const item = facts.get(node.id)
     const currentKey = periodKey(node.frequency, now, RESET_HOUR_JST, resetMonthOf(node.id))
     if (item?.status) {
-      result.set(node.id, {
+      putResult(node, {
         status: item.status,
         evidence: item.evidence || 'direct',
         reason: item.reason || '',
@@ -379,7 +383,7 @@ export function computeStatuses(
     if (item?.ever) {
       const fresh = isFresh(node, item)
       if (fresh || !isPeriodicFrequency(node.frequency)) {
-        result.set(node.id, {
+        putResult(node, {
           status: 'completed',
           evidence: item.evidence || 'inferred',
           reason: item.reason || '推断已完成',
@@ -390,7 +394,7 @@ export function computeStatuses(
         })
       } else {
         const periods = [...item.periods]
-        result.set(node.id, {
+        putResult(node, {
           status: 'unknown',
           evidence: item.evidence || 'observed',
           reason: periods.length
@@ -404,7 +408,7 @@ export function computeStatuses(
     }
     const locked = lockedBy.get(node.id)
     if (locked) {
-      result.set(node.id, {
+      putResult(node, {
         status: 'locked',
         evidence: 'inferred',
         reason: locked.rewardPending
@@ -418,7 +422,7 @@ export function computeStatuses(
     }
     const pres = preOf(node.id)
     if (pres.length === 0) {
-      result.set(node.id, {
+      putResult(node, {
         status: 'unknown',
         evidence: 'unknown',
         reason: hasDataGap(node)
@@ -433,7 +437,7 @@ export function computeStatuses(
       return preNode ? !isSatisfied(preNode, facts.get(id)) : true
     })
     const staleOnly = unsatisfied.every((id) => Boolean(facts.get(id)?.ever))
-    result.set(node.id, {
+    putResult(node, {
       status: 'unknown',
       evidence: 'unknown',
       reason: hasDataGap(node)
