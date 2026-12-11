@@ -5,6 +5,7 @@ import type {
   StatusInfo,
   VisibleGraph,
 } from '../types.ts'
+import { type QuestMatch, rankQuestMatches } from './data.ts'
 import { filterCandidates } from './filter.ts'
 import { getAncestors } from './graph.ts'
 import { displayStatus } from './status.ts'
@@ -182,21 +183,7 @@ export function summarizeTracking(
   }
 }
 
-export interface TrackingCandidate {
-  node: QuestNodeData
-  score: number
-}
-
-function matchScore(node: QuestNodeData, query: string): number {
-  if (node.id === query) return 100
-  if (node.wikiId.toLowerCase() === query) return 90
-  if (node.title.toLowerCase() === query) return 80
-  if (node.id.startsWith(query)) return 60
-  if (node.wikiId.toLowerCase().startsWith(query)) return 55
-  if (node.title.toLowerCase().includes(query)) return 40
-  if (node.description.toLowerCase().includes(query)) return 15
-  return 0
-}
+export type TrackingCandidate = QuestMatch
 
 /** Search helper for the tracking view's add box. Includes runtime nodes. */
 export function searchTrackingCandidates(
@@ -204,13 +191,5 @@ export function searchTrackingCandidates(
   query: string,
   limit = 8
 ): TrackingCandidate[] {
-  const text = query.trim().replace(/^#/, '').toLowerCase()
-  if (!text) return []
-  const matches: TrackingCandidate[] = []
-  for (const node of graph.nodes.values()) {
-    const score = matchScore(node, text)
-    if (score > 0) matches.push({ node, score })
-  }
-  matches.sort((a, b) => b.score - a.score || a.node.gameId - b.node.gameId)
-  return matches.slice(0, limit)
+  return rankQuestMatches(graph.nodes.values(), query.trim().replace(/^#/, ''), limit)
 }
