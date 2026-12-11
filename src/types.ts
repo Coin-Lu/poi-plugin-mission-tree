@@ -264,13 +264,19 @@ export interface StatusSummary {
   unknown: number
 }
 
+export type FilterScope =
+  | { kind: 'all' }
+  | {
+      kind: 'chain'
+      targetId: string
+      /** Include upstream prerequisites in a chain view. */
+      pre: boolean
+      /** Include downstream successors in a chain view. */
+      post: boolean
+    }
+
 export interface FilterState {
-  scope: 'all' | 'chain'
-  /** Include upstream prerequisites in a chain view. */
-  chainPre: boolean
-  /** Include downstream successors in a chain view. */
-  chainPost: boolean
-  targetId: string | null
+  scope: FilterScope
   search: string
   statuses: Record<QuestStatus, boolean>
   frequencies: Record<Frequency, boolean>

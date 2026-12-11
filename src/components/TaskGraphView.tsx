@@ -7,7 +7,7 @@ import type {
   QuestStatus,
 } from '../types.ts'
 import { resolveQuestSearch } from '../core/search.ts'
-import { chainSelection, cloneDefaultFilter, filterFitKey, filterGraph } from '../core/filter.ts'
+import { chainScope, cloneDefaultFilter, filterFitKey, filterGraph, toggleChainDirection } from '../core/filter.ts'
 import { layoutGraph } from '../core/layout.ts'
 import { chainFocusIds, incompleteIds } from '../core/chainFocus.ts'
 import { Toolbar } from './Toolbar.tsx'
@@ -46,9 +46,7 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
     return initialTargetId
       ? {
           ...base,
-          scope: 'chain',
-          ...chainSelection(initialChainMode),
-          targetId: initialTargetId,
+          scope: chainScope(initialTargetId, initialChainMode),
         }
       : base
   })
@@ -68,15 +66,15 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
     [graph, statuses, filter, visible]
   )
   const fitIds = useMemo(() => {
-    if (filter.scope === 'all') return chainIds
+    if (filter.scope.kind === 'all') return chainIds
     const active = incompleteIds(chainIds, statuses)
     // If the chain has no incomplete nodes, keep the full chain visible.
     return active.size > 0 ? active : chainIds
-  }, [chainIds, filter.scope, statuses])
-  const layoutIds = filter.scope === 'chain' ? visible.ids : undefined
+  }, [chainIds, filter.scope.kind, statuses])
+  const layoutIds = filter.scope.kind === 'chain' ? visible.ids : undefined
   const layout = useMemo(
     () => layoutGraph(graph, layoutIds),
-    [graph.signature, layoutVersion, filter.scope, layoutIds]
+    [graph.signature, layoutVersion, filter.scope.kind, layoutIds]
   )
 
   useEffect(() => {
@@ -137,42 +135,45 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
 
   const handleFilterChange = useCallback(
     (next: FilterState) => {
-      let adjusted = next
-      if (adjusted.scope === 'chain' && !adjusted.targetId) {
-        const target = selectedId || filter.targetId
-        if (!target) {
-          setNotice('请先选择一个任务，或在顶部输入任务编号搜索。')
-          return
-        }
-        adjusted = { ...adjusted, targetId: target }
-      }
-      if (adjusted.scope === 'all') adjusted = { ...adjusted, targetId: null }
-      const transition = scopeViewTransition(filter.scope, adjusted.scope)
+      const transition = scopeViewTransition(filter.scope.kind, next.scope.kind)
       if (transition === 'capture') {
         savedAllView.current = graphRef.current?.getView() ?? null
       } else if (transition === 'restore') {
         pendingRestore.current = savedAllView.current
       }
-      setFilter(adjusted)
+      setFilter(next)
       setNotice(null)
     },
-    [filter.scope, filter.targetId, selectedId]
+    [filter.scope.kind]
   )
 
-  const focusChain = useCallback((id: string, mode: 'upstream' | 'downstream') => {
-    if (filter.scope === 'all') savedAllView.current = graphRef.current?.getView() ?? null
-    const base = cloneDefaultFilter()
-    setFilter({
-      ...base,
-      scope: 'chain',
-      ...chainSelection(mode),
-      targetId: id,
-    })
-    setSelectedId(id)
-    setFocusRequest((value) => value + 1)
-    setFitRequest((value) => value + 1)
-    setNotice(null)
-  }, [filter.scope])
+  const handleToggleChain = useCallback(
+    (direction: 'pre' | 'post') => {
+      const next = toggleChainDirection(filter, direction, selectedId)
+      if (!next) {
+        setNotice('请先选择一个任务，或在顶部输入任务编号搜索。')
+        return
+      }
+      handleFilterChange(next)
+    },
+    [filter, selectedId, handleFilterChange]
+  )
+
+  const focusChain = useCallback(
+    (id: string, mode: 'upstream' | 'downstream') => {
+      if (filter.scope.kind === 'all') savedAllView.current = graphRef.current?.getView() ?? null
+      const base = cloneDefaultFilter()
+      setFilter({
+        ...base,
+        scope: chainScope(id, mode),
+      })
+      setSelectedId(id)
+      setFocusRequest((value) => value + 1)
+      setFitRequest((value) => value + 1)
+      setNotice(null)
+    },
+    [filter.scope.kind]
+  )
 
   const handleSearch = useCallback(
     (raw: string) => {
@@ -199,7 +200,7 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
       setSearchMatches(new Set(result.matches.map((node) => node.id)))
       setSearchQuery(query)
       setFilter((current) =>
-        current.scope === 'all' ? current : { ...current, scope: 'all', targetId: null }
+        current.scope.kind === 'all' ? current : { ...current, scope: { kind: 'all' } }
       )
       setNotice(`找到 ${result.matches.length} 个匹配任务，已高亮；点击任务查看详情。`)
     },
@@ -220,9 +221,10 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
         categoryCounts={categoryCounts}
         onFilterChange={handleFilterChange}
         onSearch={handleSearch}
+        onToggleChain={handleToggleChain}
         onOpenList={props.onOpenList}
         onOpenTracking={props.onOpenTracking}
-        onOpenGraph={() => handleFilterChange({ ...filter, scope: 'all', targetId: null })}
+        onOpenGraph={() => handleFilterChange({ ...filter, scope: { kind: 'all' } })}
         trackingCount={trackedIds.size}
       />
       <div className={`mt-body${selectedNode ? ' is-details-open' : ''}`}>
@@ -239,7 +241,7 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
           searchMatchIds={searchMatches}
           searchQuery={searchQuery}
           notice={notice}
-          targetId={filter.targetId}
+          targetId={filter.scope.kind === 'chain' ? filter.scope.targetId : null}
           selectedId={selectedId}
           focusRequest={focusRequest}
           onSelect={handleSelect}

@@ -3,7 +3,7 @@ import { Button, ButtonGroup, InputGroup, Tab, Tabs } from '@blueprintjs/core'
 import type { FilterState, QuestCategory, QuestStatus } from '../types.ts'
 import { PLUGIN_TITLE } from '../constants.ts'
 import { BRAND_LOGO } from '../core/brandLogo.ts'
-import { DEFAULT_FILTER, cloneListFilter, toggleChainDirection } from '../core/filter.ts'
+import { DEFAULT_FILTER, cloneListFilter } from '../core/filter.ts'
 import { FilterPanel } from './FilterPanel.tsx'
 
 interface ToolbarSharedProps {
@@ -27,6 +27,7 @@ export type ToolbarProps =
   | (ToolbarSharedProps & {
       mode: 'graph'
       onSearch: (query: string) => void
+      onToggleChain: (direction: 'pre' | 'post') => void
       searchPlaceholder?: string
     })
   | (ToolbarSharedProps & {
@@ -60,9 +61,9 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
     })
   }
 
-  const allScope = filter.scope === 'all'
-  const chainPre = filter.scope === 'chain' && filter.chainPre
-  const chainPost = filter.scope === 'chain' && filter.chainPost
+  const allScope = filter.scope.kind === 'all'
+  const chainPre = filter.scope.kind === 'chain' && filter.scope.pre
+  const chainPost = filter.scope.kind === 'chain' && filter.scope.post
 
   return (
     <header className="mt-toolbar">
@@ -124,7 +125,7 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
         />
       </div>
 
-      {mode === 'graph' ? (
+      {props.mode === 'graph' ? (
         <div className="mt-toolbar-row mt-toolbar-scope">
           <div className="mt-mode-switch">
             <Button
@@ -132,7 +133,7 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
               variant="outlined"
               size="small"
               aria-pressed={allScope}
-              onClick={() => update({ scope: 'all', targetId: null })}
+              onClick={() => update({ scope: { kind: 'all' } })}
               text="全图"
             />
             <ButtonGroup variant="outlined" size="small" aria-label="任务链范围">
@@ -140,14 +141,14 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
                 active={chainPre}
                 aria-pressed={chainPre}
                 title="显示目标及其全部上游前置"
-                onClick={() => update(toggleChainDirection(filter, 'pre'))}
+                onClick={() => props.onToggleChain('pre')}
                 text="前置"
               />
               <Button
                 active={chainPost}
                 aria-pressed={chainPost}
                 title="显示目标及其全部下游后置"
-                onClick={() => update(toggleChainDirection(filter, 'post'))}
+                onClick={() => props.onToggleChain('post')}
                 text="后置"
               />
             </ButtonGroup>
