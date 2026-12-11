@@ -720,3 +720,23 @@ test('runtime api_label_type resetMonth keeps yearly quest fresh across Jan 1 an
   assert.equal(expired.get('345')?.clearedEver, true)
   assert.equal(Object.keys(pruneObserved(recorded.log, dataset, oct2027)).length, 0)
 })
+
+test('locked reason lists all blocking prerequisites including mixed rewardPending and transitive locks', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'single' },
+    { id: '3', frequency: 'single', pre: ['1'] },
+    { id: '4', frequency: 'single', pre: ['2', '3'] },
+    { id: '5', frequency: 'single' },
+    { id: '6', frequency: 'single', pre: ['2', '5'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '1': [2], '2': [1], '5': [3] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('3')?.status, 'locked')
+  assert.equal(statuses.get('4')?.status, 'locked')
+  assert.equal(statuses.get('4')?.reason, '前置任务 2、3 尚未完成')
+  assert.equal(statuses.get('6')?.status, 'locked')
+  assert.equal(statuses.get('6')?.reason, '前置任务 2 尚未完成；前置任务 5 已完成但奖励尚未领取')
+})
