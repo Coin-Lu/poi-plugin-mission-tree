@@ -14,15 +14,14 @@ export function chainFocusIds(
   visible: VisibleGraph
 ): ReadonlySet<string> {
   if (
-    filter.scope !== 'chain' ||
-    !filter.targetId ||
-    !filter.chainPre ||
-    !graph.nodes.has(filter.targetId)
+    filter.scope.kind !== 'chain' ||
+    !filter.scope.pre ||
+    !graph.nodes.has(filter.scope.targetId)
   ) {
     return visible.ids
   }
 
-  const target = filter.targetId
+  const target = filter.scope.targetId
   const distances = new Map<string, number>([[target, 0]])
   const queue = [target]
   for (let index = 0; index < queue.length; index += 1) {

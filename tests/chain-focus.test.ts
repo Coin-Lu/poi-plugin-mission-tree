@@ -19,8 +19,14 @@ function makeStatuses(entries: Record<string, QuestStatus>): Map<string, StatusI
   )
 }
 
-function chainFilter(targetId: string, patch: Partial<FilterState> = {}): FilterState {
-  return { ...cloneDefaultFilter(), scope: 'chain', targetId, ...patch }
+function chainFilter(
+  targetId: string,
+  patch: Partial<{ pre: boolean; post: boolean }> = {}
+): FilterState {
+  return {
+    ...cloneDefaultFilter(),
+    scope: { kind: 'chain', targetId, pre: patch.pre ?? true, post: patch.post ?? false },
+  }
 }
 
 test('focuses from the farthest non-completed ancestor while keeping the prefix visible', () => {
@@ -73,7 +79,7 @@ test('keeps descendants in the focus for a two-way chain', () => {
     { id: '4', pre: ['3'] },
   ])
   const statuses = makeStatuses({ '1': 'completed', '2': 'unknown', '3': 'unlocked', '4': 'unknown' })
-  const filter = chainFilter('3', { chainPost: true })
+  const filter = chainFilter('3', { post: true })
   const visible = filterGraph(graph, statuses, filter)
   const focus = chainFocusIds(graph, statuses, filter, visible)
   assert.deepEqual([...focus].sort(), ['2', '3', '4'])
@@ -86,7 +92,7 @@ test('does not trim downstream chains', () => {
     { id: '3', pre: ['2'] },
   ])
   const statuses = makeStatuses({ '1': 'completed', '2': 'unknown', '3': 'unknown' })
-  const downstream = chainFilter('1', { chainPre: false, chainPost: true })
+  const downstream = chainFilter('1', { pre: false, post: true })
   const downstreamVisible = filterGraph(graph, statuses, downstream)
   assert.equal(chainFocusIds(graph, statuses, downstream, downstreamVisible), downstreamVisible.ids)
 })

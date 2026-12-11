@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  chainSelection,
+  chainScope,
   cloneDefaultFilter,
   filterGraph,
   toggleChainDirection,
@@ -10,35 +10,41 @@ import type { FilterState } from '../src/types.ts'
 import { makeGraph } from './helpers.ts'
 
 test('chain option presets map entry points to the right direction', () => {
-  assert.deepEqual(chainSelection('upstream'), {
-    chainPre: true,
-    chainPost: false,
+  assert.deepEqual(chainScope('102', 'upstream'), {
+    kind: 'chain',
+    targetId: '102',
+    pre: true,
+    post: false,
   })
-  assert.deepEqual(chainSelection('downstream'), {
-    chainPre: false,
-    chainPost: true,
+  assert.deepEqual(chainScope('102', 'downstream'), {
+    kind: 'chain',
+    targetId: '102',
+    pre: false,
+    post: true,
   })
-  assert.deepEqual(chainSelection('both'), {
-    chainPre: true,
-    chainPost: true,
+  assert.deepEqual(chainScope('102', 'both'), {
+    kind: 'chain',
+    targetId: '102',
+    pre: true,
+    post: true,
   })
 })
 
 test('pre and post can be selected together', () => {
-  let filter: FilterState = {
-    ...cloneDefaultFilter(),
-    scope: 'all',
-    targetId: '102',
-  }
-  filter = toggleChainDirection(filter, 'pre')
-  assert.deepEqual([filter.scope, filter.chainPre, filter.chainPost], ['chain', true, false])
-  filter = toggleChainDirection(filter, 'post')
-  assert.deepEqual([filter.scope, filter.chainPre, filter.chainPost], ['chain', true, true])
-  filter = toggleChainDirection(filter, 'pre')
-  assert.deepEqual([filter.scope, filter.chainPre, filter.chainPost], ['chain', false, true])
-  filter = toggleChainDirection(filter, 'post')
-  assert.equal(filter.scope, 'all')
-  assert.equal(filter.targetId, null)
+  let filter: FilterState = cloneDefaultFilter()
+  assert.equal(toggleChainDirection(filter, 'pre'), null)
+
+  filter = toggleChainDirection(filter, 'pre', '102') as FilterState
+  assert.deepEqual(filter.scope, { kind: 'chain', targetId: '102', pre: true, post: false })
+
+  filter = toggleChainDirection(filter, 'post', '102') as FilterState
+  assert.deepEqual(filter.scope, { kind: 'chain', targetId: '102', pre: true, post: true })
+
+  filter = toggleChainDirection(filter, 'pre', '102') as FilterState
+  assert.deepEqual(filter.scope, { kind: 'chain', targetId: '102', pre: false, post: true })
+
+  filter = toggleChainDirection(filter, 'post', '102') as FilterState
+  assert.deepEqual(filter.scope, { kind: 'all' })
 })
 
 test('both directions traverse every level without direct-only mode', () => {
@@ -49,19 +55,15 @@ test('both directions traverse every level without direct-only mode', () => {
     { id: '4', pre: ['2', '3'] },
     { id: '5', pre: ['4'] },
   ])
-  const filter = {
+  const filter: FilterState = {
     ...cloneDefaultFilter(),
-    scope: 'chain' as const,
-    targetId: '4',
-    chainPre: true,
-    chainPost: false,
+    scope: { kind: 'chain', targetId: '4', pre: true, post: false },
   }
   assert.deepEqual([...filterGraph(graph, new Map(), filter).ids].sort(), ['1', '2', '3', '4'])
 
-  filter.chainPre = false
-  filter.chainPost = true
+  filter.scope = { kind: 'chain', targetId: '4', pre: false, post: true }
   assert.deepEqual([...filterGraph(graph, new Map(), filter).ids].sort(), ['4', '5'])
 
-  filter.chainPre = true
+  filter.scope = { kind: 'chain', targetId: '4', pre: true, post: true }
   assert.deepEqual([...filterGraph(graph, new Map(), filter).ids].sort(), ['1', '2', '3', '4', '5'])
 })

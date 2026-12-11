@@ -483,7 +483,7 @@ export const GraphView = forwardRef<GraphViewHandle, GraphViewProps>(function Gr
 
                 relation={relatedNodes.get(id) ?? null}
                 dimmed={
-                  (dimCompleted ?? filter.scope === 'chain') &&
+                  (dimCompleted ?? filter.scope.kind === 'chain') &&
                   displayStatus(status) === 'completed' &&
                   id !== selectedId
                 }

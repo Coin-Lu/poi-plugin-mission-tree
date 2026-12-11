@@ -1,5 +1,6 @@
 import type {
   ChainMode,
+  FilterScope,
   FilterState,
   Frequency,
   QuestCategory,
@@ -13,10 +14,7 @@ import { getAncestors, getDescendants } from './graph.ts'
 import { displayStatus } from './status.ts'
 
 export const DEFAULT_FILTER: FilterState = {
-  scope: 'all',
-  chainPre: true,
-  chainPost: false,
-  targetId: null,
+  scope: { kind: 'all' },
   search: '',
   statuses: {
     completed: true,
@@ -55,43 +53,47 @@ export { ALL_CATEGORIES }
 export type { QuestCategory }
 
 export function filterFitKey(filter: FilterState): string {
-  return [
-    filter.scope,
-    filter.targetId ?? '',
-    filter.chainPre,
-    filter.chainPost,
-  ].join('\u0000')
+  if (filter.scope.kind === 'all') return 'all'
+  return ['chain', filter.scope.targetId, filter.scope.pre, filter.scope.post].join('\u0000')
 }
 
-/** Map the public chain presets used by detail/tracking entry points. */
-export function chainSelection(
-  mode: ChainMode
-): Pick<FilterState, 'chainPre' | 'chainPost'> {
+/** Build the public chain scope used by detail/tracking entry points. */
+export function chainScope(targetId: string, mode: ChainMode): FilterScope {
   return {
-    chainPre: mode !== 'downstream',
-    chainPost: mode !== 'upstream',
+    kind: 'chain',
+    targetId,
+    pre: mode !== 'downstream',
+    post: mode !== 'upstream',
   }
 }
 
-/** Toggle one chain direction. Both directions may be active together. */
+/** Toggle one chain direction. Returns null when entering chain mode without a target. */
 export function toggleChainDirection(
   filter: FilterState,
-  direction: 'pre' | 'post'
-): FilterState {
-  if (filter.scope !== 'chain') {
+  direction: 'pre' | 'post',
+  fallbackTargetId?: string | null
+): FilterState | null {
+  if (filter.scope.kind !== 'chain') {
+    if (!fallbackTargetId) return null
     return {
       ...filter,
-      scope: 'chain',
-      chainPre: direction === 'pre',
-      chainPost: direction === 'post',
+      scope: {
+        kind: 'chain',
+        targetId: fallbackTargetId,
+        pre: direction === 'pre',
+        post: direction === 'post',
+      },
     }
   }
-  const chainPre = direction === 'pre' ? !filter.chainPre : filter.chainPre
-  const chainPost = direction === 'post' ? !filter.chainPost : filter.chainPost
-  if (!chainPre && !chainPost) {
-    return { ...filter, scope: 'all', targetId: null, chainPre: false, chainPost: false }
+  const pre = direction === 'pre' ? !filter.scope.pre : filter.scope.pre
+  const post = direction === 'post' ? !filter.scope.post : filter.scope.post
+  if (!pre && !post) {
+    return { ...filter, scope: { kind: 'all' } }
   }
-  return { ...filter, chainPre, chainPost }
+  return {
+    ...filter,
+    scope: { kind: 'chain', targetId: filter.scope.targetId, pre, post },
+  }
 }
 
 export function cloneDefaultFilter(): FilterState {
@@ -173,13 +175,13 @@ export function filterGraph(
   filter: FilterState
 ): VisibleGraph {
   let candidates: Set<string>
-  if (filter.scope === 'chain' && filter.targetId && graph.nodes.has(filter.targetId)) {
-    const target = filter.targetId
+  if (filter.scope.kind === 'chain' && graph.nodes.has(filter.scope.targetId)) {
+    const target = filter.scope.targetId
     candidates = new Set<string>([target])
-    if (filter.chainPre) {
+    if (filter.scope.pre) {
       for (const id of getAncestors(graph, target)) candidates.add(id)
     }
-    if (filter.chainPost) {
+    if (filter.scope.post) {
       for (const id of getDescendants(graph, target)) candidates.add(id)
     }
   } else {
@@ -192,8 +194,7 @@ export function filterGraph(
 export function presetAll(filter: FilterState): FilterState {
   return {
     ...filter,
-    scope: 'all',
-    targetId: null,
+    scope: { kind: 'all' },
     search: '',
     statuses: { ...DEFAULT_FILTER.statuses },
     frequencies: { ...DEFAULT_FILTER.frequencies },
@@ -204,8 +205,7 @@ export function presetAll(filter: FilterState): FilterState {
 export function presetUnlocked(filter: FilterState): FilterState {
   return {
     ...filter,
-    scope: 'all',
-    targetId: null,
+    scope: { kind: 'all' },
     statuses: { completed: false, unlocked: true, active: true, locked: false, unknown: false },
   }
 }
@@ -213,8 +213,7 @@ export function presetUnlocked(filter: FilterState): FilterState {
 export function presetIncomplete(filter: FilterState): FilterState {
   return {
     ...filter,
-    scope: 'all',
-    targetId: null,
+    scope: { kind: 'all' },
     statuses: { completed: false, unlocked: true, active: true, locked: true, unknown: true },
   }
 }
@@ -222,8 +221,7 @@ export function presetIncomplete(filter: FilterState): FilterState {
 export function presetActive(filter: FilterState): FilterState {
   return {
     ...filter,
-    scope: 'all',
-    targetId: null,
+    scope: { kind: 'all' },
     statuses: { completed: false, unlocked: false, active: true, locked: false, unknown: false },
   }
 }

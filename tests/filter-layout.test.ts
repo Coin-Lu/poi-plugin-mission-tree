@@ -36,9 +36,15 @@ test('fit key changes only when the visible scope changes', () => {
   const base = cloneDefaultFilter()
   const key = filterFitKey(base)
   assert.equal(filterFitKey({ ...base, statuses: { ...base.statuses, completed: false } }), key)
-  assert.notEqual(filterFitKey({ ...base, scope: 'chain', targetId: '2' }), key)
-  assert.notEqual(filterFitKey({ ...base, targetId: '2' }), key)
-  assert.notEqual(filterFitKey({ ...base, chainPre: false, chainPost: true }), key)
+  const chainKey = filterFitKey({
+    ...base,
+    scope: { kind: 'chain', targetId: '2', pre: true, post: false },
+  })
+  assert.notEqual(chainKey, key)
+  assert.notEqual(
+    filterFitKey({ ...base, scope: { kind: 'chain', targetId: '2', pre: false, post: true } }),
+    chainKey
+  )
 })
 
 test('all filter returns every node and every internal edge', () => {
@@ -75,10 +81,7 @@ test('presets select unlocked, incomplete and active nodes', () => {
 test('chain scope keeps all upstream branches', () => {
   const { graph, statuses } = fixture()
   const filter = cloneDefaultFilter()
-  filter.scope = 'chain'
-  filter.targetId = '4'
-  filter.chainPre = true
-  filter.chainPost = false
+  filter.scope = { kind: 'chain', targetId: '4', pre: true, post: false }
   const visible = filterGraph(graph, statuses, filter)
   assert.deepEqual([...visible.ids].sort(), ['1', '2', '3', '4'])
 })
@@ -86,10 +89,7 @@ test('chain scope keeps all upstream branches', () => {
 test('downstream scope expands branches without duplicating nodes', () => {
   const { graph, statuses } = fixture()
   const filter = cloneDefaultFilter()
-  filter.scope = 'chain'
-  filter.targetId = '1'
-  filter.chainPre = false
-  filter.chainPost = true
+  filter.scope = { kind: 'chain', targetId: '1', pre: false, post: true }
   const visible = filterGraph(graph, statuses, filter)
   assert.deepEqual([...visible.ids].sort(), ['1', '2', '3', '4'])
   assert.equal(visible.ids.size, 4)
@@ -98,13 +98,10 @@ test('downstream scope expands branches without duplicating nodes', () => {
 test('downstream chain excludes prerequisites while both keeps the whole chain', () => {
   const { graph, statuses } = fixture()
   const filter = cloneDefaultFilter()
-  filter.scope = 'chain'
-  filter.targetId = '4'
-  filter.chainPre = false
-  filter.chainPost = true
+  filter.scope = { kind: 'chain', targetId: '4', pre: false, post: true }
   assert.deepEqual([...filterGraph(graph, statuses, filter).ids].sort(), ['4'])
 
-  filter.chainPre = true
+  filter.scope = { kind: 'chain', targetId: '4', pre: true, post: true }
   assert.deepEqual([...filterGraph(graph, statuses, filter).ids].sort(), ['1', '2', '3', '4'])
 })
 
