@@ -32,7 +32,6 @@ interface TaskGraphViewProps {
   initialTargetId: string | null
   initialChainMode?: ChainMode
   trackedIds: ReadonlySet<string>
-  backLabel?: string
   onOpenTracking: () => void
   onSetStatus: (id: string, status: QuestStatus | null) => void
   onRestore: (id: string) => void
@@ -232,16 +231,14 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
     <div className="mt-graph-view">
       <Toolbar
         mode="graph"
-        backLabel={props.backLabel || '← 任务列表'}
         filter={filter}
         summary={summary}
         categoryCounts={categoryCounts}
-        notice={null}
         onFilterChange={handleFilterChange}
         onSearch={handleSearch}
-        onBack={props.onClose}
         onOpenList={props.onOpenList}
         onOpenTracking={props.onOpenTracking}
+        onOpenGraph={() => handleFilterChange({ ...filter, scope: 'all', targetId: null })}
         trackingCount={props.trackedIds.size}
       />
       <div className={`mt-body${selectedNode ? ' is-details-open' : ''}`}>
