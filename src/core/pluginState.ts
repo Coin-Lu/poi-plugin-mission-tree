@@ -1,4 +1,17 @@
-import type { QuestSnapshot } from '../types.ts'
+import type { PoiActiveQuest, QuestSnapshot } from '../types.ts'
+
+export interface PoiRootState {
+  ext?: Record<string, unknown>
+  info?: {
+    basic?: unknown
+    quests?: {
+      activeQuests?: Record<string, PoiActiveQuest>
+      records?: unknown
+      activeNum?: number | string
+      activeCapacity?: number | string
+    }
+  }
+}
 
 /** POI stores each plugin reducer under this key; see extensionSelectorFactory. */
 const WRAPPED_KEY = '_'
@@ -58,4 +71,24 @@ export function selectAdmiralLevel(basicState: unknown): number | null {
   const value = Number((basicState as Record<string, unknown>).api_level)
   if (!Number.isFinite(value) || value <= 0) return null
   return Math.floor(value)
+}
+
+export function selectActiveQuests(
+  state: PoiRootState | undefined
+): Record<string, PoiActiveQuest> | undefined {
+  const active = state?.info?.quests?.activeQuests
+  return active && typeof active === 'object' ? active : undefined
+}
+
+export function selectQuestRecords(state: PoiRootState | undefined): unknown {
+  return state?.info?.quests?.records
+}
+
+export function selectActiveQuestCount(state: PoiRootState | undefined): number | null {
+  const value = Number(state?.info?.quests?.activeNum)
+  return Number.isFinite(value) && value >= 0 ? value : null
+}
+
+export function selectActiveQuestCapacity(state: PoiRootState | undefined): number {
+  return Number(state?.info?.quests?.activeCapacity) || 5
 }

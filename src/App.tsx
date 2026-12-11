@@ -14,9 +14,14 @@ import type {
 import { PACKAGE_NAME } from './constants.ts'
 import { PLUGIN_STYLESHEET_HREF } from './stylesheet.ts'
 import {
+  type PoiRootState,
+  selectActiveQuestCapacity,
+  selectActiveQuestCount,
+  selectActiveQuests,
   selectAdmiralLevel,
   selectPendingListProgress,
   selectPluginSnapshot,
+  selectQuestRecords,
 } from './core/pluginState.ts'
 import { parseQuestData } from './core/data.ts'
 import { buildGraph } from './core/graph.ts'
@@ -60,23 +65,22 @@ function timeLabel(at: number | null): string {
 export function App(): React.ReactElement {
   // POI wraps plugin reducers as state.ext[packageName]._; selectPluginSnapshot
   // accepts both the wrapped and flat shapes.
-  const snapshot = useSelector((state: any) => selectPluginSnapshot(state?.ext?.[PACKAGE_NAME]))
-  const pendingList = useSelector((state: any) =>
+  const snapshot = useSelector((state: PoiRootState) =>
+    selectPluginSnapshot(state?.ext?.[PACKAGE_NAME])
+  )
+  const pendingList = useSelector((state: PoiRootState) =>
     selectPendingListProgress(state?.ext?.[PACKAGE_NAME])
   )
-  const admiralLevel = useSelector((state: any) => selectAdmiralLevel(state?.info?.basic))
-  const activeQuests = useSelector((state: any) => state?.info?.quests?.activeQuests)
-  const questRecords = useSelector((state: any) => state?.info?.quests?.records)
+  const admiralLevel = useSelector((state: PoiRootState) =>
+    selectAdmiralLevel(state?.info?.basic)
+  )
+  const activeQuests = useSelector(selectActiveQuests)
+  const questRecords = useSelector(selectQuestRecords)
   // POI keeps the accepted count from every questlist response (not just the
   // all-quests tab) and decrements it when a reward is claimed, so it is the
   // live number; the snapshot only carries the count of the last full list.
-  const activeNum = useSelector((state: any) => {
-    const value = Number(state?.info?.quests?.activeNum)
-    return Number.isFinite(value) && value >= 0 ? value : null
-  })
-  const activeCapacity = useSelector(
-    (state: any) => Number(state?.info?.quests?.activeCapacity) || 5
-  )
+  const activeNum = useSelector(selectActiveQuestCount)
+  const activeCapacity = useSelector(selectActiveQuestCapacity)
 
   const {
     snapshot: effectiveSnapshot,
