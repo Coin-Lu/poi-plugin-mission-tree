@@ -86,24 +86,16 @@ export function filterTrackedGraph(
   return filterCandidates(graph, statuses, filter, trackingChainIds(graph, ids))
 }
 
-function displayedStatus(
-  statuses: Map<string, StatusInfo>,
-  id: string
-): ReturnType<typeof displayStatus> {
-  const info = statuses.get(id)
-  return info ? displayStatus(info) : 'unknown'
-}
-
 /** A quest can be worked on when it is not done and every prerequisite is done. */
 function isExecutable(
   graph: QuestGraph,
   statuses: Map<string, StatusInfo>,
   id: string
 ): boolean {
-  const status = displayedStatus(statuses, id)
+  const status = displayStatus(statuses.get(id))
   if (status === 'completed' || status === 'locked') return false
   return (graph.pre.get(id) || []).every(
-    (prerequisite) => displayedStatus(statuses, prerequisite) === 'completed'
+    (prerequisite) => displayStatus(statuses.get(prerequisite)) === 'completed'
   )
 }
 
@@ -119,7 +111,7 @@ export function nextSteps(
   limit = 4
 ): string[] {
   if (!graph.nodes.has(id)) return []
-  if (displayedStatus(statuses, id) === 'completed') return []
+  if (displayStatus(statuses.get(id)) === 'completed') return []
   if (isExecutable(graph, statuses, id)) return [id]
 
   const result: string[] = []
@@ -129,7 +121,7 @@ export function nextSteps(
     for (const prerequisite of graph.pre.get(queue[head]) || []) {
       if (seen.has(prerequisite)) continue
       seen.add(prerequisite)
-      const status = displayedStatus(statuses, prerequisite)
+      const status = displayStatus(statuses.get(prerequisite))
       if (status === 'completed') continue
       if (isExecutable(graph, statuses, prerequisite)) {
         result.push(prerequisite)
@@ -162,8 +154,7 @@ export function summarizeTracking(
   const next: string[] = []
   const seenNext = new Set<string>()
   for (const id of tracked) {
-    const status = statuses.get(id)
-    const displayed = status ? displayStatus(status) : 'unknown'
+    const displayed = displayStatus(statuses.get(id))
     if (displayed === 'active') active += 1
     if (displayed === 'completed') completed += 1
     for (const prerequisite of nextSteps(graph, statuses, id, 8)) {

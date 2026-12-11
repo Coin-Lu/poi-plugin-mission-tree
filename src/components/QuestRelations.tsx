@@ -37,7 +37,7 @@ export function QuestRelationSection(props: QuestRelationSectionProps): React.Re
           ? ids.map((id) => {
               const target = props.graph.nodes.get(id)
               const status = props.statuses.get(id)
-              const meta = STATUS_META[status ? displayStatus(status) : 'unknown']
+              const meta = STATUS_META[displayStatus(status)]
               const from = props.direction === 'pre' ? id : props.nodeId
               const to = props.direction === 'pre' ? props.nodeId : id
               const edge = edgeMap.get(`${from}>${to}`)

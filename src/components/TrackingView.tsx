@@ -61,7 +61,7 @@ interface TrackingNextRowProps {
 function TrackingNextRow(props: TrackingNextRowProps): React.ReactElement {
   const node = props.graph.nodes.get(props.id)
   const info = props.statuses.get(props.id)
-  const meta = STATUS_META[info ? displayStatus(info) : 'unknown']
+  const meta = STATUS_META[displayStatus(info)]
   return (
     <RelationPopover id={props.id} graph={props.graph}>
       <Button
