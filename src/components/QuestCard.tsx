@@ -1,11 +1,5 @@
 import React from 'react'
-import type {
-  QuestGraph,
-  QuestNodeData,
-  QuestStatus,
-  StatusInfo,
-  TsunKitImport,
-} from '../types.ts'
+import type { QuestGraph, QuestNodeData, StatusInfo } from '../types.ts'
 import { FREQUENCY_META, STATUS_META } from '../core/statusMeta.ts'
 import { displayStatus } from '../core/status.ts'
 import { categoryIcon, categoryMeta } from '../core/category.ts'
@@ -17,24 +11,15 @@ import { HelpTip } from './HelpTip.tsx'
 import { RelationPopover } from './QuestRelationTip.tsx'
 import { QuestStatusOrProgress } from './QuestStatusOrProgress.tsx'
 import { TrackStar } from './TrackStar.tsx'
+import { useQuestWorkspace } from './QuestWorkspace.tsx'
 
 interface QuestCardProps {
   node: QuestNodeData
   status: StatusInfo
-  graph: QuestGraph
-  statuses: Map<string, StatusInfo>
-  manualStatus?: QuestStatus
-  tsunkit: TsunKitImport | null
-  progress?: QuestProgress
-  progressByQuest: Record<string, QuestProgress>
   expanded: boolean
-  tracked: boolean
   searchQuery: string
   onToggle: (id: string) => void
-  onToggleTracking: (id: string) => void
   onOpenChain: (id: string) => void
-  onSetStatus: (id: string, status: QuestStatus | null) => void
-  onRestore: (id: string) => void
 }
 
 function relationLabel(graph: QuestGraph, id: string): string {
@@ -103,14 +88,16 @@ function RelationTags(props: {
 }
 
 function QuestCardView(props: QuestCardProps): React.ReactElement {
-  const { node, status, graph, statuses, manualStatus, expanded } = props
+  const { node, status, expanded } = props
+  const { graph, statuses, progressByQuest, trackedIds, onToggleTracking } = useQuestWorkspace()
   const category = categoryMeta(node.category)
   const icon = categoryIcon(node.category)
   const frequency = FREQUENCY_META[node.frequency]
   const pres = graph.pre.get(node.id) || []
   const posts = graph.post.get(node.id) || []
   const detailId = `mt-card-detail-${node.id}`
-  const progress = props.progress
+  const progress = progressByQuest[node.id]
+  const tracked = trackedIds.has(node.id)
 
   const handleCardClick = (event: React.MouseEvent<HTMLElement>): void => {
     if (isInteractiveTarget(event.target)) return
@@ -185,8 +172,8 @@ function QuestCardView(props: QuestCardProps): React.ReactElement {
             <span className="mt-card-status-row">
               <QuestStatusOrProgress status={status} progress={progress} />
               <TrackStar
-                tracked={props.tracked}
-                onToggle={() => props.onToggleTracking(node.id)}
+                tracked={tracked}
+                onToggle={() => onToggleTracking(node.id)}
               />
             </span>
           </span>
@@ -202,7 +189,7 @@ function QuestCardView(props: QuestCardProps): React.ReactElement {
             ids={pres}
             label="前置"
             statuses={statuses}
-            progress={props.progressByQuest}
+            progress={progressByQuest}
             onOpen={props.onOpenChain}
           />
           <RelationTags
@@ -210,7 +197,7 @@ function QuestCardView(props: QuestCardProps): React.ReactElement {
             ids={posts}
             label="后置"
             statuses={statuses}
-            progress={props.progressByQuest}
+            progress={progressByQuest}
             onOpen={props.onOpenChain}
           />
         </span>
@@ -220,15 +207,8 @@ function QuestCardView(props: QuestCardProps): React.ReactElement {
         <div className="mt-card-detail" id={detailId} onClick={handleCardClick}>
           <QuestDetailBody
             node={node}
-            graph={graph}
-            statuses={statuses}
-            manualStatus={manualStatus}
-            progress={props.progress}
-            progressByQuest={props.progressByQuest}
-            tsunkit={props.tsunkit}
+            progress={progress}
             onOpen={props.onOpenChain}
-            onSetStatus={props.onSetStatus}
-            onRestore={props.onRestore}
           />
         </div>
       ) : null}

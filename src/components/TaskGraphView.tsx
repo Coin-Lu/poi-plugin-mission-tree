@@ -4,10 +4,7 @@ import type {
   FilterState,
   QuestCategory,
   QuestDataset,
-  QuestGraph,
   QuestStatus,
-  StatusInfo,
-  TsunKitImport,
 } from '../types.ts'
 import { resolveQuestSearch } from '../core/search.ts'
 import { chainSelection, cloneDefaultFilter, filterFitKey, filterGraph } from '../core/filter.ts'
@@ -17,25 +14,16 @@ import { Toolbar } from './Toolbar.tsx'
 import { GraphView } from './GraphView.tsx'
 import type { GraphViewHandle, GraphViewTransform } from './GraphView.tsx'
 import { scopeViewTransition } from '../core/scopeView.ts'
-import type { QuestProgress } from '../core/progress.ts'
 import { QuestDetails } from './QuestDetails.tsx'
+import { useQuestWorkspace } from './QuestWorkspace.tsx'
 
 interface TaskGraphViewProps {
   dataset: QuestDataset
-  graph: QuestGraph
-  statuses: Map<string, StatusInfo>
   summary: Record<QuestStatus, number>
   categoryCounts: Record<QuestCategory, number>
-  manualStatuses: Record<string, QuestStatus>
-  progress: Record<string, QuestProgress>
-  tsunkit: TsunKitImport | null
   initialTargetId: string | null
   initialChainMode?: ChainMode
-  trackedIds: ReadonlySet<string>
   onOpenTracking: () => void
-  onSetStatus: (id: string, status: QuestStatus | null) => void
-  onRestore: (id: string) => void
-  onToggleTracking: (id: string) => void
   onOpenList: () => void
   onClose: () => void
 }
@@ -43,16 +31,12 @@ interface TaskGraphViewProps {
 export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
   const {
     dataset,
-    graph,
-    statuses,
     summary,
     categoryCounts,
-    manualStatuses,
-    progress,
-    tsunkit,
     initialTargetId,
     initialChainMode = 'upstream',
   } = props
+  const { graph, statuses, trackedIds } = useQuestWorkspace()
   const graphRef = useRef<GraphViewHandle>(null)
   const detailsRef = useRef<HTMLElement | null>(null)
   const [detailsInset, setDetailsInset] = useState(0)
@@ -239,7 +223,7 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
         onOpenList={props.onOpenList}
         onOpenTracking={props.onOpenTracking}
         onOpenGraph={() => handleFilterChange({ ...filter, scope: 'all', targetId: null })}
-        trackingCount={props.trackedIds.size}
+        trackingCount={trackedIds.size}
       />
       <div className={`mt-body${selectedNode ? ' is-details-open' : ''}`}>
         <GraphView
@@ -251,7 +235,7 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
           fitInsetRight={detailsInset}
           statuses={statuses}
           filter={filter}
-          trackedIds={props.trackedIds}
+          trackedIds={trackedIds}
           searchMatchIds={searchMatches}
           searchQuery={searchQuery}
           notice={notice}
@@ -276,18 +260,8 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
               key={selectedNode.id}
               node={selectedNode}
               status={selectedStatus}
-              graph={graph}
-              statuses={statuses}
-              manualStatus={manualStatuses[selectedNode.id]}
-              progress={progress[selectedNode.id]}
-              progressByQuest={progress}
-              tsunkit={tsunkit}
-              tracked={props.trackedIds.has(selectedNode.id)}
               searchQuery={searchQuery}
-              onToggleTracking={props.onToggleTracking}
               onSelect={setSelectedId}
-              onSetStatus={props.onSetStatus}
-              onRestore={props.onRestore}
               onSetTarget={(id) => focusChain(id, 'upstream')}
               onClose={() => setSelectedId(null)}
             />

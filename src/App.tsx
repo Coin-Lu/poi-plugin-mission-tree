@@ -47,6 +47,7 @@ import {
   saveTsunKitImport,
 } from './core/tsunkit.ts'
 import { HoverPreviewProvider } from './components/HoverPreview.tsx'
+import { QuestWorkspaceProvider } from './components/QuestWorkspace.tsx'
 import { Toolbar } from './components/Toolbar.tsx'
 import { QuestList } from './components/QuestList.tsx'
 import { TaskGraphView } from './components/TaskGraphView.tsx'
@@ -245,17 +246,9 @@ export function App(): React.ReactElement {
 
       {route.view === 'tracking' ? (
         <TrackingView
-          graph={graph}
-          statuses={statuses}
           summary={summary}
           categoryCounts={categoryCounts}
-          manualStatuses={manualStatuses}
-          progress={questProgress}
-          tsunkit={tsunkit}
           trackedIds={trackedIds}
-          onToggleTracking={handleToggleTracking}
-          onSetStatus={handleSetStatus}
-          onRestore={handleRestore}
           onOpenGraph={(id, mode = 'upstream') => openGraph(id, 'tracking', mode)}
           onOpenGraphView={() => openGraph(null, 'tracking')}
           onClose={openList}
@@ -263,19 +256,10 @@ export function App(): React.ReactElement {
       ) : route.view === 'graph' ? (
         <TaskGraphView
           dataset={DATASET}
-          graph={graph}
-          statuses={statuses}
           summary={summary}
           categoryCounts={categoryCounts}
-          manualStatuses={manualStatuses}
-          progress={questProgress}
-          tsunkit={tsunkit}
           initialTargetId={route.targetId}
           initialChainMode={route.chainMode}
-          trackedIds={trackedSet}
-          onSetStatus={handleSetStatus}
-          onRestore={handleRestore}
-          onToggleTracking={handleToggleTracking}
           onOpenTracking={openTracking}
           onOpenList={openList}
           onClose={closeGraph}
@@ -342,19 +326,10 @@ export function App(): React.ReactElement {
 
           <QuestList
             quests={listQuests}
-            progress={questProgress}
-            graph={graph}
-            statuses={statuses}
-            manualStatuses={manualStatuses}
-            tsunkit={tsunkit}
             expandedId={expandedId}
-            trackedIds={trackedSet}
             searchQuery={listFilter.search}
             onToggle={handleToggleCard}
-            onToggleTracking={handleToggleTracking}
             onOpenChain={handleOpenChain}
-            onSetStatus={handleSetStatus}
-            onRestore={handleRestore}
           />
 
           <Legend onOpenData={() => setDataOpen(true)} />
@@ -380,8 +355,20 @@ export function App(): React.ReactElement {
   )
 
   return (
-    <HoverPreviewProvider graph={graph} statuses={statuses} progress={questProgress}>
-      {appBody}
-    </HoverPreviewProvider>
+    <QuestWorkspaceProvider
+      graph={graph}
+      statuses={statuses}
+      manualStatuses={manualStatuses}
+      progressByQuest={questProgress}
+      tsunkit={tsunkit}
+      trackedIds={trackedSet}
+      onToggleTracking={handleToggleTracking}
+      onSetStatus={handleSetStatus}
+      onRestore={handleRestore}
+    >
+      <HoverPreviewProvider graph={graph} statuses={statuses} progress={questProgress}>
+        {appBody}
+      </HoverPreviewProvider>
+    </QuestWorkspaceProvider>
   )
 }
