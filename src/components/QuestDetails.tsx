@@ -1,43 +1,30 @@
 import React, { useEffect, useRef } from 'react'
 import { Button } from '@blueprintjs/core'
-import type {
-  QuestGraph,
-  QuestNodeData,
-  QuestStatus,
-  StatusInfo,
-  TsunKitImport,
-} from '../types.ts'
+import type { QuestNodeData, StatusInfo } from '../types.ts'
 import { FREQUENCY_META } from '../core/statusMeta.ts'
 import { categoryIcon, categoryMeta } from '../core/category.ts'
-import type { QuestProgress } from '../core/progress.ts'
 import { provenanceLines } from '../core/provenance.ts'
 import { QuestDetailBody } from './QuestDetailBody.tsx'
 import { QuestStatusOrProgress } from './QuestStatusOrProgress.tsx'
 import { HelpTip } from './HelpTip.tsx'
 import { HighlightText } from './HighlightText.tsx'
 import { TrackStar } from './TrackStar.tsx'
+import { useQuestWorkspace } from './QuestWorkspace.tsx'
 
 export interface QuestDetailsProps {
   node: QuestNodeData
   status: StatusInfo
-  graph: QuestGraph
-  statuses: Map<string, StatusInfo>
-  manualStatus?: QuestStatus
-  progress?: QuestProgress
-  progressByQuest: Record<string, QuestProgress>
-  tsunkit: TsunKitImport | null
-  tracked?: boolean
   searchQuery?: string
-  onToggleTracking?: (id: string) => void
   onSelect: (id: string) => void
-  onSetStatus: (id: string, status: QuestStatus | null) => void
-  onRestore: (id: string) => void
   onSetTarget: (id: string) => void
   onClose: () => void
 }
 
 export function QuestDetails(props: QuestDetailsProps): React.ReactElement {
-  const { node, status, graph, statuses, manualStatus, tsunkit } = props
+  const { node, status } = props
+  const { progressByQuest, trackedIds, onToggleTracking } = useQuestWorkspace()
+  const progress = progressByQuest[node.id]
+  const tracked = trackedIds.has(node.id)
   const closeRef = useRef<HTMLButtonElement | null>(null)
 
   useEffect(() => {
@@ -53,7 +40,7 @@ export function QuestDetails(props: QuestDetailsProps): React.ReactElement {
   return (
     <div className="mt-details-content">
       <div className="mt-details-head">
-        <div className={`mt-details-title${props.onToggleTracking ? ' has-track' : ''}`}>
+        <div className="mt-details-title has-track">
           <div className="mt-details-kicker">
             <span className="mt-cat-badge" title={`任务类型：${category.label}`}>
               {categoryIconSrc ? (
@@ -80,7 +67,7 @@ export function QuestDetails(props: QuestDetailsProps): React.ReactElement {
                 <HighlightText text={node.title} query={props.searchQuery} />
               </button>
             </h2>
-            <QuestStatusOrProgress status={status} progress={props.progress} />
+            <QuestStatusOrProgress status={status} progress={progress} />
           </div>
           <p className="mt-details-desc">
             <HighlightText
@@ -89,13 +76,11 @@ export function QuestDetails(props: QuestDetailsProps): React.ReactElement {
             />
           </p>
         </div>
-        {props.onToggleTracking ? (
-          <TrackStar
-            className="mt-details-track"
-            tracked={Boolean(props.tracked)}
-            onToggle={() => props.onToggleTracking?.(node.id)}
-          />
-        ) : null}
+        <TrackStar
+          className="mt-details-track"
+          tracked={tracked}
+          onToggle={() => onToggleTracking(node.id)}
+        />
         <Button
           ref={closeRef}
           className="mt-details-close"
@@ -111,15 +96,8 @@ export function QuestDetails(props: QuestDetailsProps): React.ReactElement {
 
       <QuestDetailBody
         node={node}
-        graph={graph}
-        statuses={statuses}
-        manualStatus={manualStatus}
-        progress={props.progress}
-        progressByQuest={props.progressByQuest}
-        tsunkit={tsunkit}
+        progress={progress}
         onOpen={props.onSelect}
-        onSetStatus={props.onSetStatus}
-        onRestore={props.onRestore}
       />
     </div>
   )

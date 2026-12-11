@@ -50,6 +50,7 @@ test('the quest list mounts no popovers before they are used', { skip: canHook ?
   const { filterListQuests } = await import('../src/core/list.ts')
   const { cloneListFilter } = await import('../src/core/filter.ts')
   const { QuestList } = await import('../src/components/QuestList.tsx')
+  const { QuestWorkspaceProvider } = await import('../src/components/QuestWorkspace.tsx')
 
   const dataset = parseQuestData(
     JSON.parse(readFileSync(new URL('../data/quests.json', import.meta.url), 'utf8'))
@@ -77,22 +78,27 @@ test('the quest list mounts no popovers before they are used', { skip: canHook ?
 
   const noop = (): void => {}
   const html = renderToStaticMarkup(
-    React.createElement(QuestList as never, {
-      quests,
-      progress: {},
-      graph,
-      statuses,
-      manualStatuses: {},
-      tsunkit: null,
-      expandedId: null,
-      trackedIds: new Set<string>(),
-      searchQuery: '',
-      onToggle: noop,
-      onToggleTracking: noop,
-      onOpenChain: noop,
-      onSetStatus: noop,
-      onRestore: noop,
-    })
+    React.createElement(
+      QuestWorkspaceProvider as never,
+      {
+        graph,
+        statuses,
+        manualStatuses: {},
+        progressByQuest: {},
+        tsunkit: null,
+        trackedIds: new Set<string>(),
+        onToggleTracking: noop,
+        onSetStatus: noop,
+        onRestore: noop,
+      },
+      React.createElement(QuestList as never, {
+        quests,
+        expandedId: null,
+        searchQuery: '',
+        onToggle: noop,
+        onOpenChain: noop,
+      })
+    )
   )
   // Every card keeps its relation tags and its help marker, but neither may
   // mount a popover before it is used.

@@ -7,7 +7,6 @@ import type {
   QuestNodeData,
   QuestStatus,
   StatusInfo,
-  TsunKitImport,
 } from '../types.ts'
 import { cloneDefaultFilter } from '../core/filter.ts'
 import { incompleteIds } from '../core/chainFocus.ts'
@@ -28,19 +27,12 @@ import { QuestProgressTag } from './QuestProgressTag.tsx'
 import { QuestStatusOrProgress } from './QuestStatusOrProgress.tsx'
 import { RelationPopover } from './QuestRelationTip.tsx'
 import { TrackStar } from './TrackStar.tsx'
+import { useQuestWorkspace } from './QuestWorkspace.tsx'
 
 interface TrackingViewProps {
-  graph: QuestGraph
-  statuses: Map<string, StatusInfo>
   summary: Record<QuestStatus, number>
   categoryCounts: Record<QuestCategory, number>
-  manualStatuses: Record<string, QuestStatus>
-  progress: Record<string, QuestProgress>
-  tsunkit: TsunKitImport | null
   trackedIds: string[]
-  onToggleTracking: (id: string) => void
-  onSetStatus: (id: string, status: QuestStatus | null) => void
-  onRestore: (id: string) => void
   onOpenGraph: (id: string, mode?: 'upstream' | 'downstream' | 'both') => void
   onOpenGraphView: () => void
   onClose: () => void
@@ -154,16 +146,9 @@ function TrackingItem(props: TrackingItemProps): React.ReactElement {
 }
 
 export function TrackingView(props: TrackingViewProps): React.ReactElement {
-  const {
-    graph,
-    statuses,
-    summary,
-    categoryCounts,
-    manualStatuses,
-    progress,
-    tsunkit,
-    trackedIds,
-  } = props
+  const { summary, categoryCounts, trackedIds } = props
+  const { graph, statuses, progressByQuest: progress, trackedIds: trackedSet, onToggleTracking } =
+    useQuestWorkspace()
   const graphRef = useRef<GraphViewHandle>(null)
   const detailsRef = useRef<HTMLElement | null>(null)
   const [detailsInset, setDetailsInset] = useState(0)
@@ -173,7 +158,6 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
   const [fitRequest, setFitRequest] = useState(0)
   const [layoutVersion, setLayoutVersion] = useState(0)
 
-  const trackedSet = useMemo(() => new Set(trackedIds), [trackedIds])
   const trackedKey = useMemo(() => trackedIds.join('\u0000'), [trackedIds])
   const visible = useMemo(
     () => filterTrackedGraph(graph, statuses, trackedIds, filter),
@@ -246,9 +230,9 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
   }, [])
 
   const handleRemove = useCallback((id: string) => {
-    props.onToggleTracking(id)
+    onToggleTracking(id)
     setSelectedId((current) => (current === id ? null : current))
-  }, [props])
+  }, [onToggleTracking])
 
   const handleRelayout = useCallback(() => {
     setLayoutVersion((value) => value + 1)
@@ -367,17 +351,7 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
                   key={selectedNode.id}
                   node={selectedNode}
                   status={selectedStatus}
-                  graph={graph}
-                  statuses={statuses}
-                  manualStatus={manualStatuses[selectedNode.id]}
-                  progress={progress[selectedNode.id]}
-                  progressByQuest={progress}
-                  tsunkit={tsunkit}
-                  tracked={trackedSet.has(selectedNode.id)}
-                  onToggleTracking={props.onToggleTracking}
                   onSelect={setSelectedId}
-                  onSetStatus={props.onSetStatus}
-                  onRestore={props.onRestore}
                   onSetTarget={(id) => props.onOpenGraph(id, 'upstream')}
                   onClose={() => setSelectedId(null)}
                 />

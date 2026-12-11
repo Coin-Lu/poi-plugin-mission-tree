@@ -1,11 +1,5 @@
 import React from 'react'
-import type {
-  QuestGraph,
-  QuestNodeData,
-  QuestStatus,
-  StatusInfo,
-  TsunKitImport,
-} from '../types.ts'
+import type { QuestNodeData } from '../types.ts'
 import type { QuestProgress } from '../core/progress.ts'
 import { getTsunKitQuest } from '../core/tsunkit.ts'
 import { ManualStatusEditor } from './ManualStatusEditor.tsx'
@@ -14,18 +8,12 @@ import { TsunKitPrereqDiff } from './TsunKitPrereqDiff.tsx'
 import { QuestRelationSection } from './QuestRelations.tsx'
 import { rewardHelpLines } from '../core/rewardMeta.ts'
 import { HelpTip } from './HelpTip.tsx'
+import { useQuestWorkspace } from './QuestWorkspace.tsx'
 
 export interface QuestDetailBodyProps {
   node: QuestNodeData
-  graph: QuestGraph
-  statuses: Map<string, StatusInfo>
-  manualStatus?: QuestStatus
   progress?: QuestProgress
-  progressByQuest: Record<string, QuestProgress>
-  tsunkit: TsunKitImport | null
   onOpen: (id: string) => void
-  onSetStatus: (id: string, status: QuestStatus | null) => void
-  onRestore: (id: string) => void
 }
 
 /**
@@ -33,7 +21,10 @@ export interface QuestDetailBodyProps {
  * single section order and markup prevents the two views from drifting again.
  */
 export function QuestDetailBody(props: QuestDetailBodyProps): React.ReactElement {
-  const { node, graph, statuses, manualStatus, progress, progressByQuest, tsunkit } = props
+  const { node, progress } = props
+  const { graph, statuses, manualStatuses, progressByQuest, tsunkit, onSetStatus, onRestore } =
+    useQuestWorkspace()
+  const manualStatus = manualStatuses[node.id]
   const tsunkitQuest = getTsunKitQuest(tsunkit, node.id)
 
   return (
@@ -139,8 +130,8 @@ export function QuestDetailBody(props: QuestDetailBodyProps): React.ReactElement
       <ManualStatusEditor
         nodeId={node.id}
         manualStatus={manualStatus}
-        onSetStatus={props.onSetStatus}
-        onRestore={props.onRestore}
+        onSetStatus={onSetStatus}
+        onRestore={onRestore}
       />
 
     </div>
