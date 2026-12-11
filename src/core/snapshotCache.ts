@@ -1,4 +1,5 @@
 import type { QuestListEntry, QuestSnapshot } from '../types.ts'
+import { readStorage, removeStorage, writeStorage } from './storage.ts'
 
 export const SNAPSHOT_CACHE_KEY = 'poi-plugin-mission-tree:snapshot:v1'
 export const SNAPSHOT_CACHE_VERSION = 1
@@ -6,25 +7,6 @@ export const SNAPSHOT_CACHE_VERSION = 1
 export interface CachedSnapshot {
   snapshot: QuestSnapshot
   savedAt: number
-}
-
-function readStorage(key: string): string | null {
-  try {
-    if (typeof localStorage === 'undefined') return null
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-function writeStorage(key: string, value: string): boolean {
-  try {
-    if (typeof localStorage === 'undefined') return false
-    localStorage.setItem(key, value)
-    return true
-  } catch {
-    return false
-  }
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -117,9 +99,5 @@ export function saveCachedSnapshot(snapshot: QuestSnapshot, now: number = Date.n
 }
 
 export function clearCachedSnapshot(): void {
-  try {
-    if (typeof localStorage !== 'undefined') localStorage.removeItem(SNAPSHOT_CACHE_KEY)
-  } catch {
-    // Storage can be disabled by the browser; nothing to clear.
-  }
+  removeStorage(SNAPSHOT_CACHE_KEY)
 }

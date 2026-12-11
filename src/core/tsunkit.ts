@@ -6,6 +6,7 @@ import type {
   TsunKitRewardItem,
   TsunKitRewards,
 } from '../types.ts'
+import { readStorage, removeStorage, writeStorage } from './storage.ts'
 
 export const TSUNKIT_STORAGE_KEY = 'poi-plugin-mission-tree:tsunkit:v1'
 export const TSUNKIT_MAX_FILE_BYTES = 2_000_000
@@ -207,15 +208,6 @@ export function rewardIconUrl(item: TsunKitRewardItem): string | null {
   }
 }
 
-function readStorage(key: string): string | null {
-  try {
-    if (typeof localStorage === 'undefined') return null
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
 export function loadTsunKitImport(): TsunKitImport | null {
   const raw = readStorage(TSUNKIT_STORAGE_KEY)
   if (!raw) return null
@@ -236,21 +228,11 @@ export function loadTsunKitImport(): TsunKitImport | null {
 }
 
 export function saveTsunKitImport(data: TsunKitImport): boolean {
-  try {
-    if (typeof localStorage === 'undefined') return false
-    localStorage.setItem(TSUNKIT_STORAGE_KEY, JSON.stringify(data))
-    return true
-  } catch {
-    return false
-  }
+  return writeStorage(TSUNKIT_STORAGE_KEY, JSON.stringify(data))
 }
 
 export function clearTsunKitImport(): void {
-  try {
-    if (typeof localStorage !== 'undefined') localStorage.removeItem(TSUNKIT_STORAGE_KEY)
-  } catch {
-    // Ignore unavailable storage; the in-memory state still clears.
-  }
+  removeStorage(TSUNKIT_STORAGE_KEY)
 }
 
 export function countMatchedTsunKitQuests(data: TsunKitImport | null, ids: Iterable<string>): number {

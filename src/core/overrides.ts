@@ -1,5 +1,6 @@
 import type { ManualStatusMark, ObservedLog, QuestStatus, StatusOverrides } from '../types.ts'
 import { isStatus } from './data.ts'
+import { readStorage, writeStorage } from './storage.ts'
 
 export const STORAGE_KEYS = {
   overrides: 'poi-plugin-mission-tree:overrides:v1',
@@ -61,25 +62,6 @@ function parseOverrides(raw: string | null, now: number): StatusOverrides | null
     return sanitizeOverrides(JSON.parse(raw), now)
   } catch {
     return null
-  }
-}
-
-function readStorage(key: string): string | null {
-  try {
-    if (typeof localStorage === 'undefined') return null
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-function writeStorage(key: string, value: string): boolean {
-  try {
-    if (typeof localStorage === 'undefined') return false
-    localStorage.setItem(key, value)
-    return true
-  } catch {
-    return false
   }
 }
 
