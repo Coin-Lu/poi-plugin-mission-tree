@@ -141,23 +141,35 @@ export interface QuestMatch {
   score: number
 }
 
-export function searchQuests(dataset: QuestDataset, query: string, limit = 30): QuestMatch[] {
+function matchScore(node: QuestNodeData, query: string): number {
+  if (node.id === query) return 100
+  if (node.wikiId.toLowerCase() === query) return 90
+  if (node.title.toLowerCase() === query) return 80
+  if (node.id.startsWith(query)) return 60
+  if (node.wikiId.toLowerCase().startsWith(query)) return 55
+  if (node.title.toLowerCase().includes(query)) return 40
+  if (node.description.toLowerCase().includes(query)) return 15
+  return 0
+}
+
+export function rankQuestMatches(
+  nodes: Iterable<QuestNodeData>,
+  query: string,
+  limit = 30
+): QuestMatch[] {
   const text = query.trim().toLowerCase()
   if (!text) return []
   const matches: QuestMatch[] = []
-  for (const node of dataset.nodes.values()) {
-    let score = 0
-    if (node.id === text) score = 100
-    else if (node.wikiId.toLowerCase() === text) score = 90
-    else if (node.title.toLowerCase() === text) score = 80
-    else if (node.id.startsWith(text)) score = 60
-    else if (node.wikiId.toLowerCase().startsWith(text)) score = 55
-    else if (node.title.toLowerCase().includes(text)) score = 40
-    else if (node.description.toLowerCase().includes(text)) score = 15
+  for (const node of nodes) {
+    const score = matchScore(node, text)
     if (score > 0) matches.push({ node, score })
   }
   matches.sort((a, b) => b.score - a.score || a.node.gameId - b.node.gameId)
   return matches.slice(0, limit)
+}
+
+export function searchQuests(dataset: QuestDataset, query: string, limit = 30): QuestMatch[] {
+  return rankQuestMatches(dataset.nodes.values(), query, limit)
 }
 
 export function findBestQuest(dataset: QuestDataset, query: string): QuestNodeData | null {
