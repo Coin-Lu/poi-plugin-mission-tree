@@ -8,6 +8,7 @@ import type {
 import { filterCandidates } from './filter.ts'
 import { getAncestors } from './graph.ts'
 import { displayStatus } from './status.ts'
+import { readStorage, writeStorage } from './storage.ts'
 
 export const TRACKING_STORAGE_KEY = 'poi-plugin-mission-tree:tracking:v1'
 
@@ -48,26 +49,14 @@ function parseTracking(raw: string | null): string[] | null {
 }
 
 export function loadTrackedIds(): string[] {
-  try {
-    if (typeof localStorage === 'undefined') return []
-    const raw = localStorage.getItem(TRACKING_STORAGE_KEY)
-    return parseTracking(raw) ?? []
-  } catch {
-    return []
-  }
+  return parseTracking(readStorage(TRACKING_STORAGE_KEY)) ?? []
 }
 
 export function saveTrackedIds(ids: readonly string[]): boolean {
-  try {
-    if (typeof localStorage === 'undefined') return false
-    localStorage.setItem(
-      TRACKING_STORAGE_KEY,
-      JSON.stringify({ version: 1, ids: sanitizeTrackedIds(ids) })
-    )
-    return true
-  } catch {
-    return false
-  }
+  return writeStorage(
+    TRACKING_STORAGE_KEY,
+    JSON.stringify({ version: 1, ids: sanitizeTrackedIds(ids) })
+  )
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { InferenceSettings } from '../types.ts'
+import { readStorage, writeStorage } from './storage.ts'
 
 export const SETTINGS_STORAGE_KEY = 'poi-plugin-mission-tree:settings:v1'
 
@@ -28,25 +29,6 @@ export function resolveAssumeAbsentCompleted(
   const explicit = settings.assumeAbsentCompleted
   if (typeof explicit === 'boolean') return explicit
   return admiralLevel !== null && admiralLevel >= AGGRESSIVE_INFERENCE_LEVEL
-}
-
-function readStorage(key: string): string | null {
-  try {
-    if (typeof localStorage === 'undefined') return null
-    return localStorage.getItem(key)
-  } catch {
-    return null
-  }
-}
-
-function writeStorage(key: string, value: string): boolean {
-  try {
-    if (typeof localStorage === 'undefined') return false
-    localStorage.setItem(key, value)
-    return true
-  } catch {
-    return false
-  }
 }
 
 export function sanitizeSettings(raw: unknown): InferenceSettings {
