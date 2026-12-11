@@ -110,3 +110,54 @@ test('runtime nodes are created for unknown live quest ids and merged without mu
   assert.equal(nodes.has('900'), true)
   assert.equal(dataset.nodes.has('900'), false)
 })
+
+test('parseQuestData keeps valid yearly resetMonth and ignores invalid values', () => {
+  const dataset = parseQuestData({
+    schemaVersion: 1,
+    generatedAt: '2026-01-01T00:00:00.000Z',
+    nodes: [
+      {
+        id: '345',
+        gameId: 345,
+        wikiId: 'Cy1',
+        title: '下午茶',
+        description: '',
+        frequency: 'yearly',
+        resetMonth: 10,
+        category: 'exercise',
+        prerequisites: [],
+        source: 'kcwiki',
+        confidence: 'high',
+      },
+      {
+        id: '346',
+        gameId: 346,
+        wikiId: 'Cy2',
+        title: '无效月份',
+        description: '',
+        frequency: 'yearly',
+        resetMonth: 13,
+        category: 'exercise',
+        prerequisites: [],
+        source: 'kcwiki',
+        confidence: 'high',
+      },
+      {
+        id: '101',
+        gameId: 101,
+        wikiId: 'A1',
+        title: '非年常',
+        description: '',
+        frequency: 'single',
+        resetMonth: 5,
+        category: 'composition',
+        prerequisites: [],
+        source: 'kcwiki',
+        confidence: 'high',
+      },
+    ],
+  })
+  assert.equal(dataset.nodes.get('345')?.resetMonth, 10)
+  assert.equal(dataset.nodes.get('346')?.resetMonth, undefined)
+  assert.equal(dataset.nodes.get('101')?.resetMonth, undefined)
+})

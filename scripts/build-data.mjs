@@ -90,6 +90,25 @@ function uniqueStrings(values) {
   return [...new Set(values.map(String).filter(Boolean))]
 }
 
+function parseYearlyMonth(text, pattern) {
+  if (!text) return undefined
+  const match = String(text).match(pattern)
+  if (!match) return undefined
+  const month = Number(match[1])
+  return Number.isInteger(month) && month >= 1 && month <= 12 ? month : undefined
+}
+
+function resolveYearlyResetMonth(memo, rewards) {
+  const fromMemo = parseYearlyMonth(memo, /年常[^\d]*(\d{1,2})月/)
+  const fromRewards = parseYearlyMonth(rewards, /(?:每年|年常[^\d]*)(\d{1,2})月/)
+  return {
+    resetMonth: fromMemo ?? fromRewards,
+    conflict: Boolean(fromMemo && fromRewards && fromMemo !== fromRewards),
+    fromMemo,
+    fromRewards,
+  }
+}
+
 function buildFrequencyLists(kcwiki, ids) {
   const lists = {
     daily: new Set(),
@@ -244,6 +263,17 @@ async function main() {
     const rewards = primary.rewards || primary.memo
     if (primary.memo2) node.memo = String(primary.memo2)
     if (rewards) node.rewards = String(rewards)
+    if (frequency === 'yearly') {
+      const yearly = resolveYearlyResetMonth(node.memo, node.rewards)
+      if (yearly.resetMonth) node.resetMonth = yearly.resetMonth
+      if (yearly.conflict) {
+        warnings.push({
+          type: 'yearly-reset-month-conflict',
+          questIds: [id],
+          message: `年常任务 ${id} 的备注（${yearly.fromMemo}月）与奖励（${yearly.fromRewards}月）刷新月份不一致，已采用备注月份。`,
+        })
+      }
+    }
     if (unresolved.length) node.unresolvedPrerequisites = unresolved
     if (supplement) {
       node.prereqSource = 'tsunkit-supplement'
