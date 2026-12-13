@@ -1,15 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import { useSelector } from 'react-redux'
 import questData from '../data/quests.json'
 import type {
   ChainMode,
   FilterState,
-  InferenceSettings,
   QuestCategory,
   QuestDataset,
   QuestStatus,
   RawQuestData,
-  TsunKitImport,
 } from './types.ts'
 import { PACKAGE_NAME } from './constants.ts'
 import { PLUGIN_STYLESHEET_HREF } from './stylesheet.ts'
@@ -30,22 +28,12 @@ import { ALL_CATEGORIES } from './core/category.ts'
 import { filterListQuests } from './core/list.ts'
 import { summarizeQuestRecords } from './core/progress.ts'
 import { cloneListFilter } from './core/filter.ts'
-import { loadTrackedIds, saveTrackedIds, toggleTracked } from './core/tracking.ts'
-import { loadSettings, resolveAssumeAbsentCompleted, saveSettings } from './core/settings.ts'
-import {
-  loadOverrides,
-  manualStatusMap,
-  restoreQuest,
-  saveOverrides,
-  setManualStatus,
-} from './core/overrides.ts'
+import { toggleTracked } from './core/tracking.ts'
+import { resolveAssumeAbsentCompleted } from './core/settings.ts'
+import { manualStatusMap, restoreQuest, setManualStatus } from './core/overrides.ts'
 import { useQuestSnapshot } from './hooks/useQuestSnapshot.ts'
-import {
-  clearTsunKitImport,
-  countMatchedTsunKitQuests,
-  loadTsunKitImport,
-  saveTsunKitImport,
-} from './core/tsunkit.ts'
+import { usePluginStorage } from './hooks/usePluginStorage.ts'
+import { countMatchedTsunKitQuests } from './core/tsunkit.ts'
 import { HoverPreviewProvider } from './components/HoverPreview.tsx'
 import { QuestWorkspaceProvider } from './components/QuestWorkspace.tsx'
 import { Toolbar } from './components/Toolbar.tsx'
@@ -104,24 +92,22 @@ export function App(): React.ReactElement {
     activeQuests
   )
 
-  const [statusOverrides, setStatusOverrides] = useState(() => loadOverrides())
-  const [inference, setInference] = useState<InferenceSettings>(() => loadSettings())
+  const {
+    overrides: statusOverrides,
+    setOverrides: setStatusOverrides,
+    settings: inference,
+    setSettings: setInference,
+    trackedIds,
+    setTrackedIds,
+    tsunkit,
+    importTsunKit,
+    clearTsunKit,
+  } = usePluginStorage()
   const manualStatuses = useMemo(() => manualStatusMap(statusOverrides), [statusOverrides])
   const aggressiveInference = useMemo(
     () => resolveAssumeAbsentCompleted(inference, admiralLevel),
     [inference, admiralLevel]
   )
-  const [trackedIds, setTrackedIds] = useState<string[]>(() => loadTrackedIds())
-  const [tsunkit, setTsunKit] = useState<TsunKitImport | null>(() => loadTsunKitImport())
-  useEffect(() => {
-    saveOverrides(statusOverrides)
-  }, [statusOverrides])
-  useEffect(() => {
-    saveSettings(inference)
-  }, [inference])
-  useEffect(() => {
-    saveTrackedIds(trackedIds)
-  }, [trackedIds])
   const trackedSet = useMemo(() => new Set(trackedIds), [trackedIds])
 
   const tsunkitMatched = useMemo(
@@ -194,17 +180,6 @@ export function App(): React.ReactElement {
 
   const handleToggleTracking = useCallback((id: string) => {
     setTrackedIds((current) => toggleTracked(current, id))
-  }, [])
-
-  const handleImportTsunKit = useCallback((data: TsunKitImport): boolean => {
-    if (!saveTsunKitImport(data)) return false
-    setTsunKit(data)
-    return true
-  }, [])
-
-  const handleClearTsunKit = useCallback(() => {
-    clearTsunKitImport()
-    setTsunKit(null)
   }, [])
 
   const openGraph = useCallback(
@@ -345,8 +320,8 @@ export function App(): React.ReactElement {
           observed={observed}
           tsunkit={tsunkit}
           tsunkitMatched={tsunkitMatched}
-          onImportTsunKit={handleImportTsunKit}
-          onClearTsunKit={handleClearTsunKit}
+          onImportTsunKit={importTsunKit}
+          onClearTsunKit={clearTsunKit}
           onClose={() => setDataOpen(false)}
           onClearObserved={clearObserved}
         />
