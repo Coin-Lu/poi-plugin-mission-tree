@@ -196,7 +196,10 @@ export function buildGraph(
     warnings.push({
       type: 'cycle',
       questIds: [...new Set(cycles.flat())],
-      message: `检测到 ${cycles.length} 条循环依赖，状态传播已停止，布局使用降级顺序。`,
+      // Status inference still runs: it converges through its own evidence
+      // bounds, but a cycle can make prerequisites unprovable. Layout falls back
+      // to a degraded ordering. Do not claim propagation stops here.
+      message: `检测到 ${cycles.length} 条循环依赖，布局使用降级顺序，状态推断可能不完整。`,
     })
   }
 
