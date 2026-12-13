@@ -1,4 +1,4 @@
-import type { GraphLayout, LayoutEdge, LayoutNode, QuestGraph } from '../types.ts'
+import type { EdgeBounds, GraphLayout, LayoutEdge, LayoutNode, QuestGraph } from '../types.ts'
 import { topoOrder } from './graph.ts'
 
 export const NODE_WIDTH = 196
@@ -9,6 +9,21 @@ export const PADDING = 70
 
 function byNumericId(a: string, b: string): number {
   return Number(a) - Number(b) || a.localeCompare(b)
+}
+
+/** Bounds of a polyline, so the viewport filter does not rescan every point. */
+function polylineBounds(points: Array<[number, number]>): EdgeBounds {
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  for (const [x, y] of points) {
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x)
+    maxY = Math.max(maxY, y)
+  }
+  return { minX, minY, maxX, maxY }
 }
 
 function buildLayers(
@@ -128,7 +143,7 @@ export function layoutGraph(
         [endX, endY],
       ]
     }
-    edges.push({ from: edge.from, to: edge.to, points })
+    edges.push({ from: edge.from, to: edge.to, points, bounds: polylineBounds(points) })
   }
 
   return {

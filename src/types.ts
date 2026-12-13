@@ -303,10 +303,19 @@ export interface LayoutNode {
   height: number
 }
 
+/** Axis-aligned bounds of a polyline, precomputed for viewport culling. */
+export interface EdgeBounds {
+  minX: number
+  minY: number
+  maxX: number
+  maxY: number
+}
+
 export interface LayoutEdge {
   from: string
   to: string
   points: Array<[number, number]>
+  bounds: EdgeBounds
 }
 
 export interface GraphLayout {
