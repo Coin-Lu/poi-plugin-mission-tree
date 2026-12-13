@@ -1,0 +1,154 @@
+@media (max-width: 1080px) {
+  .mt-details {
+    width: 320px;
+    max-width: min(92vw, 320px);
+  }
+  .mt-body.is-details-open .mt-zoom,
+  .mt-tracking-graph.is-details-open .mt-zoom {
+    right: 336px;
+  }
+  .mt-tracking-panel {
+    flex-basis: 270px;
+  }
+}
+
+@media (max-width: 850px) {
+  .mt-body {
+    flex-direction: column;
+  }
+  .mt-details {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    height: min(58%, 460px);
+    border-left: 0;
+    border-top: 1px solid var(--mt-line);
+    box-shadow: var(--bp-surface-shadow-2, 0 -14px 34px rgba(2, 6, 12, 0.42));
+    transform: translateY(calc(100% + 40px));
+  }
+  .mt-details.is-open {
+    transform: translateY(0);
+  }
+  .mt-body.is-details-open .mt-zoom {
+    right: 12px;
+    bottom: calc(58% + 34px);
+  }
+  .mt-graph {
+    min-height: 220px;
+  }
+  .mt-tracking-body {
+    flex-direction: column;
+  }
+  .mt-tracking-panel {
+    flex: 0 0 auto;
+    max-height: 42%;
+    border-right: 0;
+    border-bottom: 1px solid var(--mt-line);
+  }
+  .mt-tracking-graph {
+    min-height: 220px;
+  }
+  .mt-tracking-graph.is-details-open .mt-zoom {
+    right: 12px;
+    bottom: calc(58% + 34px);
+  }
+  .mt-modal-grid {
+    grid-template-columns: 1fr;
+  }
+  .mt-toolbar-main {
+    flex-wrap: wrap;
+  }
+}
+
+/* Legacy list-card presentation, restored from before #70. */
+.mt-card-kicker {
+  color: var(--mt-muted);
+  font-size: 10px;
+}
+
+.mt-card-name {
+  color: var(--mt-text);
+  font-size: 14px;
+}
+
+.mt-card-rewards {
+  margin-top: 5px;
+  color: var(--mt-muted);
+  font-size: 10.5px;
+}
+
+.mt-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.mt-card-tag-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.mt-card-tag-label {
+  color: var(--mt-muted);
+  font-size: 9px;
+}
+
+.mt-card-tag {
+  padding: 0 5px;
+  border: 1px solid var(--mt-line);
+  border-radius: 3px;
+  background: var(--mt-panel-2);
+  color: var(--mt-muted);
+  font-size: 9px;
+  line-height: 1.7;
+}
+
+.mt-card-tag-relation {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.mt-card-tag-relation:focus-visible {
+  outline: 1px solid var(--mt-accent-text);
+  outline-offset: 1px;
+}
+
+.mt-legend-minimal {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  z-index: 5;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  justify-content: flex-end;
+}
+
+.mt-legend-minimal .mt-legend-link {
+  padding: 2px 6px;
+  border: 1px solid var(--mt-line);
+  border-radius: 4px;
+  background: var(--mt-panel);
+  color: var(--mt-muted);
+  font-size: 10px;
+}
+
+.mt-legend-minimal .mt-legend-link:hover,
+.mt-legend-minimal .mt-legend-link:focus-visible {
+  color: var(--mt-text);
+}
+
+.mt-graph.has-search .mt-node.is-selected {
+  opacity: 1;
+}
+
+.mt-graph.has-search .mt-edge.is-related {
+  opacity: 0.9;
+}

@@ -1,0 +1,250 @@
+/* ---------- multi-quest tracking ---------- */
+.mt-track-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #8494a7;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.mt-track-btn:hover,
+.mt-track-btn:focus-visible,
+.mt-track-btn.is-on {
+  color: #fbbf24;
+}
+
+.mt-tracking-view {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mt-tracking-body {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mt-tracking-panel {
+  display: flex;
+  flex: 0 0 300px;
+  flex-direction: column;
+  min-width: 0;
+  overflow-y: auto;
+  border-right: 1px solid var(--mt-line);
+  background: var(--mt-bg);
+  padding: 10px;
+}
+
+.mt-tracking-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--mt-text);
+  font-size: 12px;
+}
+
+.mt-tracking-panel-head span {
+  color: var(--mt-muted);
+  font-size: 10px;
+}
+
+.mt-tracking-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--mt-muted);
+  font-size: 10px;
+}
+
+.mt-tracking-next-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--mt-line);
+}
+
+.mt-tracking-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.mt-track-item {
+  padding: 8px 9px;
+  border: 1px solid var(--mt-line);
+  border-radius: 6px;
+  background: var(--mt-panel);
+  cursor: pointer;
+  outline: none;
+}
+
+.mt-track-item:hover,
+.mt-track-item:focus-visible {
+  border-color: var(--bp-surface-border-color-strong, #46566a);
+  background: var(--mt-panel-2);
+}
+
+.mt-track-item:focus-visible {
+  outline: 1px solid var(--mt-accent-text);
+  outline-offset: 1px;
+}
+
+.mt-track-item.is-selected {
+  border-color: var(--mt-edge-incoming);
+  background: var(--mt-selected-bg);
+}
+
+.mt-track-item-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.mt-track-item-kicker {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mt-muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mt-track-item-title {
+  margin-top: 3px;
+  color: var(--mt-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+
+
+
+
+.mt-track-item-next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.mt-track-next-label {
+  color: var(--mt-muted);
+  font-size: 9px;
+}
+
+.mt-track-next-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  min-width: 0;
+}
+
+.mt-track-next-row {
+  min-width: 0;
+  padding: 2px 4px;
+  color: var(--mt-muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.mt-track-next-row .bp6-button-text {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  width: 100%;
+}
+
+.mt-track-next-row:hover,
+.mt-track-next-row:focus-visible {
+  background: var(--mt-panel-2);
+  color: var(--mt-text);
+}
+
+.mt-track-next-row:focus-visible {
+  outline: 1px solid var(--mt-accent-text);
+  outline-offset: 0;
+}
+
+.mt-track-next-dot {
+  flex: 0 0 auto;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.mt-track-next-id {
+  flex: 0 0 auto;
+  color: var(--mt-accent-text);
+}
+
+.mt-track-next-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mt-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.mt-track-next-done {
+  color: var(--mt-status-completed);
+  font-size: 9px;
+}
+
+.mt-track-next-ready {
+  color: var(--mt-success-text);
+  font-size: 9px;
+}
+
+.mt-tracking-graph {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+.mt-tracking-graph.is-details-open .mt-zoom {
+  right: 370px;
+}
+
+.mt-tracking-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 24px;
+  background: var(--mt-bg);
+  color: var(--mt-muted);
+  font-size: 11px;
+  text-align: center;
+}
+

@@ -1,0 +1,169 @@
+.mt-rel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mt-rel {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 25px;
+  padding: 1px 2px;
+  border-radius: 4px;
+}
+
+.mt-rel:hover {
+  background: var(--mt-panel-2);
+}
+
+.mt-rel-main {
+  min-width: 0;
+  padding: 2px 1px;
+  font-size: 10.5px;
+}
+
+.mt-rel-main .bp6-button-text {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  width: 100%;
+}
+
+.mt-rel-dot {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.mt-rel-id {
+  flex: 0 0 auto;
+  color: var(--mt-accent-text);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.mt-rel-title {
+  overflow: hidden;
+  color: var(--mt-text);
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mt-rel-progress {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding-left: 6px;
+  color: var(--mt-success-text);
+  font-size: 9px;
+}
+
+/* Shared hover card for related quests; see HoverPreviewProvider. */
+.mt-hover-preview {
+  position: fixed;
+  z-index: 40;
+  border: 1px solid var(--mt-line);
+  border-radius: 7px;
+  background: var(--mt-panel);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.mt-rel-tip {
+  box-sizing: border-box;
+  width: 280px;
+  max-width: calc(100vw - 16px);
+  padding: 10px 12px;
+  color: var(--mt-text);
+  pointer-events: none;
+}
+
+.mt-rel-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+}
+
+.mt-rel-tip-id {
+  font-weight: 600;
+}
+
+.mt-rel-tip-title {
+  margin-top: 5px;
+  color: var(--mt-text);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mt-rel-tip-meta {
+  margin-top: 3px;
+  color: var(--mt-muted);
+  font-size: 9.5px;
+}
+
+.mt-rel-tip-section {
+  margin-top: 6px;
+  color: var(--mt-text);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.mt-rel-tip-label {
+  display: inline-block;
+  min-width: 24px;
+  margin-right: 4px;
+  color: var(--mt-accent-text);
+  font-weight: 600;
+}
+
+.mt-rel-tip-progress {
+  margin-top: 6px;
+}
+
+.mt-rel-tip-progress-text {
+  color: var(--mt-success-text);
+  font-size: 9.5px;
+}
+
+.mt-rel-tip-track {
+  height: 4px;
+  margin-top: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--mt-line);
+}
+
+.mt-rel-tip-track > span {
+  display: block;
+  height: 100%;
+  background: var(--mt-progress);
+}
+
+.mt-rel-tip-hint {
+  margin-top: 7px;
+  padding-top: 5px;
+  border-top: 1px solid var(--mt-line);
+  color: var(--mt-text);
+  font-size: 9.5px;
+}
+
+.mt-edge-tag {
+  flex: 0 0 auto;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--mt-panel-2);
+  color: var(--mt-muted);
+  font-size: 8px;
+}
+
+.mt-edge-tag-supplement {
+  background: var(--mt-warning-bg);
+  color: var(--mt-warning-text);
+}
+

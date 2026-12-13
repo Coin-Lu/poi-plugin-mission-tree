@@ -1,0 +1,287 @@
+/* Frameless POI plugin windows need a drag region; toolbar controls stay clickable. */
+.mt-graph-view {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* ---------- details drawer ---------- */
+.mt-body.is-details-open .mt-zoom {
+  right: 370px;
+}
+
+.mt-details {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  width: 354px;
+  max-width: min(92vw, 354px);
+  min-height: 0;
+  overflow-y: auto;
+  border-left: 1px solid var(--mt-line);
+  background: var(--mt-panel);
+  box-shadow: var(--bp-surface-shadow-2, -14px 0 34px rgba(2, 6, 12, 0.42));
+  padding: 18px 14px 28px;
+  transform: translateX(calc(100% + 40px));
+  transition: none;
+}
+
+.mt-details.is-open {
+  transform: translateX(0);
+}
+
+.mt-details::-webkit-scrollbar {
+  width: 8px;
+}
+
+.mt-details::-webkit-scrollbar-thumb {
+  background: var(--mt-line);
+  border-radius: 4px;
+}
+
+.mt-details-head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 10px;
+}
+
+.mt-details-title {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.mt-details-kicker {
+  padding-right: 28px;
+}
+
+.mt-details-title.has-track .mt-details-kicker {
+  padding-right: 58px;
+}
+
+.mt-cat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: var(--mt-panel-2);
+  color: var(--mt-text);
+  font-size: 9px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.mt-cat-badge img {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.mt-cat-symbol {
+  font-weight: 700;
+}
+
+.mt-details-track {
+  position: absolute;
+  top: 0;
+  right: 30px;
+  z-index: 2;
+}
+
+.mt-details-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  font-size: 18px;
+}
+
+.mt-details-head h2 {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 3px 0 0;
+  color: var(--mt-text);
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.mt-details-title-btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mt-details-title-btn:hover {
+  color: var(--mt-accent-text);
+  text-decoration: underline;
+}
+
+.mt-details-title-btn:focus-visible {
+  border-radius: 3px;
+  outline: 1px solid var(--mt-accent-text);
+  outline-offset: 2px;
+}
+
+.mt-details-name-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+}
+
+.mt-status-badge {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid;
+  border-radius: 4px;
+  font-size: 0.85em;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.mt-status-badge-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.mt-details-desc {
+  margin: 5px 0 0;
+  color: var(--mt-muted);
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.mt-details-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mt-accent-text);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+}
+
+.mt-details-kicker > .mt-help-trigger {
+  margin-left: 0;
+}
+
+.mt-freq-badge {
+  padding: 1px 6px;
+  border: 1px solid var(--mt-line);
+  border-radius: 9px;
+  color: var(--mt-muted);
+  font-size: 9px;
+}
+
+
+
+.mt-section {
+  border-top: 1px solid var(--mt-line);
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+.mt-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 7px;
+  color: var(--mt-text);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+}
+
+.mt-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.mt-section-head h3 {
+  margin: 0;
+}
+
+.mt-detail-plain-text {
+  margin-top: 6px;
+  color: var(--mt-text);
+  font-size: 11px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mt-status-segmented {
+  margin-bottom: 6px;
+}
+
+.mt-section-count {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--mt-panel-2);
+  color: var(--mt-muted);
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.mt-kv {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 4px 8px;
+  margin: 0;
+}
+
+.mt-kv dt {
+  color: var(--mt-muted);
+  font-size: 10.5px;
+}
+
+.mt-kv dd {
+  margin: 0;
+  color: var(--mt-text);
+  overflow-wrap: anywhere;
+}
+
+.mt-rewards {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mt-reward-resources,
+.mt-reward-groups,
+.mt-reward-choice-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mt-reward-head {
+  justify-content: flex-start;
+  gap: 6px;
+}
+

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import { ALL_CATEGORIES, CATEGORY_META } from '../src/core/category.ts'
 import { STATUS_META } from '../src/core/statusMeta.ts'
@@ -20,9 +21,16 @@ test('category colors come from semantic theme variables', () => {
   }
 })
 
-import { readFileSync } from 'node:fs'
-
-const stylesheet = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8')
+// The plugin has no CSS bundler: the entry is linked by POI and pulls the
+// feature sheets in with @import, so the tests read the entry plus every part.
+const ENTRY_URL = new URL('../src/styles.css', import.meta.url)
+const PARTS_URL = new URL('../src/styles/', import.meta.url)
+const entry = readFileSync(ENTRY_URL, 'utf8')
+const partFiles = readdirSync(PARTS_URL)
+  .filter((name) => name.endsWith('.css'))
+  .sort()
+const parts = partFiles.map((name) => readFileSync(new URL(name, PARTS_URL), 'utf8'))
+const stylesheet = [entry, ...parts].join('\n')
 
 function themeBlock(selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -85,9 +93,35 @@ test('stylesheet declares its own encoding', () => {
   // POI's plugin windows load index-plugin.html without <meta charset>, so a
   // linked stylesheet would otherwise be decoded as windows-1252.
   assert.ok(
-    stylesheet.startsWith('@charset "UTF-8";'),
+    entry.startsWith('@charset "UTF-8";'),
     'styles.css must start with @charset "UTF-8";'
   )
+})
+
+test('the entry imports every part in cascade order', () => {
+  const imported = [...entry.matchAll(/@import\s+"\.\/styles\/([^"]+)";/g)].map(
+    (match) => match[1]
+  )
+  assert.deepEqual(
+    [...imported].sort(),
+    partFiles,
+    'every styles/styles/*.css must be imported exactly once'
+  )
+  // @import has to precede every rule, otherwise the browser drops it and the
+  // part silently disappears from the built plugin.
+  const lastImport = entry.lastIndexOf('@import')
+  const firstRule = entry.search(/^[^@\s/*]/m)
+  assert.ok(
+    firstRule === -1 || lastImport < firstRule,
+    'styles.css must not contain rules before its imports'
+  )
+})
+
+test('imported parts stay ASCII-only', () => {
+  // Parts are separate resources, so the entry's @charset does not cover them.
+  for (const [index, text] of parts.entries()) {
+    assert.match(text, /^[\x00-\x7f]*$/, `non-ASCII content in ${partFiles[index]}`)
+  }
 })
 
 test('generated content stays ASCII-only', () => {
