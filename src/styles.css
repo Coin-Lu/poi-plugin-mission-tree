@@ -309,6 +309,21 @@ body.mt-standalone-window {
   gap: 8px;
 }
 
+.mt-search-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--mt-muted);
+  font-size: 12px;
+}
+
+.mt-search-nav-count {
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .mt-view-tabs {
   flex: 0 0 auto;
 }
