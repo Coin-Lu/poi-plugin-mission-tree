@@ -8,7 +8,7 @@ import type {
   QuestStatus,
   StatusInfo,
 } from '../types.ts'
-import { cloneDefaultFilter } from '../core/filter.ts'
+import { cloneDefaultFilter, filterVisibilityKey } from '../core/filter.ts'
 import { incompleteIds } from '../core/chainFocus.ts'
 import { layoutGraph } from '../core/layout.ts'
 import { displayStatus } from '../core/status.ts'
@@ -18,6 +18,7 @@ import {
   filterTrackedGraph,
   nextSteps,
   summarizeTracking,
+  trackingChainIds,
 } from '../core/tracking.ts'
 import { Toolbar } from './Toolbar.tsx'
 import { GraphView } from './GraphView.tsx'
@@ -158,9 +159,12 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
   const [layoutVersion, setLayoutVersion] = useState(0)
 
   const trackedKey = useMemo(() => trackedIds.join('\u0000'), [trackedIds])
+  // The prerequisite union only depends on the tracked ids, so it must not be
+  // rebuilt on every filter keystroke.
+  const chainIds = useMemo(() => trackingChainIds(graph, trackedIds), [graph, trackedIds])
   const visible = useMemo(
-    () => filterTrackedGraph(graph, statuses, trackedIds, filter),
-    [graph, statuses, trackedIds, filter]
+    () => filterTrackedGraph(graph, statuses, chainIds, filter),
+    [graph, statuses, chainIds, filter]
   )
   const fitIds = useMemo(() => {
     const active = incompleteIds(visible.ids, statuses)
@@ -181,7 +185,9 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
     () => summarizeTracking(graph, statuses, trackedIds),
     [graph, statuses, trackedIds]
   )
-  const filterKey = useMemo(() => JSON.stringify(filter), [filter])
+  // Display-only options must not refit: toggling "show ids" would otherwise
+  // throw away the zoom and pan the user just set up.
+  const fitKey = useMemo(() => filterVisibilityKey(filter), [filter])
   const selectedNode = selectedId ? graph.nodes.get(selectedId) || null : null
   const selectedStatus = selectedId ? statuses.get(selectedId) || null : null
   const closeDetails = useCallback(() => setSelectedId(null), [])
@@ -194,7 +200,7 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
   useEffect(() => {
     const timer = window.setTimeout(() => graphRef.current?.fit(), 40)
     return () => window.clearTimeout(timer)
-  }, [trackedKey, filterKey, fitRequest])
+  }, [trackedKey, fitKey, fitRequest])
 
   const handleFilterChange = useCallback((next: FilterState) => {
     setFilter(next)
@@ -209,7 +215,6 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
     setLayoutVersion((value) => value + 1)
     setFitRequest((value) => value + 1)
   }, [])
-
 
   return (
     <div className="mt-tracking-view">

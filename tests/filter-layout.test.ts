@@ -7,6 +7,7 @@ import {
   cloneDefaultFilter,
   filterFitKey,
   filterGraph,
+  filterVisibilityKey,
   presetActive,
   presetAll,
   presetIncomplete,
@@ -195,4 +196,17 @@ test('layout signature is stable and layout handles cycles defensively', () => {
   ]).graph
   const layout = layoutGraph(cyclic)
   assert.equal(layout.nodes.size, 3)
+})
+
+test('visibility key ignores display-only options but tracks filters', () => {
+  const base = cloneDefaultFilter()
+  assert.equal(
+    filterVisibilityKey({ ...base, showEdges: false, showIds: true, showMissing: false }),
+    filterVisibilityKey(base)
+  )
+  assert.notEqual(filterVisibilityKey({ ...base, statuses: { ...base.statuses, locked: false } }), filterVisibilityKey(base))
+  assert.notEqual(filterVisibilityKey({ ...base, search: '任务' }), filterVisibilityKey(base))
+  // The same set of enabled flags yields the same key regardless of insertion order.
+  const reordered = { ...base, frequencies: Object.fromEntries(Object.entries(base.frequencies).reverse()) as typeof base.frequencies }
+  assert.equal(filterVisibilityKey(reordered), filterVisibilityKey(base))
 })
