@@ -77,13 +77,18 @@ export function trackingChainIds(
   return result
 }
 
+/**
+ * Apply the visible-quest filters to the tracked prerequisite union. The union
+ * is passed in because it only depends on the tracked ids and the graph, while
+ * this runs on every filter keystroke.
+ */
 export function filterTrackedGraph(
   graph: QuestGraph,
   statuses: Map<string, StatusInfo>,
-  ids: readonly string[],
+  chainIds: ReadonlySet<string>,
   filter: FilterState
 ): VisibleGraph {
-  return filterCandidates(graph, statuses, filter, trackingChainIds(graph, ids))
+  return filterCandidates(graph, statuses, filter, chainIds)
 }
 
 /** A quest can be worked on when it is not done and every prerequisite is done. */

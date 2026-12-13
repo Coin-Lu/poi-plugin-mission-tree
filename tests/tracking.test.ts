@@ -86,7 +86,7 @@ test('tracking graph applies existing status filters to the merged union', () =>
   })
   const filter = cloneDefaultFilter()
   filter.statuses.completed = false
-  const visible = filterTrackedGraph(graph, statuses, ['4'], filter)
+  const visible = filterTrackedGraph(graph, statuses, new Set(trackingChainIds(graph, ['4'])), filter)
   assert.deepEqual([...visible.ids].sort(), ['2', '4'])
   assert.equal(visible.hidden, graph.nodes.size - 2)
 })

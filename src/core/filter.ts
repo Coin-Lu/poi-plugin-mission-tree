@@ -57,6 +57,26 @@ export function filterFitKey(filter: FilterState): string {
   return ['chain', filter.scope.targetId, filter.scope.pre, filter.scope.post].join('\u0000')
 }
 
+/**
+ * Key of the filter inputs that change which quests can be visible. Display
+ * options (edges, ids, warnings) are excluded so toggling them does not move
+ * the viewport; the chain scope is tracked by `filterFitKey` instead.
+ */
+export function filterVisibilityKey(filter: FilterState): string {
+  const enabled = (record: Record<string, boolean>): string =>
+    Object.entries(record)
+      .filter(([, value]) => value)
+      .map(([key]) => key)
+      .sort()
+      .join(',')
+  return [
+    enabled(filter.statuses),
+    enabled(filter.frequencies),
+    enabled(filter.categories),
+    filter.search.trim(),
+  ].join('\u0000')
+}
+
 /** Build the public chain scope used by detail/tracking entry points. */
 export function chainScope(targetId: string, mode: ChainMode): FilterScope {
   return {
