@@ -210,3 +210,19 @@ test('visibility key ignores display-only options but tracks filters', () => {
   const reordered = { ...base, frequencies: Object.fromEntries(Object.entries(base.frequencies).reverse()) as typeof base.frequencies }
   assert.equal(filterVisibilityKey(reordered), filterVisibilityKey(base))
 })
+
+test('edge bounds are precomputed from the polyline', () => {
+  const { graph } = makeGraph(SPECS)
+  const layout = layoutGraph(graph)
+  assert.ok(layout.edges.length > 0)
+  for (const edge of layout.edges) {
+    const xs = edge.points.map(([x]) => x)
+    const ys = edge.points.map(([, y]) => y)
+    assert.deepEqual(edge.bounds, {
+      minX: Math.min(...xs),
+      minY: Math.min(...ys),
+      maxX: Math.max(...xs),
+      maxY: Math.max(...ys),
+    })
+  }
+})

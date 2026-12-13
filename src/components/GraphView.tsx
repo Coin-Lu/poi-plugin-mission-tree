@@ -131,6 +131,38 @@ export const GraphView = forwardRef<GraphViewHandle, GraphViewProps>(function Gr
   const viewRef = useRef(view)
   const didFit = useRef(false)
   const drag = useRef<{ x: number; y: number; vx: number; vy: number; moved: boolean } | null>(null)
+  // Panning is driven by pointer events, which can fire several times per
+  // frame on high-polling mice. Coalesce them into one render per frame instead
+  // of re-rendering the whole canvas for every event.
+  const panFrame = useRef<number | null>(null)
+  const pendingPan = useRef<ViewTransform | null>(null)
+
+  const cancelPan = useCallback((): void => {
+    if (panFrame.current !== null) {
+      window.cancelAnimationFrame(panFrame.current)
+      panFrame.current = null
+    }
+    pendingPan.current = null
+  }, [])
+
+  const flushPan = useCallback((): void => {
+    const next = pendingPan.current
+    cancelPan()
+    if (next) setView(next)
+  }, [cancelPan])
+
+  const schedulePan = useCallback((next: ViewTransform): void => {
+    pendingPan.current = next
+    if (panFrame.current !== null) return
+    panFrame.current = window.requestAnimationFrame(() => {
+      panFrame.current = null
+      const pending = pendingPan.current
+      pendingPan.current = null
+      if (pending) setView(pending)
+    })
+  }, [])
+
+  useEffect(() => cancelPan, [cancelPan])
 
   sizeRef.current = size
   viewRef.current = view
@@ -304,16 +336,7 @@ export const GraphView = forwardRef<GraphViewHandle, GraphViewProps>(function Gr
     if (!filter.showEdges) return []
     return layout.edges.filter((edge) => {
       if (!visible.ids.has(edge.from) || !visible.ids.has(edge.to)) return false
-      let minX = Infinity
-      let minY = Infinity
-      let maxX = -Infinity
-      let maxY = -Infinity
-      for (const [x, y] of edge.points) {
-        minX = Math.min(minX, x)
-        minY = Math.min(minY, y)
-        maxX = Math.max(maxX, x)
-        maxY = Math.max(maxY, y)
-      }
+      const { minX, minY, maxX, maxY } = edge.bounds
       return !(maxX < bounds.x1 || minX > bounds.x2 || maxY < bounds.y1 || minY > bounds.y2)
     })
   }, [layout, visible, filter.showEdges, bounds])
@@ -340,12 +363,15 @@ export const GraphView = forwardRef<GraphViewHandle, GraphViewProps>(function Gr
     const dx = event.clientX - state.x
     const dy = event.clientY - state.y
     if (Math.abs(dx) + Math.abs(dy) > 3) state.moved = true
-    setView((current) => ({ ...current, x: state.vx + dx, y: state.vy + dy }))
+    schedulePan({ scale: viewRef.current.scale, x: state.vx + dx, y: state.vy + dy })
   }
 
   const handlePointerUp = (event: React.PointerEvent<SVGSVGElement>): void => {
     const state = drag.current
     drag.current = null
+    // Apply the final position immediately; the last pointer move may still be
+    // waiting for its animation frame.
+    flushPan()
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
