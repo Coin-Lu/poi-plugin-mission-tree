@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react'
-import { Button, Checkbox, Dialog, DialogBody } from '@blueprintjs/core'
+import { Alert, Button, Checkbox, Dialog, DialogBody } from '@blueprintjs/core'
 import type { InferenceSettings, ObservedLog, QuestDataset, TsunKitImport } from '../types.ts'
 import { parseTsunKitJson, TSUNKIT_MAX_FILE_BYTES } from '../core/tsunkit.ts'
 import {
@@ -35,6 +35,9 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
   const fileRef = useRef<HTMLInputElement | null>(null)
   const [importing, setImporting] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
+  // Destructive actions ask for confirmation through Blueprint so the dialog
+  // stays inside the plugin theme instead of using window.confirm.
+  const [pendingClear, setPendingClear] = useState<'observed' | 'tsunkit' | null>(null)
 
   const importFile = async (file: File | undefined): Promise<void> => {
     if (!file) return
@@ -117,11 +120,7 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
             <div className="mt-button-row">
               <Button
                 size="small"
-                onClick={() => {
-                  if (window.confirm('清除完成观察记录？之后只能依据任务列表直接状态判断。')) {
-                    props.onClearObserved()
-                  }
-                }}
+                onClick={() => setPendingClear('observed')}
               >
                 清除完成记录
               </Button>
@@ -194,12 +193,7 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
               {tsunkit ? (
                 <Button
                   size="small"
-                  onClick={() => {
-                    if (window.confirm('清除已导入的 TsunKit 奖励数据？')) {
-                      props.onClearTsunKit()
-                      setImportError(null)
-                    }
-                  }}
+                  onClick={() => setPendingClear('tsunkit')}
                 >
                   清除导入数据
                 </Button>
@@ -219,6 +213,34 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
           </section>
         </div>
       </DialogBody>
+
+      {pendingClear ? (
+        <Alert
+          isOpen
+          intent="danger"
+          icon={pendingClear === 'observed' ? 'history' : 'trash'}
+          confirmButtonText={pendingClear === 'observed' ? '清除记录' : '清除导入数据'}
+          cancelButtonText="取消"
+          canEscapeKeyCancel
+          canOutsideClickCancel
+          onCancel={() => setPendingClear(null)}
+          onConfirm={() => {
+            if (pendingClear === 'observed') {
+              props.onClearObserved()
+            } else {
+              props.onClearTsunKit()
+              setImportError(null)
+            }
+            setPendingClear(null)
+          }}
+        >
+          <p>
+            {pendingClear === 'observed'
+              ? '清除完成观察记录？之后只能依据任务列表直接状态判断。'
+              : '清除已导入的 TsunKit 奖励数据？'}
+          </p>
+        </Alert>
+      ) : null}
     </Dialog>
   )
 }
