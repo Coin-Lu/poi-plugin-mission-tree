@@ -28,6 +28,10 @@ export type ToolbarProps =
       mode: 'graph'
       onSearch: (query: string) => void
       onToggleChain: (direction: 'pre' | 'post') => void
+      onClearSearch: () => void
+      searchMatchCount?: number
+      searchMatchIndex?: number
+      onStepMatch?: (delta: number) => void
       searchPlaceholder?: string
     })
   | (ToolbarSharedProps & {
@@ -36,14 +40,32 @@ export type ToolbarProps =
 
 export function Toolbar(props: ToolbarProps): React.ReactElement {
   const { mode, filter, summary, categoryCounts } = props
+  // The list filters as the user types, so it is driven by the shared filter
+  // state instead of a copy that could drift from it. The graph only searches
+  // on Enter, so it keeps the typed draft locally.
   const [query, setQuery] = useState('')
   const [filterOpen, setFilterOpen] = useState(false)
+  const shownQuery = mode === 'list' ? filter.search : query
+  const hasQuery = shownQuery.trim().length > 0
+
+  const changeQuery = (value: string): void => {
+    if (props.mode === 'list') props.onQueryChange(value)
+    else setQuery(value)
+  }
+  const clearQuery = (): void => {
+    if (props.mode === 'list') {
+      props.onQueryChange('')
+    } else if (props.mode === 'graph') {
+      setQuery('')
+      props.onClearSearch()
+    }
+  }
 
   const update = (patch: Partial<FilterState>): void => {
     props.onFilterChange({ ...filter, ...patch })
   }
   const search = (): void => {
-    if (props.mode !== 'tracking') props.onSearch(query)
+    if (props.mode !== 'tracking') props.onSearch(shownQuery)
   }
 
   const resetFilters = (): void => {
@@ -76,14 +98,24 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
           <div className="mt-search">
             <InputGroup
               className="mt-search-input"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value)
-                if (props.mode === 'list') props.onQueryChange(event.target.value)
-              }}
+              value={shownQuery}
+              onChange={(event) => changeQuery(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') search()
               }}
+              rightElement={
+                hasQuery ? (
+                  <Button
+                    className="mt-search-clear"
+                    variant="minimal"
+                    size="small"
+                    icon="cross"
+                    aria-label="清空搜索"
+                    title="清空搜索"
+                    onClick={clearQuery}
+                  />
+                ) : undefined
+              }
               placeholder={props.searchPlaceholder || '任务编号 / Wiki 编号 / 名称'}
               aria-label="搜索任务"
             />
@@ -153,6 +185,29 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
               />
             </ButtonGroup>
           </div>
+          {props.searchMatchCount && props.searchMatchCount > 1 ? (
+            <div className="mt-search-nav" role="group" aria-label="搜索结果切换">
+              <Button
+                variant="minimal"
+                size="small"
+                icon="chevron-left"
+                aria-label="上一个匹配结果"
+                title="上一个匹配结果"
+                onClick={() => props.onStepMatch?.(-1)}
+              />
+              <span className="mt-search-nav-count" aria-live="polite">
+                {(props.searchMatchIndex ?? 0) + 1} / {props.searchMatchCount}
+              </span>
+              <Button
+                variant="minimal"
+                size="small"
+                icon="chevron-right"
+                aria-label="下一个匹配结果"
+                title="下一个匹配结果"
+                onClick={() => props.onStepMatch?.(1)}
+              />
+            </div>
+          ) : null}
         </div>
       ) : null}
 

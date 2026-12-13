@@ -55,11 +55,19 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
   const [notice, setNotice] = useState<string | null>(null)
   const [searchMatches, setSearchMatches] = useState<ReadonlySet<string>>(() => new Set())
   const [searchQuery, setSearchQuery] = useState('')
+  const [matchIndex, setMatchIndex] = useState(0)
   const savedAllView = useRef<GraphViewTransform | null>(null)
   const pendingRestore = useRef<GraphViewTransform | null>(null)
   const fitKey = filterFitKey(filter)
 
   const visible = useMemo(() => filterGraph(graph, statuses, filter), [graph, statuses, filter])
+  // Only matches the current filters leave visible are worth stepping through:
+  // centering on a node that is not rendered would just move the canvas.
+  const matchIds = useMemo(
+    () => [...searchMatches].filter((id) => visible.ids.has(id)),
+    [searchMatches, visible.ids]
+  )
+  const currentMatchIndex = matchIds.length ? matchIndex % matchIds.length : 0
   const chainIds = useMemo(
     () => chainFocusIds(graph, statuses, filter, visible),
     [graph, statuses, filter, visible]
@@ -163,19 +171,39 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
       if (result.kind === 'unique') {
         setSearchMatches(new Set())
         setSearchQuery(query)
+        setMatchIndex(0)
         focusChain(result.matches[0].id, 'upstream')
         return
       }
       setSearchMatches(new Set(result.matches.map((node) => node.id)))
       setSearchQuery(query)
+      setMatchIndex(0)
       setFilter((current) =>
         current.scope.kind === 'all' ? current : { ...current, scope: { kind: 'all' } }
       )
-      setNotice(`找到 ${result.matches.length} 个匹配任务，已高亮；点击任务查看详情。`)
+      setNotice(`找到 ${result.matches.length} 个匹配任务，已高亮；可用“上一个 / 下一个”逐个定位。`)
     },
     [dataset, graph, focusChain]
   )
 
+  const handleClearSearch = useCallback(() => {
+    setSearchMatches(new Set())
+    setSearchQuery('')
+    setMatchIndex(0)
+    setNotice(null)
+  }, [])
+
+  const handleStepMatch = useCallback(
+    (delta: number) => {
+      if (!matchIds.length) return
+      const next = (matchIndex + delta + matchIds.length) % matchIds.length
+      const id = matchIds[next]
+      setMatchIndex(next)
+      setSelectedId(id)
+      graphRef.current?.focus(id)
+    },
+    [matchIds, matchIndex]
+  )
   const handleRelayout = useCallback(() => {
     setLayoutVersion((value) => value + 1)
     setFitRequest((value) => value + 1)
@@ -190,6 +218,10 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
         categoryCounts={categoryCounts}
         onFilterChange={handleFilterChange}
         onSearch={handleSearch}
+        onClearSearch={handleClearSearch}
+        onStepMatch={handleStepMatch}
+        searchMatchCount={matchIds.length}
+        searchMatchIndex={currentMatchIndex}
         onToggleChain={handleToggleChain}
         onOpenList={props.onOpenList}
         onOpenTracking={props.onOpenTracking}
