@@ -19,7 +19,7 @@ import type {
   StatusInfo,
   VisibleGraph,
 } from '../types.ts'
-import { QuestNode } from './QuestNode.tsx'
+import { QuestNode, NODE_CLIP_ID } from './QuestNode.tsx'
 import { ALL_CATEGORIES, categoryIcon } from '../core/category.ts'
 import {
   arrowMarkerId,
@@ -28,6 +28,7 @@ import {
   type EdgeRelation,
 } from '../core/edgeRelation.ts'
 import { isDenseScale } from '../core/nodePresentation.ts'
+import { NODE_HEIGHT, NODE_WIDTH } from '../core/layout.ts'
 import { clampViewScale, computeCenterTransform, computeFitTransform } from '../core/fit.ts'
 import { displayStatus } from '../core/status.ts'
 
@@ -382,6 +383,9 @@ export const GraphView = forwardRef<GraphViewHandle, GraphViewProps>(function Gr
         onPointerCancel={handlePointerUp}
       >
         <defs>
+          <clipPath id={NODE_CLIP_ID}>
+            <rect width={NODE_WIDTH} height={NODE_HEIGHT} rx={10} />
+          </clipPath>
           <marker
             id="mt-arrow-data"
             viewBox="0 0 8 8"

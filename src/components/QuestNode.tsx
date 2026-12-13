@@ -10,6 +10,12 @@ import { highlightParts } from '../core/highlight.ts'
 
 const ICON_SIZE = 24
 
+/**
+ * Every node card uses the same fixed geometry (see `layout.ts`), so one clip
+ * path in the graph `<defs>` serves all of them instead of one per node.
+ */
+export const NODE_CLIP_ID = 'mt-node-clip'
+
 function highlightedText(text: string, query?: string): React.ReactNode[] {
   return highlightParts(text, query || '').map((part, index) =>
     part.match ? (
@@ -80,7 +86,6 @@ export const QuestNode = memo(function QuestNode(props: QuestNodeProps): React.R
   const iconY = dense ? denseLayout.iconY : 9
   const iconSize = dense ? denseLayout.iconSize : ICON_SIZE
   const denseFontSize = dense ? denseIdFontSize(node.wikiId, denseLayout) : undefined
-  const clipId = `mt-node-clip-${node.id.replace(/[^a-zA-Z0-9_-]/g, '_')}`
   const title = `#${node.id} ${node.wikiId} ${node.title}\n类型：${category.label} · 状态：${meta.label}（${status.reason}）${tracked ? '\n追踪目标' : ''}${target ? '\n当前任务链目标' : ''}`
 
   return (
@@ -107,11 +112,6 @@ export const QuestNode = memo(function QuestNode(props: QuestNodeProps): React.R
       }}
     >
       <title>{title}</title>
-      <defs>
-        <clipPath id={clipId}>
-          <rect width={width} height={height} rx={10} />
-        </clipPath>
-      </defs>
       {tracked ? (
         <rect
           className="mt-node-tracked-halo"
@@ -181,7 +181,7 @@ export const QuestNode = memo(function QuestNode(props: QuestNodeProps): React.R
         className="mt-node-accent"
         width={4}
         height={height}
-        clipPath={`url(#${clipId})`}
+        clipPath={`url(#${NODE_CLIP_ID})`}
         fill={category.color}
       />
 
