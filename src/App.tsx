@@ -36,11 +36,9 @@ import { usePluginStorage } from './hooks/usePluginStorage.ts'
 import { countMatchedTsunKitQuests } from './core/tsunkit.ts'
 import { HoverPreviewProvider } from './components/HoverPreview.tsx'
 import { QuestWorkspaceProvider } from './components/QuestWorkspace.tsx'
-import { Toolbar } from './components/Toolbar.tsx'
-import { QuestList } from './components/QuestList.tsx'
+import { ListView } from './components/ListView.tsx'
 import { TaskGraphView } from './components/TaskGraphView.tsx'
 import { TrackingView } from './components/TrackingView.tsx'
-import { Legend } from './components/Legend.tsx'
 import { DataDialog } from './components/DataDialog.tsx'
 import './styles.css'
 
@@ -55,11 +53,6 @@ type RouteState =
       returnView: 'list' | 'tracking'
       chainMode: ChainMode
     }
-
-function timeLabel(at: number | null): string {
-  if (!at) return '尚未收到'
-  return new Date(at).toLocaleTimeString()
-}
 
 export function App(): React.ReactElement {
   // POI wraps plugin reducers as state.ext[packageName]._; selectPluginSnapshot
@@ -211,8 +204,6 @@ export function App(): React.ReactElement {
     )
   }, [])
 
-  const activeCount = summary.active
-
   const appBody = (
     <div className="mt-app">
       {PLUGIN_STYLESHEET_HREF ? (
@@ -240,75 +231,33 @@ export function App(): React.ReactElement {
           onClose={closeGraph}
         />
       ) : (
-        <>
-          <Toolbar
-            mode="list"
-            filter={listFilter}
-            summary={summary}
-            categoryCounts={categoryCounts}
-            onFilterChange={handleFilterChange}
-            onSearch={handleSearch}
-            onQueryChange={handleListQueryChange}
-            onOpenList={openList}
-            onOpenGraph={() => openGraph(null)}
-            onOpenTracking={openTracking}
-            trackingCount={trackedIds.length}
-          />
-
-          <div className="mt-syncbar">
-            <span
-              className={
-                cachedAt ? 'mt-sync-cached' : effectiveSnapshot ? 'mt-sync-ok' : 'mt-sync-wait'
-              }
-              title={
-                cachedAt
-                  ? '当前显示来自本地缓存；收到新的任务列表后会自动更新'
-                  : undefined
-              }
-            >
-              {cachedAt ? '使用本地缓存' : effectiveSnapshot ? '任务列表已同步' : '等待任务列表'}
-            </span>
-            <span>
-              最后响应：{timeLabel(effectiveSnapshot?.at ?? null)}
-              {effectiveSnapshot?.tabId !== null && effectiveSnapshot?.tabId !== undefined
-                ? ` · 页签 ${effectiveSnapshot.tabId}`
-                : ''}
-            </span>
-            {pendingList ? (
-              <span
-                className="mt-sync-cached"
-                title="响应没有覆盖“全部”页签的全部任务，收到完整列表前不更新状态"
-              >
-                列表不完整（{pendingList.received}/{pendingList.total}），暂不更新状态
-              </span>
-            ) : null}
-            {cachedAt ? <span>缓存于 {timeLabel(cachedAt)}</span> : null}
-            <span title="已接受任务数 / 当前可接受任务上限">
-              已接受 {activeNum ?? effectiveSnapshot?.execCount ?? activeCount} / 可接受上限{' '}
-              {activeCapacity}
-            </span>
-            <span className="mt-spacer" />
-            {graph.cycles.length ? (
-              <span className="mt-sync-danger">检测到 {graph.cycles.length} 个循环依赖，布局已临时断开</span>
-            ) : null}
-            {effectiveSnapshot ? null : (
-              <span className="mt-sync-hint">打开游戏任务面板后，本插件会自动接收并合并各页签的任务状态。</span>
-            )}
-            <span className="mt-sync-search" role="status" aria-live="polite">
-              {listSearchFeedback}
-            </span>
-          </div>
-
-          <QuestList
-            quests={listQuests}
-            expandedId={expandedId}
-            searchQuery={listFilter.search}
-            onToggle={handleToggleCard}
-            onOpenChain={handleOpenChain}
-          />
-
-          <Legend onOpenData={() => setDataOpen(true)} />
-        </>
+        <ListView
+          filter={listFilter}
+          summary={summary}
+          categoryCounts={categoryCounts}
+          trackingCount={trackedIds.length}
+          quests={listQuests}
+          expandedId={expandedId}
+          sync={{
+            cachedAt,
+            snapshotAt: effectiveSnapshot?.at ?? null,
+            tabId: effectiveSnapshot?.tabId ?? null,
+            pendingList,
+            acceptedCount: activeNum ?? effectiveSnapshot?.execCount ?? summary.active,
+            capacity: activeCapacity,
+            cycleCount: graph.cycles.length,
+            hasSnapshot: Boolean(effectiveSnapshot),
+            searchFeedback: listSearchFeedback,
+          }}
+          onFilterChange={handleFilterChange}
+          onSearch={handleSearch}
+          onQueryChange={handleListQueryChange}
+          onOpenGraph={() => openGraph(null)}
+          onOpenTracking={openTracking}
+          onToggle={handleToggleCard}
+          onOpenChain={handleOpenChain}
+          onOpenData={() => setDataOpen(true)}
+        />
       )}
 
       {dataOpen ? (
