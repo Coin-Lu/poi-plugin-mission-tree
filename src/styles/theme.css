@@ -1,0 +1,159 @@
+/* POI creates plugin windows with transparent: true on macOS. Keep the
+   standalone document opaque so a compositor frame cannot expose the desktop. */
+html.mt-standalone-window,
+body.mt-standalone-window {
+  height: 100%;
+  margin: 0;
+  background: var(--poi-background-color-opaque, #11161d);
+}
+
+:root {
+  --mt-bg: var(--poi-background-color-opaque, var(--bp-surface-background-color-default-rest, #2f343c));
+  /* Match the surface used by Blueprint Cards on POI's overview page. */
+  --mt-panel: var(--bp-surface-background-color-default-rest, #f6f7f9);
+  --mt-panel-2: color-mix(in srgb, var(--mt-panel) 94%, #ffffff);
+  --mt-line: var(--bp-surface-border-color-default, #4b5563);
+  --mt-text: #000000;
+  --mt-muted: #000000;
+  --mt-accent: var(--bp-intent-primary-rest, #38bdf8);
+  --mt-accent-text: #000000;
+  --mt-success-text: #000000;
+  --mt-progress: #16a34a;
+  --mt-danger-text: #000000;
+  --mt-reward-text: #000000;
+  --mt-warning-text: #000000;
+  --mt-warning-bg: #fff8e7;
+  --mt-warning-border: #e0c080;
+  --mt-info-text: #000000;
+  --mt-info-bg: #eef7fc;
+  --mt-info-border: #9bc7dc;
+  --mt-edge-default: #64748b;
+  --mt-edge-supplement: #b45309;
+  --mt-edge-incoming: #0284c7;
+  --mt-edge-outgoing: #d97706;
+  --mt-search-text: #a16207;
+  --mt-search-bg: #fef3c7;
+  --mt-search-halo: rgba(161, 98, 7, 0.14);
+  --mt-search-glow: rgba(161, 98, 7, 0.55);
+  --mt-target-halo: rgba(2, 132, 199, 0.14);
+  --mt-selected-bg: #e0f2fe;
+  --mt-node-text: #000000;
+  --mt-node-title: #000000;
+  --mt-node-muted: #000000;
+  --mt-node-warning: #000000;
+  --mt-node-selected-stroke: #000000;
+  --mt-status-completed: #1f7a4a;
+  --mt-status-completed-soft: #d9f2e3;
+  --mt-status-completed-border: #1f7a4a66;
+  --mt-status-completed-badge: #1f7a4a18;
+  --mt-status-unlocked: #2563eb;
+  --mt-status-unlocked-soft: #dbeafe;
+  --mt-status-unlocked-border: #2563eb66;
+  --mt-status-unlocked-badge: #2563eb18;
+  --mt-status-active: #b45309;
+  --mt-status-active-soft: #fef3c7;
+  --mt-status-active-border: #b4530966;
+  --mt-status-active-badge: #b4530918;
+  --mt-status-locked: #4b5563;
+  --mt-status-locked-soft: #e5e7eb;
+  --mt-status-locked-border: #4b556366;
+  --mt-status-locked-badge: #4b556318;
+  --mt-status-unknown: #64748b;
+  --mt-status-unknown-soft: #e2e8f0;
+  --mt-status-unknown-border: #64748b66;
+  --mt-status-unknown-badge: #64748b18;
+  --mt-category-composition: #19bb2e;
+  --mt-category-sortie: #e73939;
+  --mt-category-exercise: #87da61;
+  --mt-category-expedition: #16c2a3;
+  --mt-category-supply: #e2c609;
+  --mt-category-arsenal: #b07a5f;
+  --mt-category-modernization: #c792e8;
+  --mt-category-unknown: #9aa4b2;
+}
+
+.mt-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: radial-gradient(circle at 30% 0%, var(--mt-panel-2) 0%, var(--mt-bg) 55%);
+  color: var(--mt-text);
+  font-family: var(--bp-typography-family-default, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif);
+  font-size: 12px;
+}
+
+.bp6-dark {
+  --mt-bg: var(--poi-background-color-opaque, #2f343c);
+  --mt-panel: #3a3f47;
+  --mt-panel: oklch(from var(--bp-intent-default-rest) calc(l * 0.54) calc(c * 0.481) h);
+  --mt-panel-2: color-mix(in srgb, var(--mt-panel) 94%, #ffffff);
+  --mt-line: var(--bp-surface-border-color-default, #4b5563);
+  --mt-text: #ffffff;
+  --mt-muted: #ffffff;
+  --mt-accent-text: #ffffff;
+  --mt-success-text: #ffffff;
+  --mt-progress: #4ade80;
+  --mt-danger-text: #ffffff;
+  --mt-reward-text: #ffffff;
+  --mt-warning-text: #ffffff;
+  --mt-warning-bg: #2a2113;
+  --mt-warning-border: #7a5a1e;
+  --mt-info-text: #ffffff;
+  --mt-info-bg: #132630;
+  --mt-info-border: #28536a;
+  --mt-edge-default: #4b5563;
+  --mt-edge-supplement: #b7791f;
+  --mt-edge-incoming: #38bdf8;
+  --mt-edge-outgoing: #fbbf24;
+  --mt-search-text: #facc15;
+  --mt-search-bg: rgba(250, 204, 21, 0.28);
+  --mt-search-halo: rgba(250, 204, 21, 0.16);
+  --mt-search-glow: rgba(250, 204, 21, 0.9);
+  --mt-target-halo: rgba(56, 189, 248, 0.16);
+  --mt-selected-bg: #172735;
+  --mt-node-text: #ffffff;
+  --mt-node-title: #ffffff;
+  --mt-node-muted: #ffffff;
+  --mt-node-warning: #ffffff;
+  --mt-node-selected-stroke: #ffffff;
+  --mt-status-completed: #2f9e63;
+  --mt-status-completed-soft: #173d2a;
+  --mt-status-completed-border: #2f9e6366;
+  --mt-status-completed-badge: #2f9e6318;
+  --mt-status-unlocked: #3b82f6;
+  --mt-status-unlocked-soft: #172c4a;
+  --mt-status-unlocked-border: #3b82f666;
+  --mt-status-unlocked-badge: #3b82f618;
+  --mt-status-active: #e0a21a;
+  --mt-status-active-soft: #3d2f12;
+  --mt-status-active-border: #e0a21a66;
+  --mt-status-active-badge: #e0a21a18;
+  --mt-status-locked: #6b7280;
+  --mt-status-locked-soft: #252a31;
+  --mt-status-locked-border: #6b728066;
+  --mt-status-locked-badge: #6b728018;
+  --mt-status-unknown: #9aa4b2;
+  --mt-status-unknown-soft: #2a3038;
+  --mt-status-unknown-border: #9aa4b266;
+  --mt-status-unknown-badge: #9aa4b218;
+}
+
+.mt-app *,
+.mt-app *::before,
+.mt-app *::after {
+  box-sizing: border-box;
+}
+
+.mt-app button,
+.mt-app input,
+.mt-app textarea {
+  font: inherit;
+}
+
+.mt-spacer {
+  flex: 1 1 auto;
+}
+

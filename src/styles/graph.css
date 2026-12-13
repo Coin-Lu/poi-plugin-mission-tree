@@ -1,0 +1,358 @@
+/* ---------- body ---------- */
+.mt-body {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mt-graph {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--mt-panel);
+}
+
+.mt-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.mt-canvas:active {
+  cursor: grabbing;
+}
+
+.mt-grid-bg {
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.mt-edge {
+  fill: none;
+  stroke: #4a5868;
+  stroke-width: 1.4;
+  opacity: 0.72;
+}
+
+.mt-edge-supplement {
+  stroke: #b7791f;
+  stroke-dasharray: 7 4;
+}
+
+.mt-graph.has-selection .mt-edge:not(.is-related) {
+  opacity: 0.24;
+}
+
+.mt-edge.is-related {
+  stroke-width: 2.4;
+  opacity: 1;
+}
+
+.mt-edge.is-incoming {
+  stroke: var(--mt-edge-incoming);
+}
+
+.mt-edge.is-outgoing {
+  stroke: var(--mt-edge-outgoing);
+}
+
+.mt-node {
+  cursor: pointer;
+  outline: none;
+}
+
+.mt-node-box {
+  stroke-width: 1.6;
+}
+
+.mt-node:hover .mt-node-box,
+.mt-node:focus .mt-node-box {
+  stroke-width: 2.5;
+}
+
+.mt-node-search-halo {
+  fill: var(--mt-search-halo);
+  stroke: var(--mt-search-text);
+  stroke-width: 2.8;
+  stroke-dasharray: 5 3;
+  filter: drop-shadow(0 0 6px var(--mt-search-glow));
+  pointer-events: none;
+}
+
+.mt-node-search-text {
+  fill: var(--mt-search-text);
+  font-weight: 700;
+}
+
+.mt-search-hit {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: var(--mt-search-bg);
+  color: var(--mt-search-text);
+}
+
+.mt-node-search-badge {
+  pointer-events: none;
+}
+
+.mt-node-search-badge rect {
+  fill: var(--mt-search-text);
+}
+
+.mt-node-search-badge text {
+  fill: #1a1a1a;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.mt-node-target-halo {
+  fill: var(--mt-target-halo);
+  stroke: var(--mt-edge-incoming);
+  stroke-width: 2.8;
+  stroke-dasharray: 5 3;
+  filter: drop-shadow(0 0 6px var(--mt-edge-incoming));
+  pointer-events: none;
+}
+
+.mt-node-target-badge {
+  pointer-events: none;
+}
+
+.mt-node-target-badge rect {
+  fill: var(--mt-edge-incoming);
+}
+
+.mt-node-target-badge text {
+  fill: #0b1220;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.mt-graph.has-search .mt-node:not(.is-search-match) {
+  opacity: 0.3;
+}
+
+.mt-graph.has-search .mt-node.is-search-match {
+  opacity: 1;
+}
+
+.mt-graph.has-search .mt-node.is-target {
+  opacity: 1;
+}
+
+.mt-graph.has-search .mt-edge {
+  opacity: 0.12;
+}
+
+.mt-node-selected-halo {
+  fill: rgba(56, 189, 248, 0.08);
+  stroke: var(--mt-node-selected-stroke);
+  stroke-width: 1.6;
+  pointer-events: none;
+}
+
+.mt-node.is-selected .mt-node-box {
+  stroke: var(--mt-node-selected-stroke);
+  stroke-width: 3;
+}
+
+.mt-node-neighbor-halo {
+  fill: none;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.mt-node-neighbor-incoming {
+  stroke: var(--mt-edge-incoming);
+}
+
+.mt-node-neighbor-outgoing {
+  stroke: var(--mt-edge-outgoing);
+}
+
+.mt-node.is-neighbor-incoming .mt-node-box {
+  stroke: var(--mt-edge-incoming);
+  stroke-width: 2.2;
+}
+
+.mt-node.is-neighbor-outgoing .mt-node-box {
+  stroke: var(--mt-edge-outgoing);
+  stroke-width: 2.2;
+}
+
+.mt-node-ring {
+  fill: none;
+  stroke: var(--mt-status-active);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+  opacity: 0.85;
+}
+
+.mt-node-accent {
+  opacity: 0.95;
+}
+
+.mt-node-category {
+  pointer-events: none;
+}
+
+.mt-node-category-fallback text {
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.mt-node-id {
+  fill: var(--mt-node-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  pointer-events: none;
+}
+
+.mt-node-num {
+  fill: var(--mt-node-muted);
+  font-size: 9px;
+  font-weight: 400;
+  margin-left: 4px;
+}
+
+.mt-node-title {
+  fill: var(--mt-node-title);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.mt-node-title-dense {
+  fill: var(--mt-node-title);
+}
+
+.mt-node-freq {
+  fill: var(--mt-node-muted);
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.mt-node-badge {
+  fill: var(--mt-node-warning);
+  font-size: 8px;
+  pointer-events: none;
+}
+
+.mt-node-warning circle {
+  fill: #c2841a;
+  stroke: #fde68a;
+  stroke-width: 0.8;
+}
+
+.mt-node-warning text {
+  fill: #fff8e7;
+  font-size: 9px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.mt-node-locked .mt-node-box {
+  opacity: 0.82;
+}
+
+.mt-node-unknown .mt-node-box {
+  stroke-dasharray: 4 3;
+}
+
+.mt-node.is-dimmed {
+  opacity: 0.38;
+}
+
+.mt-node.is-dimmed.is-selected {
+  opacity: 1;
+}
+
+.mt-node-tracked-halo {
+  fill: none;
+  stroke: var(--mt-status-active);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.mt-node.is-tracked .mt-node-box {
+  stroke-width: 2.4;
+}
+
+.mt-node.is-tracked.is-selected .mt-node-box {
+  stroke-width: 3;
+}
+
+.mt-node.is-dense .mt-node-id {
+  font-size: 56px;
+  letter-spacing: 0;
+}
+
+.mt-node.is-dense .mt-node-category-fallback text {
+  font-size: 32px;
+}
+
+.mt-empty {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 26px;
+  border: 1px solid var(--mt-line);
+  border-radius: 10px;
+  background: var(--mt-panel);
+  color: var(--mt-muted);
+  pointer-events: none;
+}
+
+.mt-empty strong {
+  color: var(--mt-text);
+}
+
+.mt-zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 30px;
+  z-index: 5;
+  padding: 2px;
+  border: 1px solid var(--mt-line);
+  border-radius: 6px;
+  background: var(--mt-panel);
+  box-shadow: var(--bp-surface-shadow-1, 0 4px 16px rgba(0, 0, 0, 0.28));
+}
+
+.mt-zoom-value {
+  min-width: 40px;
+  color: var(--mt-muted);
+  font-size: 10px;
+  line-height: 24px;
+  text-align: center;
+}
+
+.mt-graph-hint {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  max-width: calc(100% - 140px);
+  overflow: hidden;
+  color: var(--mt-muted);
+  font-size: 10px;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+

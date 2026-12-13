@@ -1,0 +1,51 @@
+/* ---------- sync bar ---------- */
+.mt-syncbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 25px;
+  padding: 2px 12px;
+  border-bottom: 1px solid var(--mt-line);
+  background: var(--mt-bg);
+  color: var(--mt-muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.mt-sync-ok {
+  color: var(--mt-success-text);
+}
+
+.mt-sync-ok::before,
+.mt-sync-wait::before {
+  content: "\25CF";
+  margin-right: 4px;
+  font-size: 8px;
+  vertical-align: 1px;
+}
+
+.mt-sync-wait {
+  color: var(--mt-warning-text);
+}
+
+.mt-sync-danger {
+  color: var(--mt-danger-text);
+}
+
+.mt-sync-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mt-sync-search {
+  flex: 0 0 auto;
+  max-width: 45%;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--mt-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
