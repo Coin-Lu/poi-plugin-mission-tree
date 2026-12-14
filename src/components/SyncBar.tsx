@@ -57,7 +57,7 @@ export function SyncBar(props: SyncBarProps): React.ReactElement {
       ) : null}
       {props.hasSnapshot ? null : (
         <span className="mt-sync-hint">
-          打开游戏任务面板后，本插件会自动接收并合并各页签的任务状态。
+          打开游戏任务面板后，本插件将自动接受来自“全部”页签的响应。
         </span>
       )}
       <span className="mt-sync-search" role="status" aria-live="polite">
