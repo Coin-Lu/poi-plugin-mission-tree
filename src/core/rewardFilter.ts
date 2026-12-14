@@ -76,6 +76,16 @@ export function rewardSelectionFromCatalogItem(item: RewardCatalogItem): RewardS
   }
 }
 
+const RESOURCE_USEITEM_IDS = new Set([31, 32, 33, 34])
+const RESOURCE_NAMES = new Set(['燃料', '弾薬', '弹药', '鋼材', '钢材', 'ボーキサイト', '铝土', '鋁土', '铝土矿'])
+
+/** Fuel, ammo, steel and bauxite are resources, not selectable reward items. */
+function isResourceRewardItem(item: Pick<TsunKitRewardItem, 'category' | 'id' | 'name'>): boolean {
+  if (item.category === 'equipment' || item.category === 'ship') return false
+  if (item.id !== undefined && RESOURCE_USEITEM_IDS.has(item.id)) return true
+  return RESOURCE_NAMES.has(item.name.trim())
+}
+
 function eachRewardItem(
   rewards: TsunKitRewards | undefined,
   callback: (item: TsunKitRewardItem) => void
@@ -154,6 +164,7 @@ export function buildRewardCatalog(
   for (const [questId, quest] of Object.entries(tsunkit.quests)) {
     if (known && !known.has(questId)) continue
     eachRewardItem(quest.rewards, (rawItem) => {
+      if (isResourceRewardItem(rawItem)) return
       const name = rawItem.name.trim()
       if (!name) return
       const key = rewardItemKey(rawItem)
