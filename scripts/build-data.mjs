@@ -188,9 +188,22 @@ async function main() {
   const kcanotifyVersion = String(kcanotifyInfo?.kcadata_version || 'unknown')
 
   const kcwiki = await fetchJson(`${KCWIKI_RAW_URL}/${kcwikiVersion}/quests-scn.json`)
+  const kcwikiEquip = await fetchJson(`${KCWIKI_RAW_URL}/${kcwikiVersion}/equip.json`)
   const kcanotify = await fetchJson(KCANOTIFY_DATA_URL)
   const auditPath = path.join(__dirname, 'tsunkit-audit.json')
   const audit = fs.existsSync(auditPath) ? readJson(auditPath) : null
+
+  const equipmentTypes = {}
+  for (const entry of Array.isArray(kcwikiEquip) ? kcwikiEquip : []) {
+    const equipmentId = Number(entry?.id)
+    const typeId = Number(Array.isArray(entry?.type) ? entry.type[2] : NaN)
+    if (!Number.isInteger(equipmentId) || equipmentId <= 0) continue
+    if (!Number.isInteger(typeId) || typeId <= 0) continue
+    equipmentTypes[String(equipmentId)] = typeId
+  }
+  if (!Object.keys(equipmentTypes).length) {
+    throw new Error('kcwiki equip.json has no usable equipment type entries')
+  }
 
   const ids = new Set([...Object.keys(kcwiki), ...Object.keys(kcanotify)])
   const codeToId = buildCodeMap(kcwiki, kcanotify)
@@ -384,6 +397,7 @@ async function main() {
     },
     dataSources: {
       kcwiki: `${KCWIKI_RAW_URL}/${kcwikiVersion}/quests-scn.json`,
+      kcwikiEquip: `${KCWIKI_RAW_URL}/${kcwikiVersion}/equip.json`,
       kcanotify: KCANOTIFY_DATA_URL,
     },
     counts: {
@@ -395,6 +409,7 @@ async function main() {
       withRewards: nodes.filter((node) => node.rewards).length,
       unresolvedQuests: unresolvedRecords.filter((entry) => !entry.supplemented).length,
       supplementedQuests: auditSupplements.length,
+      equipment: Object.keys(equipmentTypes).length,
     },
     frequencies: frequencyTotals,
     categories: categoryTotals,
@@ -425,14 +440,27 @@ async function main() {
     meta,
   }
 
+  const equipPayload = {
+    schemaVersion: 1,
+    generatedAt: meta.generatedAt,
+    dataVersion: kcwikiVersion,
+    source: meta.dataSources.kcwikiEquip,
+    equipment: Object.fromEntries(
+      Object.entries(equipmentTypes).sort(([a], [b]) => Number(a) - Number(b))
+    ),
+  }
   fs.mkdirSync(path.join(projectRoot, 'data'), { recursive: true })
   fs.writeFileSync(path.join(projectRoot, 'data', 'quests.json'), JSON.stringify(payload) + '\n')
   fs.writeFileSync(
     path.join(projectRoot, 'data', 'meta.json'),
     JSON.stringify(meta, null, 2) + '\n'
   )
+  fs.writeFileSync(
+    path.join(projectRoot, 'data', 'equip-types.json'),
+    JSON.stringify(equipPayload) + '\n'
+  )
   console.log(
-    `Wrote ${nodes.length} quests, ${edges.length} edges, ${warnings.length} warnings to data/quests.json`
+    `Wrote ${nodes.length} quests, ${edges.length} edges, ${warnings.length} warnings, ${Object.keys(equipmentTypes).length} equipment type mappings to data/`
   )
 }
 
