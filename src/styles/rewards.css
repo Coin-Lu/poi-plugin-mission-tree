@@ -232,11 +232,8 @@
 
 
 /* reward picker dialog */
-.mt-reward-dialog {
-  width: min(760px, calc(100vw - 52px));
-}
-
-.mt-reward-dialog-body {
+.mt-modal-body.mt-reward-dialog-body {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 10px;
