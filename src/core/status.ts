@@ -284,6 +284,10 @@ export function computeStatuses(
 
   // Pass 3: locked, to a fixed point. An unfinished prerequisite keeps its
   // successors out of reach regardless of node iteration order.
+  const currentPeriodStart = (node: QuestNodeData): number =>
+    isPeriodicFrequency(node.frequency)
+      ? periodStart(node.frequency, now, RESET_HOUR_JST, resetMonthOf(node.id))
+      : Number.NEGATIVE_INFINITY
   const lockedBy = new Map<string, string[]>()
   const statusOf = (id: string): QuestStatus | undefined => {
     const item = facts.get(id)
@@ -301,12 +305,31 @@ export function computeStatuses(
     lockedChanged = false
     for (const node of graph.nodes.values()) {
       const item = facts.get(node.id)
-      if (item?.status || item?.ever) continue
+      if (item?.status) continue
+      const periodic = isPeriodicFrequency(node.frequency)
+      // A quest with a permanent or current-cycle completion stays completed,
+      // but a stale periodic completion (cleared in an earlier cycle) can still
+      // be locked for the current cycle when a prerequisite rules it out.
+      const stalePeriodic = Boolean(item?.ever && periodic && !isFresh(node, item))
+      if (item?.ever && !stalePeriodic) continue
+      const nodeStart = periodic ? currentPeriodStart(node) : Number.NEGATIVE_INFINITY
       const blockers = preOf(node.id).filter((id) => {
         const status = statusOf(id)
-        if (status === 'active' || status === 'unlocked' || status === 'locked') return true
-        if (status === 'completed' && facts.get(id)?.rewardPending) return true
-        return false
+        const blocking =
+          status === 'active' ||
+          status === 'unlocked' ||
+          status === 'locked' ||
+          (status === 'completed' && Boolean(facts.get(id)?.rewardPending))
+        if (!blocking) return false
+        // For a stale periodic completion, an unfinished prerequisite only
+        // rules out this cycle when its current period covers this quest's
+        // current period: a daily quest active today says nothing about a
+        // monthly quest that could have been cleared earlier this month.
+        if (stalePeriodic) {
+          const preNode = graph.nodes.get(id)
+          if (!preNode || currentPeriodStart(preNode) > nodeStart) return false
+        }
+        return true
       })
       if (!blockers.length) continue
       const existing = lockedBy.get(node.id)
@@ -394,6 +417,31 @@ export function computeStatuses(
       })
       continue
     }
+    const blockers = lockedBy.get(node.id)
+    if (blockers) {
+      const rewardPendingBlockers = blockers.filter((id) => Boolean(facts.get(id)?.rewardPending))
+      const unfinishedBlockers = blockers.filter((id) => !facts.get(id)?.rewardPending)
+      const parts: string[] = []
+      if (unfinishedBlockers.length) {
+        const samePeriod =
+          isPeriodicFrequency(node.frequency) &&
+          unfinishedBlockers.every((id) => graph.nodes.get(id)?.frequency === node.frequency)
+        parts.push(
+          `前置任务 ${unfinishedBlockers.join('、')} 尚未完成${samePeriod ? '（同周期推断）' : ''}`
+        )
+      }
+      if (rewardPendingBlockers.length) {
+        parts.push(`前置任务 ${rewardPendingBlockers.join('、')} 已完成但奖励尚未领取`)
+      }
+      putResult(node, {
+        status: 'locked',
+        evidence: 'inferred',
+        reason: parts.join('；'),
+        inferred: true,
+        ...(item?.ever ? { clearedEver: true } : {}),
+      })
+      continue
+    }
     if (item?.ever) {
       const fresh = isFresh(node, item)
       if (fresh || !isPeriodicFrequency(node.frequency)) {
@@ -418,30 +466,6 @@ export function computeStatuses(
           clearedEver: true,
         })
       }
-      continue
-    }
-    const blockers = lockedBy.get(node.id)
-    if (blockers) {
-      const rewardPendingBlockers = blockers.filter((id) => Boolean(facts.get(id)?.rewardPending))
-      const unfinishedBlockers = blockers.filter((id) => !facts.get(id)?.rewardPending)
-      const parts: string[] = []
-      if (unfinishedBlockers.length) {
-        const samePeriod =
-          isPeriodicFrequency(node.frequency) &&
-          unfinishedBlockers.every((id) => graph.nodes.get(id)?.frequency === node.frequency)
-        parts.push(
-          `前置任务 ${unfinishedBlockers.join('、')} 尚未完成${samePeriod ? '（同周期推断）' : ''}`
-        )
-      }
-      if (rewardPendingBlockers.length) {
-        parts.push(`前置任务 ${rewardPendingBlockers.join('、')} 已完成但奖励尚未领取`)
-      }
-      putResult(node, {
-        status: 'locked',
-        evidence: 'inferred',
-        reason: parts.join('；'),
-        inferred: true,
-      })
       continue
     }
     const pres = preOf(node.id)
