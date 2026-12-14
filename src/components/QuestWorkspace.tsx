@@ -8,6 +8,7 @@ export interface QuestWorkspaceValue {
   manualStatuses: Record<string, QuestStatus>
   progressByQuest: Record<string, QuestProgress>
   tsunkit: TsunKitImport | null
+  equipTypes: Readonly<Record<string, number>>
   trackedIds: ReadonlySet<string>
   onToggleTracking: (id: string) => void
   onSetStatus: (id: string, status: QuestStatus | null) => void
@@ -25,6 +26,7 @@ export function QuestWorkspaceProvider(
     manualStatuses,
     progressByQuest,
     tsunkit,
+    equipTypes,
     trackedIds,
     onToggleTracking,
     onSetStatus,
@@ -38,6 +40,7 @@ export function QuestWorkspaceProvider(
       manualStatuses,
       progressByQuest,
       tsunkit,
+      equipTypes,
       trackedIds,
       onToggleTracking,
       onSetStatus,
@@ -49,6 +52,7 @@ export function QuestWorkspaceProvider(
       manualStatuses,
       progressByQuest,
       tsunkit,
+      equipTypes,
       trackedIds,
       onToggleTracking,
       onSetStatus,

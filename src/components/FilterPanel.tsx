@@ -1,5 +1,5 @@
-import React from 'react'
-import { Button } from '@blueprintjs/core'
+import React, { useMemo, useState } from 'react'
+import { Button, Icon } from '@blueprintjs/core'
 import { ToggleGroup } from './ToggleGroup.tsx'
 import type { FilterState, Frequency, QuestCategory, QuestStatus } from '../types.ts'
 import {
@@ -9,12 +9,21 @@ import {
 } from '../core/category.ts'
 import { ALL_FREQUENCIES, ALL_STATUSES } from '../core/filter.ts'
 import { FREQUENCY_META, STATUS_META } from '../core/statusMeta.ts'
+import { equipTypeLabel } from '../core/equipTypes.ts'
+import {
+  buildRewardCatalog,
+  rewardFilterStatus,
+} from '../core/rewardFilter.ts'
+import { RewardIcon } from './RewardList.tsx'
+import { RewardPickerDialog } from './RewardPickerDialog.tsx'
+import { useQuestWorkspace } from './QuestWorkspace.tsx'
 
 interface FilterPanelProps {
   filter: FilterState
   statusSummary: Record<QuestStatus, number>
   categoryCounts: Record<QuestCategory, number>
   showDisplayOptions: boolean
+  onOpenData: () => void
   onUpdate: (patch: Partial<FilterState>) => void
   onReset: () => void
 }
@@ -68,6 +77,17 @@ export function FilterPanel(props: FilterPanelProps): React.ReactElement {
     onUpdate,
     onReset,
   } = props
+  const { graph, tsunkit, equipTypes } = useQuestWorkspace()
+  const [rewardPickerOpen, setRewardPickerOpen] = useState(false)
+  const rewardCatalog = useMemo(
+    () => buildRewardCatalog(tsunkit, equipTypes, graph.nodes.keys()),
+    [tsunkit, equipTypes, graph]
+  )
+  const rewardStatus = useMemo(
+    () => rewardFilterStatus(tsunkit, rewardCatalog),
+    [tsunkit, rewardCatalog]
+  )
+  const selectedReward = filter.reward
 
   const toggleStatus = (status: QuestStatus): void => {
     onUpdate({ statuses: { ...filter.statuses, [status]: !filter.statuses[status] } })
@@ -100,6 +120,59 @@ export function FilterPanel(props: FilterPanelProps): React.ReactElement {
 
   return (
     <div className="mt-filter-panel" id="mt-filter-panel" role="region" aria-label="筛选条件">
+      <div className="mt-filter-group mt-reward-filter-group">
+        <GroupLabel label="奖励筛选" />
+        {rewardStatus.available ? (
+          <div className="mt-reward-select-wrap">
+            <button
+              type="button"
+              className="mt-reward-select-trigger"
+              onClick={() => setRewardPickerOpen(true)}
+              title={selectedReward ? '更换奖励筛选' : '点击选择奖励'}
+              aria-haspopup="dialog"
+            >
+              <Icon icon="search" size={12} className="mt-reward-select-icon" />
+              {selectedReward ? (
+                <span className="mt-reward-select-value">
+                  <span className="mt-reward-select-thumb">
+                    <RewardIcon item={selectedReward} />
+                  </span>
+                  <span className="mt-reward-select-name">{selectedReward.name}</span>
+                  {selectedReward.category === 'equipment' ? (
+                    <span className="mt-reward-select-type">
+                      {equipTypeLabel(selectedReward.equipTypeId)}
+                    </span>
+                  ) : null}
+                </span>
+              ) : (
+                <span className="mt-reward-select-placeholder">点击选择奖励…</span>
+              )}
+            </button>
+            {selectedReward ? (
+              <Button
+                className="mt-reward-select-clear"
+                variant="minimal"
+                size="small"
+                icon="cross"
+                aria-label="移除已选奖励"
+                title="移除已选奖励"
+                onClick={() => onUpdate({ reward: null })}
+              />
+            ) : null}
+          </div>
+        ) : (
+          <div className="mt-reward-unavailable">
+            <span className="mt-reward-warning">{rewardStatus.reason}</span>
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={props.onOpenData}
+              text="打开数据来源"
+            />
+          </div>
+        )}
+      </div>
+
       <div className="mt-filter-group">
         <GroupLabel label="状态" />
         <BulkControls
@@ -221,6 +294,18 @@ export function FilterPanel(props: FilterPanelProps): React.ReactElement {
       <div className="mt-filter-footer">
         <Button variant="outlined" size="small" onClick={onReset} text="重置筛选" />
       </div>
+
+      {rewardPickerOpen && rewardStatus.available ? (
+        <RewardPickerDialog
+          catalog={rewardCatalog}
+          selectedKey={selectedReward?.key || null}
+          onSelect={(selection) => {
+            onUpdate({ reward: selection })
+            setRewardPickerOpen(false)
+          }}
+          onClose={() => setRewardPickerOpen(false)}
+        />
+      ) : null}
     </div>
   )
 }

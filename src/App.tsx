@@ -1,6 +1,7 @@
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelector } from 'react-redux'
 import questData from '../data/quests.json'
+import equipTypesData from '../data/equip-types.json'
 import type {
   ChainMode,
   FilterState,
@@ -34,6 +35,7 @@ import { manualStatusMap, restoreQuest, setManualStatus } from './core/overrides
 import { useQuestSnapshot } from './hooks/useQuestSnapshot.ts'
 import { usePluginStorage } from './hooks/usePluginStorage.ts'
 import { countMatchedTsunKitQuests } from './core/tsunkit.ts'
+import { matchingRewardQuestIds } from './core/rewardFilter.ts'
 import { HoverPreviewProvider } from './components/HoverPreview.tsx'
 import { QuestWorkspaceProvider } from './components/QuestWorkspace.tsx'
 import { ListView } from './components/ListView.tsx'
@@ -43,6 +45,9 @@ import { DataDialog } from './components/DataDialog.tsx'
 import './styles.css'
 
 const DATASET: QuestDataset = parseQuestData(questData as unknown as RawQuestData)
+const EQUIP_TYPES: Readonly<Record<string, number>> = (
+  equipTypesData as unknown as { equipment: Record<string, number> }
+).equipment
 
 type RouteState =
   | { view: 'list' }
@@ -135,9 +140,16 @@ export function App(): React.ReactElement {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [dataOpen, setDataOpen] = useState(false)
 
+  const listRewardQuestIds = useMemo(
+    () =>
+      listFilter.reward
+        ? matchingRewardQuestIds(tsunkit, listFilter.reward, DATASET.nodes.keys())
+        : null,
+    [tsunkit, listFilter.reward]
+  )
   const listQuests = useMemo(
-    () => filterListQuests(graph, statuses, listFilter),
-    [graph, statuses, listFilter]
+    () => filterListQuests(graph, statuses, listFilter, listRewardQuestIds),
+    [graph, statuses, listFilter, listRewardQuestIds]
   )
   const listSearchActive = Boolean(listFilter.search.trim())
   const listSearchFeedback = listSearchActive
@@ -145,6 +157,11 @@ export function App(): React.ReactElement {
       ? `找到 ${listQuests.length} 个任务`
       : '当前筛选下没有匹配任务'
     : '输入任务编号、Wiki 编号、名称或奖励进行搜索'
+
+  useEffect(() => {
+    if (tsunkit) return
+    setListFilter((current) => (current.reward ? { ...current, reward: null } : current))
+  }, [tsunkit])
 
   const handleFilterChange = useCallback((next: FilterState) => {
     setListFilter(next)
@@ -218,6 +235,7 @@ export function App(): React.ReactElement {
           onOpenGraph={(id, mode = 'upstream') => openGraph(id, 'tracking', mode)}
           onOpenGraphView={() => openGraph(null, 'tracking')}
           onClose={openList}
+          onOpenData={() => setDataOpen(true)}
         />
       ) : route.view === 'graph' ? (
         <TaskGraphView
@@ -229,6 +247,7 @@ export function App(): React.ReactElement {
           onOpenTracking={openTracking}
           onOpenList={openList}
           onClose={closeGraph}
+          onOpenData={() => setDataOpen(true)}
         />
       ) : (
         <ListView
@@ -285,6 +304,7 @@ export function App(): React.ReactElement {
       manualStatuses={manualStatuses}
       progressByQuest={questProgress}
       tsunkit={tsunkit}
+      equipTypes={EQUIP_TYPES}
       trackedIds={trackedSet}
       onToggleTracking={handleToggleTracking}
       onSetStatus={handleSetStatus}

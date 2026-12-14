@@ -15,6 +15,7 @@ interface ToolbarSharedProps {
   onOpenList: () => void
   onOpenTracking: () => void
   onOpenGraph: () => void
+  onOpenData: () => void
 }
 
 export type ToolbarProps =
@@ -77,6 +78,7 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
       statuses: { ...defaults.statuses },
       frequencies: { ...defaults.frequencies },
       categories: { ...defaults.categories },
+      reward: null,
       showEdges: defaults.showEdges,
       showIds: defaults.showIds,
       showMissing: defaults.showMissing,
@@ -217,6 +219,7 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
           statusSummary={summary}
           categoryCounts={categoryCounts}
           showDisplayOptions={mode !== 'list'}
+          onOpenData={props.onOpenData}
           onUpdate={update}
           onReset={resetFilters}
         />

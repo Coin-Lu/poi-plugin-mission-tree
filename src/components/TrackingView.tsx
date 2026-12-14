@@ -9,6 +9,7 @@ import type {
   StatusInfo,
 } from '../types.ts'
 import { cloneDefaultFilter, filterVisibilityKey } from '../core/filter.ts'
+import { matchingRewardQuestIds } from '../core/rewardFilter.ts'
 import { incompleteIds } from '../core/chainFocus.ts'
 import { layoutGraph } from '../core/layout.ts'
 import { displayStatus } from '../core/status.ts'
@@ -38,6 +39,7 @@ interface TrackingViewProps {
   onOpenGraph: (id: string, mode?: 'upstream' | 'downstream' | 'both') => void
   onOpenGraphView: () => void
   onClose: () => void
+  onOpenData: () => void
 }
 
 interface TrackingItemProps {
@@ -149,8 +151,14 @@ function TrackingItem(props: TrackingItemProps): React.ReactElement {
 
 export function TrackingView(props: TrackingViewProps): React.ReactElement {
   const { summary, categoryCounts, trackedIds } = props
-  const { graph, statuses, progressByQuest: progress, trackedIds: trackedSet, onToggleTracking } =
-    useQuestWorkspace()
+  const {
+    graph,
+    statuses,
+    progressByQuest: progress,
+    trackedIds: trackedSet,
+    tsunkit,
+    onToggleTracking,
+  } = useQuestWorkspace()
   const graphRef = useRef<GraphViewHandle>(null)
   const [filter, setFilter] = useState<FilterState>(() => cloneDefaultFilter())
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -162,10 +170,21 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
   // The prerequisite union only depends on the tracked ids, so it must not be
   // rebuilt on every filter keystroke.
   const chainIds = useMemo(() => trackingChainIds(graph, trackedIds), [graph, trackedIds])
-  const visible = useMemo(
-    () => filterTrackedGraph(graph, statuses, chainIds, filter),
-    [graph, statuses, chainIds, filter]
+  const rewardQuestIds = useMemo(
+    () =>
+      filter.reward
+        ? matchingRewardQuestIds(tsunkit, filter.reward, graph.nodes.keys())
+        : null,
+    [tsunkit, filter.reward, graph]
   )
+  const visible = useMemo(
+    () => filterTrackedGraph(graph, statuses, chainIds, filter, rewardQuestIds),
+    [graph, statuses, chainIds, filter, rewardQuestIds]
+  )
+  useEffect(() => {
+    if (tsunkit || !filter.reward) return
+    setFilter((current) => (current.reward ? { ...current, reward: null } : current))
+  }, [tsunkit, filter.reward])
   const fitIds = useMemo(() => {
     const active = incompleteIds(visible.ids, statuses)
     return active.size > 0 ? active : visible.ids
@@ -227,6 +246,7 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
         onOpenList={props.onClose}
         onOpenTracking={() => {}}
         onOpenGraph={props.onOpenGraphView}
+        onOpenData={props.onOpenData}
         trackingCount={props.trackedIds.length}
       />
 

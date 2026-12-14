@@ -7,6 +7,7 @@ import type {
   QuestStatus,
 } from '../types.ts'
 import { resolveQuestSearch } from '../core/search.ts'
+import { matchingRewardQuestIds } from '../core/rewardFilter.ts'
 import { chainScope, cloneDefaultFilter, filterFitKey, filterGraph, toggleChainDirection } from '../core/filter.ts'
 import { layoutGraph } from '../core/layout.ts'
 import { chainFocusIds, incompleteIds } from '../core/chainFocus.ts'
@@ -27,6 +28,7 @@ interface TaskGraphViewProps {
   onOpenTracking: () => void
   onOpenList: () => void
   onClose: () => void
+  onOpenData: () => void
 }
 
 export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
@@ -37,7 +39,7 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
     initialTargetId,
     initialChainMode = 'upstream',
   } = props
-  const { graph, statuses, trackedIds } = useQuestWorkspace()
+  const { graph, statuses, trackedIds, tsunkit } = useQuestWorkspace()
   const graphRef = useRef<GraphViewHandle>(null)
   const [layoutVersion, setLayoutVersion] = useState(0)
   const [filter, setFilter] = useState<FilterState>(() => {
@@ -60,7 +62,21 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
   const pendingRestore = useRef<GraphViewTransform | null>(null)
   const fitKey = filterFitKey(filter)
 
-  const visible = useMemo(() => filterGraph(graph, statuses, filter), [graph, statuses, filter])
+  const rewardQuestIds = useMemo(
+    () =>
+      filter.reward
+        ? matchingRewardQuestIds(tsunkit, filter.reward, graph.nodes.keys())
+        : null,
+    [tsunkit, filter.reward, graph]
+  )
+  const visible = useMemo(
+    () => filterGraph(graph, statuses, filter, rewardQuestIds),
+    [graph, statuses, filter, rewardQuestIds]
+  )
+  useEffect(() => {
+    if (tsunkit || !filter.reward) return
+    setFilter((current) => (current.reward ? { ...current, reward: null } : current))
+  }, [tsunkit, filter.reward])
   // Only matches the current filters leave visible are worth stepping through:
   // centering on a node that is not rendered would just move the canvas.
   const matchIds = useMemo(
@@ -226,6 +242,7 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
         onOpenList={props.onOpenList}
         onOpenTracking={props.onOpenTracking}
         onOpenGraph={() => handleFilterChange({ ...filter, scope: { kind: 'all' } })}
+        onOpenData={props.onOpenData}
         trackingCount={trackedIds.size}
       />
       <div className={`mt-body${selectedNode ? ' is-details-open' : ''}`}>
