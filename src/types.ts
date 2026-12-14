@@ -65,6 +65,13 @@ export interface TsunKitQuest {
   rewards?: TsunKitRewards
 }
 
+export interface EquipmentTypeInfo {
+  /** Raw game equipment type (`api_type[2]`). */
+  type: number
+  /** Game equipment icon id (`api_type[3]`). */
+  icon: number
+}
+
 export interface TsunKitImport {
   schemaVersion: 1
   modified: string | null
@@ -289,7 +296,7 @@ export interface RewardSelection {
   category: TsunKitRewardCategory
   id?: number
   name: string
-  equipTypeId?: number
+  equipCategoryId?: number
 }
 
 export interface RewardCatalogItem {
@@ -298,14 +305,14 @@ export interface RewardCatalogItem {
   id?: number
   name: string
   nameEn?: string
-  equipTypeId?: number
+  equipCategoryId?: number
   questIds: string[]
 }
 
 export interface RewardCatalogGroup {
   id: string
   label: string
-  kind: 'equipmentType' | 'rewardCategory'
+  kind: 'equipmentCategory' | 'rewardCategory'
   items: RewardCatalogItem[]
 }
 

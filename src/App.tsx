@@ -4,6 +4,7 @@ import questData from '../data/quests.json'
 import equipTypesData from '../data/equip-types.json'
 import type {
   ChainMode,
+  EquipmentTypeInfo,
   FilterState,
   QuestCategory,
   QuestDataset,
@@ -45,8 +46,8 @@ import { DataDialog } from './components/DataDialog.tsx'
 import './styles.css'
 
 const DATASET: QuestDataset = parseQuestData(questData as unknown as RawQuestData)
-const EQUIP_TYPES: Readonly<Record<string, number>> = (
-  equipTypesData as unknown as { equipment: Record<string, number> }
+const EQUIP_TYPES: Readonly<Record<string, EquipmentTypeInfo>> = (
+  equipTypesData as unknown as { equipment: Record<string, EquipmentTypeInfo> }
 ).equipment
 
 type RouteState =

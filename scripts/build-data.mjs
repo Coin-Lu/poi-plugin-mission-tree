@@ -196,10 +196,13 @@ async function main() {
   const equipmentTypes = {}
   for (const entry of Array.isArray(kcwikiEquip) ? kcwikiEquip : []) {
     const equipmentId = Number(entry?.id)
-    const typeId = Number(Array.isArray(entry?.type) ? entry.type[2] : NaN)
+    const rawType = Array.isArray(entry?.type) ? entry.type : []
+    const typeId = Number(rawType[2])
+    const iconId = Number(rawType[3])
     if (!Number.isInteger(equipmentId) || equipmentId <= 0) continue
     if (!Number.isInteger(typeId) || typeId <= 0) continue
-    equipmentTypes[String(equipmentId)] = typeId
+    if (!Number.isInteger(iconId) || iconId < 0) continue
+    equipmentTypes[String(equipmentId)] = { type: typeId, icon: iconId }
   }
   if (!Object.keys(equipmentTypes).length) {
     throw new Error('kcwiki equip.json has no usable equipment type entries')

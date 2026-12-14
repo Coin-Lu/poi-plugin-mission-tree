@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useMemo } from 'react'
-import type { QuestGraph, QuestStatus, StatusInfo, TsunKitImport } from '../types.ts'
+import type { EquipmentTypeInfo, QuestGraph, QuestStatus, StatusInfo, TsunKitImport } from '../types.ts'
 import type { QuestProgress } from '../core/progress.ts'
 
 export interface QuestWorkspaceValue {
@@ -8,7 +8,7 @@ export interface QuestWorkspaceValue {
   manualStatuses: Record<string, QuestStatus>
   progressByQuest: Record<string, QuestProgress>
   tsunkit: TsunKitImport | null
-  equipTypes: Readonly<Record<string, number>>
+  equipTypes: Readonly<Record<string, EquipmentTypeInfo>>
   trackedIds: ReadonlySet<string>
   onToggleTracking: (id: string) => void
   onSetStatus: (id: string, status: QuestStatus | null) => void

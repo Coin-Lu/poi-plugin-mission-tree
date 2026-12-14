@@ -15,7 +15,10 @@ import { cloneListFilter } from '../src/core/filter.ts'
 import { filterListQuests } from '../src/core/list.ts'
 import { makeGraph } from './helpers.ts'
 
-const EQUIP_TYPES: Record<string, number> = { '16': 8, '44': 15 }
+const EQUIP_TYPES = {
+  '16': { type: 8, icon: 8 },
+  '44': { type: 15, icon: 17 },
+}
 
 const TSUNKIT: TsunKitImport = {
   schemaVersion: 1,
@@ -74,17 +77,17 @@ function status(): StatusInfo {
   return { status: 'active', evidence: 'direct', reason: '', inferred: false }
 }
 
-test('reward catalog groups equipment by game type and groups other rewards by category', () => {
+test('reward catalog groups equipment by simplified game category and groups other rewards by category', () => {
   const catalog = buildRewardCatalog(TSUNKIT, EQUIP_TYPES, KNOWN_IDS)
   assert.deepEqual(
     catalog.groups.map((group) => group.label),
-    ['舰上攻击机', '爆雷', '其他装备', '道具', '家具', '舰船', '战果']
+    ['舰上轰炸机・攻击机', '对潜装备', '其他', '道具', '家具', '舰船', '战果']
   )
   const aircraft = catalog.byKey.get('equipment:16')
   assert.ok(aircraft)
-  assert.equal(aircraft.equipTypeId, 8)
+  assert.equal(aircraft.equipCategoryId, 2)
   assert.deepEqual(aircraft.questIds, ['101'])
-  assert.equal(catalog.byKey.get('equipment:9999')?.equipTypeId, undefined)
+  assert.equal(catalog.byKey.get('equipment:9999')?.equipCategoryId, 14)
 
   const supplies = catalog.byKey.get('inventory:3')
   assert.deepEqual(supplies?.questIds, ['101', '102'])
@@ -111,7 +114,7 @@ test('reward selection matches grant and choice rewards in imported quests', () 
   assert.ok(aircraftItem)
   const aircraft = rewardSelectionFromCatalogItem(aircraftItem)
   assert.equal(aircraft.key, 'equipment:16')
-  assert.equal(aircraft.equipTypeId, 8)
+  assert.equal(aircraft.equipCategoryId, 2)
   assert.deepEqual([...matchingRewardQuestIds(TSUNKIT, aircraft, KNOWN_IDS)].sort(), ['101'])
   assert.deepEqual([...matchingRewardQuestIds(TSUNKIT, aircraft)].sort(), ['101', '999'])
 

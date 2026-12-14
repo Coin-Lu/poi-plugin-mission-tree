@@ -13,7 +13,7 @@ const dataPath = fileURLToPath(new URL('../data/quests.json', import.meta.url))
 const raw = JSON.parse(readFileSync(dataPath, 'utf8')) as RawQuestData
 const equipTypes = JSON.parse(
   readFileSync(fileURLToPath(new URL('../data/equip-types.json', import.meta.url)), 'utf8')
-) as { schemaVersion: number; equipment: Record<string, number> }
+) as { schemaVersion: number; equipment: Record<string, { type: number; icon: number }> }
 
 test('data builder reads upstream sources without quest-info-2', () => {
   const script = readFileSync(
@@ -29,7 +29,7 @@ test('data builder reads upstream sources without quest-info-2', () => {
 
 test('generated equipment type map matches the kcwiki commit', () => {
   assert.equal(equipTypes.schemaVersion, 1)
-  assert.equal(equipTypes.equipment['1'], 1)
+  assert.deepEqual(equipTypes.equipment['1'], { type: 1, icon: 1 })
   assert.equal(raw.meta?.counts?.equipment, Object.keys(equipTypes.equipment).length)
 })
 
