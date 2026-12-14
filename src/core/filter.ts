@@ -144,7 +144,8 @@ export function matchesText(
   wikiId: string,
   title: string,
   description: string,
-  query: string
+  query: string,
+  rewards?: string
 ): boolean {
   const text = query.trim().toLowerCase()
   if (!text) return true
@@ -152,7 +153,8 @@ export function matchesText(
     id.includes(text) ||
     wikiId.toLowerCase().includes(text) ||
     title.toLowerCase().includes(text) ||
-    description.toLowerCase().includes(text)
+    description.toLowerCase().includes(text) ||
+    Boolean(rewards?.toLowerCase().includes(text))
   )
 }
 
@@ -172,7 +174,12 @@ export function filterCandidates(
     if (!filter.statuses[status]) continue
     if (!filter.frequencies[node.frequency]) continue
     if (!filter.categories[node.category]) continue
-    if (query && !matchesText(node.id, node.wikiId, node.title, node.description, query)) continue
+    if (
+      query &&
+      !matchesText(node.id, node.wikiId, node.title, node.description, query, node.rewards)
+    ) {
+      continue
+    }
     ids.add(id)
   }
 

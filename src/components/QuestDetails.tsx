@@ -97,6 +97,7 @@ export function QuestDetails(props: QuestDetailsProps): React.ReactElement {
       <QuestDetailBody
         node={node}
         progress={progress}
+        searchQuery={props.searchQuery}
         onOpen={props.onSelect}
       />
     </div>

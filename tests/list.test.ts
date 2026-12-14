@@ -97,4 +97,19 @@ test('list applies frequency, category and text filters', () => {
     filterListQuests(graph, statuses, filter).map((node) => node.id),
     ['2']
   )
+
+  const rewardFixture = makeGraph([
+    { id: '1', wikiId: 'A1', rewards: '奖励:高速建造材×1' },
+    { id: '2', wikiId: 'B1', rewards: '奖励:开发资材×1' },
+  ])
+  const rewardStatuses = new Map<string, StatusInfo>([
+    ['1', status('active', 'direct')],
+    ['2', status('active', 'direct')],
+  ])
+  const rewardFilter = cloneListFilter()
+  rewardFilter.search = '高速建造材'
+  assert.deepEqual(
+    filterListQuests(rewardFixture.graph, rewardStatuses, rewardFilter).map((node) => node.id),
+    ['1']
+  )
 })

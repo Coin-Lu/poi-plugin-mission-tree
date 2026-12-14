@@ -182,7 +182,11 @@ function QuestCardView(props: QuestCardProps): React.ReactElement {
         <span className="mt-card-desc">
           <HighlightText text={node.description || '任务描述缺失。'} query={props.searchQuery} />
         </span>
-        {node.rewards ? <span className="mt-card-rewards">{node.rewards}</span> : null}
+        {node.rewards ? (
+          <span className="mt-card-rewards">
+            <HighlightText text={node.rewards} query={props.searchQuery} />
+          </span>
+        ) : null}
         <span className="mt-card-tags">
           <RelationTags
             graph={graph}
@@ -208,6 +212,7 @@ function QuestCardView(props: QuestCardProps): React.ReactElement {
           <QuestDetailBody
             node={node}
             progress={progress}
+            searchQuery={props.searchQuery}
             onOpen={props.onOpenChain}
           />
         </div>

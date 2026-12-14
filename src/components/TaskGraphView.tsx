@@ -158,7 +158,7 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
       if (!query) {
         setSearchMatches(new Set())
         setSearchQuery('')
-        setNotice('请输入任务编号、Wiki 编号或任务名称。')
+        setNotice('请输入任务编号、Wiki 编号、任务名称或奖励内容。')
         return
       }
       const result = resolveQuestSearch(dataset, graph, query)

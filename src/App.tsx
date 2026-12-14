@@ -144,7 +144,7 @@ export function App(): React.ReactElement {
     ? listQuests.length > 0
       ? `找到 ${listQuests.length} 个任务`
       : '当前筛选下没有匹配任务'
-    : '输入任务编号、Wiki 编号或名称进行搜索'
+    : '输入任务编号、Wiki 编号、名称或奖励进行搜索'
 
   const handleFilterChange = useCallback((next: FilterState) => {
     setListFilter(next)

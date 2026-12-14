@@ -124,7 +124,7 @@ test('category filters can hide a whole quest type and are reset by presetAll', 
   assert.equal(reset.ids.size, 3)
 })
 
-test('text search matches id, wiki id and title', () => {
+test('text search matches id, wiki id, title and rewards', () => {
   const { graph, statuses } = fixture()
   const filter = cloneDefaultFilter()
   filter.search = '任务 2'
@@ -134,6 +134,19 @@ test('text search matches id, wiki id and title', () => {
   filter.search = 'W3'
   const byWiki = filterGraph(graph, statuses, filter)
   assert.deepEqual([...byWiki.ids], ['3'])
+
+})
+
+test('text search matches static reward content', () => {
+  const { graph } = makeGraph([
+    { id: '1', wikiId: 'A1', rewards: '奖励:开发资材×1' },
+    { id: '2', wikiId: 'B1', rewards: '奖励:高速建造材×1' },
+  ])
+  const statuses = computeStatuses(graph, { snapshot: makeSnapshot({}) })
+  const filter = cloneDefaultFilter()
+  filter.search = '开发资材'
+  const visible = filterGraph(graph, statuses, filter)
+  assert.deepEqual([...visible.ids], ['1'])
 })
 
 test('hiding an endpoint removes its edge, avoiding dangling connections', () => {

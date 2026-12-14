@@ -148,6 +148,7 @@ function matchScore(node: QuestNodeData, query: string): number {
   if (node.id.startsWith(query)) return 60
   if (node.wikiId.toLowerCase().startsWith(query)) return 55
   if (node.title.toLowerCase().includes(query)) return 40
+  if (node.rewards?.toLowerCase().includes(query)) return 20
   if (node.description.toLowerCase().includes(query)) return 15
   return 0
 }

@@ -35,7 +35,12 @@ export function filterListQuests(
     if (!filter.statuses[displayStatus(status)]) continue
     if (!filter.frequencies[node.frequency]) continue
     if (!filter.categories[node.category]) continue
-    if (query && !matchesText(node.id, node.wikiId, node.title, node.description, query)) continue
+    if (
+      query &&
+      !matchesText(node.id, node.wikiId, node.title, node.description, query, node.rewards)
+    ) {
+      continue
+    }
     result.push(node)
   }
   return result.sort((a, b) => {

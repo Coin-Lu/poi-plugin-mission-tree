@@ -37,7 +37,7 @@ function fixture() {
     { id: '3', pre: ['1'], wikiId: 'A3' },
     { id: '4', pre: ['2', '3'], wikiId: 'A4' },
     { id: '5', pre: ['4'], wikiId: 'A5' },
-    { id: '6', wikiId: 'B1' },
+    { id: '6', wikiId: 'B1', rewards: '奖励:高速建造材×1' },
   ])
 }
 
@@ -135,6 +135,7 @@ test('tracking search includes exact and partial matches', () => {
   const { graph } = fixture()
   assert.equal(searchTrackingCandidates(graph, 'A4')[0]?.node.id, '4')
   assert.equal(searchTrackingCandidates(graph, '任务 5')[0]?.node.id, '5')
+  assert.equal(searchTrackingCandidates(graph, '高速建造材')[0]?.node.id, '6')
   assert.deepEqual(searchTrackingCandidates(graph, 'no-such-quest'), [])
   assert.deepEqual(searchTrackingCandidates(graph, ''), [])
 })
