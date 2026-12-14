@@ -9,7 +9,7 @@ import {
 } from '../core/category.ts'
 import { ALL_FREQUENCIES, ALL_STATUSES } from '../core/filter.ts'
 import { FREQUENCY_META, STATUS_META } from '../core/statusMeta.ts'
-import { equipTypeLabel } from '../core/equipTypes.ts'
+import { equipCategoryLabel } from '../core/equipTypes.ts'
 import {
   buildRewardCatalog,
   rewardFilterStatus,
@@ -140,7 +140,7 @@ export function FilterPanel(props: FilterPanelProps): React.ReactElement {
                   <span className="mt-reward-select-name">{selectedReward.name}</span>
                   {selectedReward.category === 'equipment' ? (
                     <span className="mt-reward-select-type">
-                      {equipTypeLabel(selectedReward.equipTypeId)}
+                      {equipCategoryLabel(selectedReward.equipCategoryId)}
                     </span>
                   ) : null}
                 </span>
