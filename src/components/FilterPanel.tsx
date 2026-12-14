@@ -121,7 +121,7 @@ export function FilterPanel(props: FilterPanelProps): React.ReactElement {
   return (
     <div className="mt-filter-panel" id="mt-filter-panel" role="region" aria-label="筛选条件">
       <div className="mt-filter-group mt-reward-filter-group">
-        <GroupLabel label="奖励筛选" />
+        <GroupLabel label="奖励" />
         {rewardStatus.available ? (
           <div className="mt-reward-select-wrap">
             <button

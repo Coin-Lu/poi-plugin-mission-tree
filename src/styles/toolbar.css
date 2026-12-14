@@ -195,10 +195,6 @@
 
 
 /* reward filter row */
-.mt-reward-filter-group {
-  align-items: flex-start;
-}
-
 .mt-reward-select-wrap {
   position: relative;
   display: flex;
