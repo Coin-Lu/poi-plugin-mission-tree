@@ -113,3 +113,23 @@ test('empty snapshots are not cached and clear removes the entry', () => {
   clearCachedSnapshot()
   assert.equal(data.has(SNAPSHOT_CACHE_KEY), false)
 })
+
+test('pending claim markers survive the cache round trip', () => {
+  installStorage()
+  const withClaim = {
+    ...snapshot(),
+    clearedAt: { '101': 2000, bogus: 'x', '': 5 } as unknown as Record<string, number>,
+  }
+  assert.equal(saveCachedSnapshot(withClaim, 5000), true)
+  const loaded = loadCachedSnapshot(5000)
+  assert.ok(loaded)
+  assert.deepEqual(loaded.snapshot.clearedAt, { '101': 2000 })
+})
+
+test('cached snapshots without claim markers still load', () => {
+  installStorage()
+  saveCachedSnapshot(snapshot(), 5000)
+  const loaded = loadCachedSnapshot(5000)
+  assert.ok(loaded)
+  assert.equal(loaded.snapshot.clearedAt, undefined)
+})

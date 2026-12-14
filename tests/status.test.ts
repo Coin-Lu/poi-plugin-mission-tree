@@ -11,7 +11,8 @@ import {
 } from '../src/core/status.ts'
 import { buildGraph } from '../src/core/graph.ts'
 import type { ObservedLog } from '../src/types.ts'
-import { makeDataset, makeGraph, makeSnapshot, NOW } from './helpers.ts'
+import { makeDataset, makeGraph, makeSnapshot, NOW, type QuestSpec } from './helpers.ts'
+import reducer, { QUEST_CLEAR_ACTION, QUESTLIST_ACTION } from '../src/reducer.ts'
 
 const SPECS = [
   { id: '1' },
@@ -739,4 +740,105 @@ test('locked reason lists all blocking prerequisites including mixed rewardPendi
   assert.equal(statuses.get('4')?.reason, '前置任务 2、3 尚未完成')
   assert.equal(statuses.get('6')?.status, 'locked')
   assert.equal(statuses.get('6')?.reason, '前置任务 2 尚未完成；前置任务 5 已完成但奖励尚未领取')
+})
+
+function claimFirstQuest(specs: QuestSpec[], claimAt = NOW + 5000) {
+  const { dataset, graph } = makeGraph(specs)
+  const before = makeSnapshot({ '1': [3] })
+  const claimed = reducer(
+    { snapshot: before, pending: null },
+    { type: QUEST_CLEAR_ACTION, postBody: { api_quest_id: '1' }, at: claimAt }
+  )
+  const observed = recordObservations(before, claimed.snapshot, {}, dataset, claimAt)
+  return { graph, before, claimed, observed, claimAt }
+}
+
+test('the claim moment does not complete the quests it just unlocked', () => {
+  const { graph, claimed, observed, claimAt } = claimFirstQuest([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+    { id: '3', frequency: 'single', pre: ['2'] },
+  ])
+  // The disappearance is stamped with the claim time, not the older list time.
+  assert.equal(observed.log['1']?.at, claimAt)
+  const statuses = computeStatuses(graph, {
+    snapshot: claimed.snapshot,
+    observed: observed.log,
+    now: claimAt,
+  })
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('2')?.status, 'unknown')
+  assert.equal(statuses.get('2')?.reason.includes('等待下一次完整任务列表'), true)
+  // The cascade stops at the direct successor.
+  assert.equal(statuses.get('3')?.status, 'unknown')
+})
+
+test('a pending claim also suspends aggressive absence inference', () => {
+  const { graph, claimed, observed, claimAt } = claimFirstQuest([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'daily', pre: ['1'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: claimed.snapshot,
+    observed: observed.log,
+    now: claimAt,
+    settings: { assumeAbsentCompleted: true },
+  })
+  // The stale list predates the claim, so its absence proves nothing yet.
+  assert.equal(statuses.get('2')?.status, 'unknown')
+  assert.equal(statuses.get('2')?.reason.includes('等待下一次完整任务列表'), true)
+})
+
+test('the next complete list clears the marker and unlocks the successor', () => {
+  const { graph, claimed, observed, claimAt } = claimFirstQuest([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+    { id: '3', frequency: 'single', pre: ['2'] },
+  ])
+  const next = reducer(claimed, {
+    type: QUESTLIST_ACTION,
+    body: { api_list: [{ api_no: '2', api_state: 1 }], api_count: 1 },
+    postBody: { api_tab_id: 0, api_disp_page: 1 },
+    at: claimAt + 60_000,
+  })
+  assert.equal(next.snapshot?.clearedAt, undefined)
+  const statuses = computeStatuses(graph, {
+    snapshot: next.snapshot,
+    observed: observed.log,
+    now: claimAt + 60_000,
+  })
+  assert.equal(statuses.get('2')?.status, 'unlocked')
+  assert.equal(statuses.get('3')?.status, 'locked')
+})
+
+test('the pending claim marker survives the active-quest merge and cache round trip', () => {
+  const { graph, claimed, observed, claimAt } = claimFirstQuest([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+  ])
+  const merged = mergeActiveQuests(claimed.snapshot, {})
+  assert.deepEqual(merged?.clearedAt, claimed.snapshot?.clearedAt)
+  const statuses = computeStatuses(graph, {
+    snapshot: merged,
+    observed: observed.log,
+    now: claimAt,
+  })
+  assert.equal(statuses.get('2')?.status, 'unknown')
+})
+
+test('chains unrelated to the claimed quest keep inferring', () => {
+  const { graph, claimed, observed, claimAt } = claimFirstQuest([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+    { id: '8', frequency: 'single' },
+    { id: '9', frequency: 'single', pre: ['8'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: claimed.snapshot,
+    observed: observed.log,
+    now: claimAt,
+    manual: { '8': 'completed' },
+  })
+  assert.equal(statuses.get('2')?.status, 'unknown')
+  assert.equal(statuses.get('9')?.status, 'completed')
 })

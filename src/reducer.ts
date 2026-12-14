@@ -119,7 +119,10 @@ export function reducer(state: PluginState = initialState, action: QuestListActi
     // Claiming the reward removes the quest from POI's activeQuests, but the
     // snapshot would otherwise keep it as state 3 until the next full questlist
     // response. Drop it immediately. The snapshot is still the complete list
-    // the server returned, so it stays authoritative for absence inference.
+    // the server returned, but it predates this claim, so record when the list
+    // stopped describing reality: absence-based reasoning must not reach a
+    // conclusion about the quests this claim just unlocked.
+    const claimedAt = action.at ?? Date.now()
     return mapLists(state, (snapshot) => {
       if (!snapshot.quests[id]) return snapshot
       const quests = { ...snapshot.quests }
@@ -128,6 +131,7 @@ export function reducer(state: PluginState = initialState, action: QuestListActi
         ...snapshot,
         quests,
         responseIds: snapshot.responseIds.filter((responseId) => responseId !== id),
+        clearedAt: { ...(snapshot.clearedAt || {}), [id]: claimedAt },
       }
     })
   }

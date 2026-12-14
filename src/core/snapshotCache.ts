@@ -57,6 +57,17 @@ export function sanitizeSnapshot(raw: unknown): QuestSnapshot | null {
   const responseIds = Array.isArray(raw.responseIds)
     ? raw.responseIds.filter((id): id is string => typeof id === 'string')
     : []
+  // Claims made after this list was generated must survive the cache round
+  // trip, otherwise a reload would let them feed successor inference again
+  // before the next complete list arrives.
+  const clearedAt: Record<string, number> = {}
+  if (isObject(raw.clearedAt)) {
+    for (const [rawId, rawAt] of Object.entries(raw.clearedAt)) {
+      const id = rawId.trim()
+      const at = finiteNumber(rawAt)
+      if (id && at !== null) clearedAt[id] = at
+    }
+  }
   return {
     tabId: finiteNumber(raw.tabId),
     at: finiteNumber(raw.at),
@@ -66,6 +77,7 @@ export function sanitizeSnapshot(raw: unknown): QuestSnapshot | null {
     total: finiteNumber(raw.total),
     // Older caches have no flag; absence must be proven before it is trusted.
     listComplete: raw.listComplete === true,
+    ...(Object.keys(clearedAt).length ? { clearedAt } : {}),
   }
 }
 

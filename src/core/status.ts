@@ -302,6 +302,7 @@ export function computeStatuses(
   // Absence is only evidence when the snapshot really covers the whole
   // all-quests tab, and the riskier direction is opt-in.
   const settings = context.settings || {}
+  const clearedAt = snapshot?.clearedAt || {}
   const listKnown = Boolean(snapshot && snapshot.listComplete && snapshot.at !== null)
   const canAssumeAbsence = listKnown && settings.assumeAbsentCompleted === true
   const isAbsent = (node: QuestNodeData): boolean =>
@@ -334,6 +335,12 @@ export function computeStatuses(
         return preNode ? isSatisfied(preNode, facts.get(id)) : false
       })
       if (!satisfied) continue
+      // A prerequisite claimed after this list was generated is known to be
+      // complete, but the list predates the claim: it cannot describe the
+      // successors the claim just unlocked. They stay unproven until a newer
+      // complete list replaces the snapshot, instead of jumping from locked
+      // to completed the moment a reward is claimed.
+      if (pres.some((id) => clearedAt[id] !== undefined)) continue
       const requiresAbsence = isPeriodicFrequency(node.frequency) || pres.length === 0
       if (requiresAbsence && !(isAbsent(node) && snapshotInPeriod(node))) continue
       const item = ensure(node.id)
@@ -437,16 +444,21 @@ export function computeStatuses(
       return preNode ? !isSatisfied(preNode, facts.get(id)) : true
     })
     const staleOnly = unsatisfied.every((id) => Boolean(facts.get(id)?.ever))
+    const awaitingList = pres.filter(
+      (id) => clearedAt[id] !== undefined && !unsatisfied.includes(id)
+    )
     putResult(node, {
       status: 'unknown',
       evidence: 'unknown',
       reason: hasDataGap(node)
         ? '上游数据无法解析该任务的部分前置编号，无法确定'
-        : unsatisfied.length === 0
-          ? '全部前置任务已完成，但周期任务的当前周期状态无法确认'
-          : staleOnly
-            ? '全部前置任务已完成，但当前周期状态无法确认'
-            : '部分前置状态未知，无法判断是否解锁',
+        : unsatisfied.length === 0 && awaitingList.length > 0
+          ? `前置任务 ${awaitingList.join('、')} 已领取奖励，等待下一次完整任务列表确认`
+          : unsatisfied.length === 0
+            ? '全部前置任务已完成，但周期任务的当前周期状态无法确认'
+            : staleOnly
+              ? '全部前置任务已完成，但当前周期状态无法确认'
+              : '部分前置状态未知，无法判断是否解锁',
       inferred: true,
     })
   }
@@ -500,6 +512,9 @@ export function mergeActiveQuests(
     execCount: snapshot?.execCount ?? null,
     total: snapshot?.total ?? null,
     listComplete: snapshot?.listComplete === true,
+    // The list is unchanged apart from the locally claimed rewards, so the
+    // pending-claim markers must survive the merge.
+    ...(snapshot?.clearedAt ? { clearedAt: snapshot.clearedAt } : {}),
   }
 }
 
@@ -555,7 +570,10 @@ export function recordObservations(
       if (!before || (before.state !== 2 && before.state !== 3)) continue
       const after = next.quests[id]
       if (after && after.state === 1) continue
-      put(id, next.at || now, 'disappeared')
+      // A claim drops the quest from the snapshot before the server sends a
+      // new list; stamp the observation with the claim time, not the stale
+      // generation time of the list it disappeared from.
+      put(id, next.clearedAt?.[id] ?? next.at ?? now, 'disappeared')
     }
   }
 
