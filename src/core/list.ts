@@ -25,7 +25,8 @@ function listRank(status: StatusInfo): number {
 export function filterListQuests(
   graph: QuestGraph,
   statuses: Map<string, StatusInfo>,
-  filter: FilterState
+  filter: FilterState,
+  rewardQuestIds?: ReadonlySet<string> | null
 ): QuestNodeData[] {
   const query = filter.search.trim()
   const result: QuestNodeData[] = []
@@ -35,6 +36,7 @@ export function filterListQuests(
     if (!filter.statuses[displayStatus(status)]) continue
     if (!filter.frequencies[node.frequency]) continue
     if (!filter.categories[node.category]) continue
+    if (filter.reward && (!rewardQuestIds || !rewardQuestIds.has(node.id))) continue
     if (
       query &&
       !matchesText(node.id, node.wikiId, node.title, node.description, query, node.rewards)

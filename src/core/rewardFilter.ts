@@ -1,0 +1,263 @@
+import type {
+  RewardCatalogGroup,
+  RewardCatalogItem,
+  RewardSelection,
+  TsunKitImport,
+  TsunKitRewardCategory,
+  TsunKitRewardItem,
+  TsunKitRewards,
+} from '../types.ts'
+import { equipTypeLabel } from './equipTypes.ts'
+import { rewardCategoryLabel } from './rewardMeta.ts'
+
+export interface RewardCatalog {
+  groups: RewardCatalogGroup[]
+  items: RewardCatalogItem[]
+  byKey: Map<string, RewardCatalogItem>
+}
+
+export interface RewardFilterStatus {
+  available: boolean
+  reason?: string
+}
+
+const CATEGORY_ORDER: TsunKitRewardCategory[] = [
+  'inventory',
+  'furniture',
+  'ship',
+  'feature',
+  'senka',
+  'unknown',
+]
+
+function normalizeName(value: string): string {
+  return value.trim().toLowerCase()
+}
+
+export function rewardItemKey(item: Pick<TsunKitRewardItem, 'category' | 'id' | 'name'>): string {
+  if (item.id !== undefined) return `${item.category}:${item.id}`
+  return `${item.category}:name:${normalizeName(item.name)}`
+}
+
+function rewardItemEquipType(
+  item: Pick<TsunKitRewardItem, 'category' | 'id'>,
+  equipTypes: Readonly<Record<string, number>>
+): number | undefined {
+  if (item.category !== 'equipment' || item.id === undefined) return undefined
+  const typeId = equipTypes[String(item.id)]
+  return Number.isInteger(typeId) && typeId > 0 ? typeId : undefined
+}
+
+export function rewardSelectionFromItem(
+  item: Pick<TsunKitRewardItem, 'category' | 'id' | 'name'>,
+  equipTypes: Readonly<Record<string, number>>
+): RewardSelection {
+  const equipTypeId = rewardItemEquipType(item, equipTypes)
+  return {
+    key: rewardItemKey(item),
+    category: item.category,
+    ...(item.id !== undefined ? { id: item.id } : {}),
+    name: item.name,
+    ...(equipTypeId !== undefined ? { equipTypeId } : {}),
+  }
+}
+
+export function rewardSelectionFromCatalogItem(item: RewardCatalogItem): RewardSelection {
+  return {
+    key: item.key,
+    category: item.category,
+    ...(item.id !== undefined ? { id: item.id } : {}),
+    name: item.name,
+    ...(item.equipTypeId !== undefined ? { equipTypeId: item.equipTypeId } : {}),
+  }
+}
+
+function eachRewardItem(
+  rewards: TsunKitRewards | undefined,
+  callback: (item: TsunKitRewardItem) => void
+): void {
+  for (const entry of rewards?.other || []) {
+    if (entry.kind === 'choice') {
+      for (const item of entry.items) callback(item)
+    } else {
+      callback(entry.item)
+    }
+  }
+}
+
+export function objectHasReward(
+  rewards: TsunKitRewards | undefined,
+  selection: RewardSelection
+): boolean {
+  let matched = false
+  eachRewardItem(rewards, (item) => {
+    if (!matched && rewardItemKey(item) === selection.key) matched = true
+  })
+  return matched
+}
+
+export function matchingRewardQuestIds(
+  tsunkit: TsunKitImport | null,
+  selection: RewardSelection | null,
+  knownQuestIds?: Iterable<string>
+): Set<string> {
+  const result = new Set<string>()
+  if (!tsunkit || !selection) return result
+  const known = knownQuestIds ? new Set(knownQuestIds) : null
+  for (const [id, quest] of Object.entries(tsunkit.quests)) {
+    if (known && !known.has(id)) continue
+    if (objectHasReward(quest.rewards, selection)) result.add(id)
+  }
+  return result
+}
+
+interface GroupDraft {
+  id: string
+  label: string
+  kind: RewardCatalogGroup['kind']
+  sort: number
+  items: Map<
+    string,
+    {
+      item: RewardCatalogItem
+      questIds: Set<string>
+    }
+  >
+}
+
+function sortCatalogItems(a: RewardCatalogItem, b: RewardCatalogItem): number {
+  if (a.id !== undefined && b.id !== undefined && a.id !== b.id) return a.id - b.id
+  if (a.id !== undefined && b.id === undefined) return -1
+  if (a.id === undefined && b.id !== undefined) return 1
+  return a.name.localeCompare(b.name, 'zh-CN')
+}
+
+/**
+ * Build the reward picker catalog from the user's imported TsunKit data.
+ * Equipment rewards are grouped by the game's equipment type id; other
+ * rewards are grouped by their TsunKit reward category.
+ */
+export function buildRewardCatalog(
+  tsunkit: TsunKitImport | null,
+  equipTypes: Readonly<Record<string, number>>,
+  knownQuestIds?: Iterable<string>
+): RewardCatalog {
+  const groups = new Map<string, GroupDraft>()
+  if (!tsunkit) return { groups: [], items: [], byKey: new Map() }
+  const known = knownQuestIds ? new Set(knownQuestIds) : null
+  const categoryIndex = new Map(CATEGORY_ORDER.map((category, index) => [category, index]))
+
+  for (const [questId, quest] of Object.entries(tsunkit.quests)) {
+    if (known && !known.has(questId)) continue
+    eachRewardItem(quest.rewards, (rawItem) => {
+      const name = rawItem.name.trim()
+      if (!name) return
+      const key = rewardItemKey(rawItem)
+      const equipTypeId = rewardItemEquipType(rawItem, equipTypes)
+      let groupId: string
+      let label: string
+      let kind: RewardCatalogGroup['kind']
+      let sort: number
+      if (rawItem.category === 'equipment') {
+        if (equipTypeId !== undefined) {
+          groupId = `equipment:${equipTypeId}`
+          label = equipTypeLabel(equipTypeId)
+          kind = 'equipmentType'
+          sort = 1000 + equipTypeId
+        } else {
+          groupId = 'equipment:unknown'
+          label = equipTypeLabel(undefined)
+          kind = 'equipmentType'
+          sort = 9000
+        }
+      } else {
+        groupId = `category:${rawItem.category}`
+        label = rewardCategoryLabel(rawItem.category)
+        kind = 'rewardCategory'
+        sort = 10000 + (categoryIndex.get(rawItem.category) ?? CATEGORY_ORDER.length)
+      }
+
+      let group = groups.get(groupId)
+      if (!group) {
+        group = { id: groupId, label, kind, sort, items: new Map() }
+        groups.set(groupId, group)
+      }
+      let draft = group.items.get(key)
+      if (!draft) {
+        const item: RewardCatalogItem = {
+          key,
+          category: rawItem.category,
+          ...(rawItem.id !== undefined ? { id: rawItem.id } : {}),
+          name,
+          ...(rawItem.nameEn ? { nameEn: rawItem.nameEn } : {}),
+          ...(equipTypeId !== undefined ? { equipTypeId } : {}),
+          questIds: [],
+        }
+        draft = { item, questIds: new Set() }
+        group.items.set(key, draft)
+      } else {
+        if (!draft.item.nameEn && rawItem.nameEn) draft.item.nameEn = rawItem.nameEn
+      }
+      draft.questIds.add(questId)
+    })
+  }
+
+  const catalogGroups: RewardCatalogGroup[] = [...groups.values()]
+    .sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label, 'zh-CN'))
+    .map((group) => {
+      const items = [...group.items.values()]
+        .map((draft) => ({
+          ...draft.item,
+          questIds: [...draft.questIds].sort((a, b) => Number(a) - Number(b) || a.localeCompare(b)),
+        }))
+        .sort(sortCatalogItems)
+      return { id: group.id, label: group.label, kind: group.kind, items }
+    })
+    .filter((group) => group.items.length > 0)
+
+  const allItems = catalogGroups.flatMap((group) => group.items)
+  const byKey = new Map<string, RewardCatalogItem>()
+  for (const item of allItems) byKey.set(item.key, item)
+  return { groups: catalogGroups, items: allItems, byKey }
+}
+
+export function searchRewardCatalog(
+  catalog: RewardCatalog,
+  rawQuery: string,
+  limit = 300
+): RewardCatalogItem[] {
+  const query = normalizeName(rawQuery)
+  if (!query) return []
+  return catalog.items
+    .filter((item) => {
+      return (
+        normalizeName(item.name).includes(query) ||
+        Boolean(item.nameEn && normalizeName(item.nameEn).includes(query))
+      )
+    })
+    .slice(0, limit)
+}
+
+export function rewardFilterStatus(
+  tsunkit: TsunKitImport | null,
+  catalog: RewardCatalog
+): RewardFilterStatus {
+  if (!tsunkit) {
+    return {
+      available: false,
+      reason: '未导入 TsunKit 详细奖励数据，奖励筛选不可用；当前仅能按静态奖励文本搜索。',
+    }
+  }
+  if (!catalog.items.length) {
+    return {
+      available: false,
+      reason: '已导入的 TsunKit 数据中没有匹配当前任务的奖励，无法按奖励筛选。',
+    }
+  }
+  return { available: true }
+}
+
+export function rewardCatalogItemLabel(item: Pick<RewardCatalogItem, 'category' | 'equipTypeId'>): string {
+  if (item.category === 'equipment') return equipTypeLabel(item.equipTypeId)
+  return rewardCategoryLabel(item.category)
+}

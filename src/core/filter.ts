@@ -16,6 +16,7 @@ import { displayStatus } from './status.ts'
 export const DEFAULT_FILTER: FilterState = {
   scope: { kind: 'all' },
   search: '',
+  reward: null,
   statuses: {
     completed: true,
     unlocked: true,
@@ -74,6 +75,7 @@ export function filterVisibilityKey(filter: FilterState): string {
     enabled(filter.frequencies),
     enabled(filter.categories),
     filter.search.trim(),
+    filter.reward?.key || '',
   ].join('\u0000')
 }
 
@@ -163,7 +165,8 @@ export function filterCandidates(
   graph: QuestGraph,
   statuses: Map<string, StatusInfo>,
   filter: FilterState,
-  candidates: ReadonlySet<string>
+  candidates: ReadonlySet<string>,
+  rewardQuestIds?: ReadonlySet<string> | null
 ): VisibleGraph {
   const ids = new Set<string>()
   const query = filter.search.trim()
@@ -174,6 +177,7 @@ export function filterCandidates(
     if (!filter.statuses[status]) continue
     if (!filter.frequencies[node.frequency]) continue
     if (!filter.categories[node.category]) continue
+    if (filter.reward && (!rewardQuestIds || !rewardQuestIds.has(id))) continue
     if (
       query &&
       !matchesText(node.id, node.wikiId, node.title, node.description, query, node.rewards)
@@ -198,7 +202,8 @@ export function filterCandidates(
 export function filterGraph(
   graph: QuestGraph,
   statuses: Map<string, StatusInfo>,
-  filter: FilterState
+  filter: FilterState,
+  rewardQuestIds?: ReadonlySet<string> | null
 ): VisibleGraph {
   let candidates: Set<string>
   if (filter.scope.kind === 'chain' && graph.nodes.has(filter.scope.targetId)) {
@@ -214,7 +219,7 @@ export function filterGraph(
     candidates = new Set(graph.nodes.keys())
   }
 
-  return filterCandidates(graph, statuses, filter, candidates)
+  return filterCandidates(graph, statuses, filter, candidates, rewardQuestIds)
 }
 
 export function presetAll(filter: FilterState): FilterState {
@@ -222,6 +227,7 @@ export function presetAll(filter: FilterState): FilterState {
     ...filter,
     scope: { kind: 'all' },
     search: '',
+    reward: null,
     statuses: { ...DEFAULT_FILTER.statuses },
     frequencies: { ...DEFAULT_FILTER.frequencies },
     categories: { ...DEFAULT_FILTER.categories },

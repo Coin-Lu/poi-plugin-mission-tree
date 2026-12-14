@@ -283,9 +283,36 @@ export type FilterScope =
       post: boolean
     }
 
+export interface RewardSelection {
+  /** Stable key derived from category and game item id (or normalized name). */
+  key: string
+  category: TsunKitRewardCategory
+  id?: number
+  name: string
+  equipTypeId?: number
+}
+
+export interface RewardCatalogItem {
+  key: string
+  category: TsunKitRewardCategory
+  id?: number
+  name: string
+  nameEn?: string
+  equipTypeId?: number
+  questIds: string[]
+}
+
+export interface RewardCatalogGroup {
+  id: string
+  label: string
+  kind: 'equipmentType' | 'rewardCategory'
+  items: RewardCatalogItem[]
+}
+
 export interface FilterState {
   scope: FilterScope
   search: string
+  reward: RewardSelection | null
   statuses: Record<QuestStatus, boolean>
   frequencies: Record<Frequency, boolean>
   categories: Record<QuestCategory, boolean>

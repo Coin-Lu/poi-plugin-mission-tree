@@ -86,9 +86,10 @@ export function filterTrackedGraph(
   graph: QuestGraph,
   statuses: Map<string, StatusInfo>,
   chainIds: ReadonlySet<string>,
-  filter: FilterState
+  filter: FilterState,
+  rewardQuestIds?: ReadonlySet<string> | null
 ): VisibleGraph {
-  return filterCandidates(graph, statuses, filter, chainIds)
+  return filterCandidates(graph, statuses, filter, chainIds, rewardQuestIds)
 }
 
 /** A quest can be worked on when it is not done and every prerequisite is done. */
