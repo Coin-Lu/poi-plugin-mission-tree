@@ -157,6 +157,36 @@ test('claiming a reward removes the quest from the snapshot immediately', () => 
   assert.deepEqual(Object.keys(cleared.snapshot?.quests || {}), ['1'])
   assert.deepEqual(cleared.snapshot?.responseIds, ['1'])
   assert.equal(cleared.snapshot?.quests['2'], undefined)
+  // The claim is remembered with its own time; the list generation time stays.
+  assert.deepEqual(cleared.snapshot?.clearedAt, { '2': 2000 })
+  assert.equal(cleared.snapshot?.at, 1000)
+})
+
+test('a fresh complete list drops the pending claim marker', () => {
+  const first = reducer(undefined, action([{ api_no: '1', api_state: 2 }, { api_no: '2', api_state: 3 }], 0, 1000))
+  const cleared = reducer(first, {
+    type: QUEST_CLEAR_ACTION,
+    postBody: { api_quest_id: '2' },
+    at: 2000,
+  })
+  assert.deepEqual(cleared.snapshot?.clearedAt, { '2': 2000 })
+  const refreshed = reducer(cleared, action([{ api_no: '1', api_state: 2 }, { api_no: '3', api_state: 1 }], 0, 3000))
+  assert.equal(refreshed.snapshot?.clearedAt, undefined)
+  assert.equal(refreshed.snapshot?.at, 3000)
+})
+
+test('an incomplete response leaves the pending claim marker in place', () => {
+  const first = reducer(undefined, action([{ api_no: '1', api_state: 2 }, { api_no: '2', api_state: 3 }], 0, 1000))
+  const cleared = reducer(first, {
+    type: QUEST_CLEAR_ACTION,
+    postBody: { api_quest_id: '2' },
+    at: 2000,
+  })
+  const partial = reducer(cleared, pageAction([{ api_no: '1', api_state: 2 }], 1, 3, 3000))
+  assert.equal(partial.snapshot?.at, 1000)
+  assert.deepEqual(partial.snapshot?.clearedAt, { '2': 2000 })
+  assert.ok(partial.pending)
+  assert.equal(partial.pending?.clearedAt, undefined)
 })
 
 test('clearing an unknown quest or empty id keeps the state reference', () => {
@@ -226,6 +256,7 @@ test('claiming a reward keeps the snapshot authoritative', () => {
   assert.equal(cleared.snapshot?.listComplete, true)
   assert.deepEqual(cleared.snapshot?.responseIds, ['1'])
   assert.deepEqual(Object.keys(cleared.snapshot?.quests || {}), ['1'])
+  assert.deepEqual(cleared.snapshot?.clearedAt, { '2': 2000 })
 })
 
 test('a list without api_count is accepted but not marked complete', () => {

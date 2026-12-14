@@ -201,6 +201,14 @@ export interface QuestSnapshot {
    * (it means the game is not offering it) only in that case.
    */
   listComplete: boolean
+  /**
+   * Quests whose reward was claimed after this list was generated, mapped to
+   * the claim time. The claim proves the quest itself is complete, but this
+   * list predates it and therefore says nothing about the successors the claim
+   * just unlocked; they stay unproven until a newer complete list arrives.
+   * Dropped when a new complete list replaces the snapshot.
+   */
+  clearedAt?: Record<string, number>
 }
 
 export interface PoiActiveQuest {
