@@ -150,7 +150,7 @@ export function computeStatuses(
       availability: status !== 'completed',
       reason:
         seeded === 'periodic'
-          ? `由后置任务 ${id} 的${STATUS_LABELS[status]}状态推断同周期前置已完成`
+          ? `由后置任务 ${id} 的${STATUS_LABELS[status]}状态推断前置已完成`
           : `由后置任务 ${id} 的${STATUS_LABELS[status]}状态推断`,
     })
   }
@@ -271,7 +271,17 @@ export function computeStatuses(
             item.reason = seed.reason
           }
         }
-        if (fresh) item.periods.add(periodKey(preNode.frequency, seed.refAt, RESET_HOUR_JST, preResetMonth))
+        if (fresh) {
+          const key = periodKey(preNode.frequency, seed.refAt, RESET_HOUR_JST, preResetMonth)
+          // The reason should point at the seed that actually placed the
+          // prerequisite in its current period, not whichever seed merely
+          // proved it was cleared at some point in the past.
+          const currentKey = periodKey(preNode.frequency, now, RESET_HOUR_JST, preResetMonth)
+          if (key === currentKey && !item.periods.has(key) && item.evidence === 'inferred') {
+            item.reason = seed.reason
+          }
+          item.periods.add(key)
+        }
         const nextBound = fresh ? start : NO_BOUND
         const known = bounds.get(pre)
         if (known !== undefined && known >= nextBound) continue

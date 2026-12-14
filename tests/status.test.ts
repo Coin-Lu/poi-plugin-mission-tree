@@ -950,3 +950,20 @@ test('a daily completion still proves coarser prerequisites in the current cycle
   assert.equal(statuses.get('3')?.status, 'completed')
 })
 
+test('the completion reason names the seed that proved the current period', () => {
+  // 3 (monthly unlocked) reaches 1 through a monthly step and cannot prove
+  // today's daily period; 4 (daily unlocked) does, and owns the reason.
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'monthly', pre: ['1'] },
+    { id: '3', frequency: 'monthly', pre: ['2'] },
+    { id: '4', frequency: 'daily', pre: ['1'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '3': [1], '4': [1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('1')?.reason, '由后置任务 4 的已解锁状态推断前置已完成')
+})
