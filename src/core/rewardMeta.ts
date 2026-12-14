@@ -1,3 +1,4 @@
+import type { TsunKitRewardCategory } from '../types.ts'
 import { MATERIAL_ICON_DATA } from './materialIcons.ts'
 
 export interface ResourceRewardMeta {
@@ -12,6 +13,20 @@ export const RESOURCE_REWARDS: ResourceRewardMeta[] = [
   { label: '钢材', icon: MATERIAL_ICON_DATA.steel },
   { label: '铝土', icon: MATERIAL_ICON_DATA.bauxite },
 ]
+
+export const TSUNKIT_REWARD_CATEGORY_LABELS: Readonly<Record<TsunKitRewardCategory, string>> = {
+  inventory: '道具',
+  equipment: '装备',
+  ship: '舰船',
+  furniture: '家具',
+  feature: '功能',
+  senka: '战果',
+  unknown: '其他奖励',
+}
+
+export function rewardCategoryLabel(category: TsunKitRewardCategory): string {
+  return TSUNKIT_REWARD_CATEGORY_LABELS[category] || TSUNKIT_REWARD_CATEGORY_LABELS.unknown
+}
 
 export function rewardHelpLines(
   hasDetailedRewards: boolean,
