@@ -71,13 +71,6 @@ interface SatisfiedSeed {
   seedClass: SeedClass
   refAt: number
   reason: string
-  /**
-   * True for unlocked/active seeds: the game offering the quest right now
-   * proves its prerequisites' clear flags are true at `refAt` itself. A
-   * completion seed only proves they were true when the quest was accepted,
-   * which for a periodic quest can be any time inside its period.
-   */
-  availability: boolean
 }
 
 function normalizeManualMark(
@@ -147,7 +140,6 @@ export function computeStatuses(
       id,
       seedClass: seeded,
       refAt,
-      availability: status !== 'completed',
       reason:
         seeded === 'periodic'
           ? `由后置任务 ${id} 的${STATUS_LABELS[status]}状态推断前置已完成`
@@ -228,28 +220,27 @@ export function computeStatuses(
     }
   }
 
-  // Pass 2: a quest the game is offering (unlocked/active) proves that its
-  // prerequisites' clear flags are true at the observation time, so the
-  // prerequisite's period containing that time is fresh. A completed periodic
-  // quest only proves its prerequisites were true when it was accepted, and
-  // acceptance can be anywhere from the start of its period to the completion
-  // time: the bound therefore starts at the seed's own period start. Going
-  // further up, all we know is that the moment we just crossed (the
-  // prerequisite's clearing) is no earlier than the start of the period we
-  // crossed: an ancestor's period can only be proven to host that moment when
-  // the period starts no later than this bound. A permanent node erases the
-  // bound, so everything above it is only known to be cleared at some point in
-  // the past (a weekly quest behind a completed single quest is not
-  // necessarily cleared this week).
+  // Pass 2: a quest the game offered (or that was cleared) proves that its
+  // prerequisites' clear flags were true when it became available (or was
+  // accepted), which for a periodic quest can be any time inside its period,
+  // not necessarily at `refAt`: a periodic quest stays offered after unlock
+  // and accepted quests are completed later. The bound therefore starts at
+  // the seed's own period start. Going further up, all we know is that the
+  // moment we just crossed (the prerequisite's clearing) is no earlier than
+  // the start of the period we crossed: an ancestor's period can only be
+  // proven to host that moment when the period starts no later than this
+  // bound. A permanent node erases the bound, so everything above it is only
+  // known to be cleared at some point in the past (a weekly quest behind a
+  // completed single quest is not necessarily cleared this week).
   const NO_BOUND = Number.NEGATIVE_INFINITY
   for (const seed of seeds) {
     const seedNode = graph.nodes.get(seed.id)
     const seedBound =
-      seed.seedClass !== 'periodic'
-        ? NO_BOUND
-        : seed.availability || !seedNode
+      seed.seedClass === 'periodic' && seedNode
+        ? periodStart(seedNode.frequency, seed.refAt, RESET_HOUR_JST, resetMonthOf(seed.id))
+        : seed.seedClass === 'periodic'
           ? Number.POSITIVE_INFINITY
-          : periodStart(seedNode.frequency, seed.refAt, RESET_HOUR_JST, resetMonthOf(seed.id))
+          : NO_BOUND
     const bounds = new Map<string, number>([[seed.id, seedBound]])
     const queue: string[] = [seed.id]
     while (queue.length) {
