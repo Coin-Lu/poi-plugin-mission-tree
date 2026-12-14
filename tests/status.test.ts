@@ -479,18 +479,61 @@ test('single quests still require a periodic prerequisite in the current cycle',
   assert.equal(statuses.get('2')?.status, 'completed')
 })
 
-test('a visible periodic quest proves a different-frequency prerequisite this cycle', () => {
+test('a visible weekly quest proves a daily prerequisite only on its reset day', () => {
   const { graph } = makeGraph([
     { id: '1', frequency: 'daily' },
     { id: '2', frequency: 'weekly', pre: ['1'] },
   ])
-  const statuses = computeStatuses(graph, {
+  // Friday: the weekly quest could have unlocked on Monday, so today's daily
+  // period is not proven even though the weekly quest is still offered.
+  const friday = computeStatuses(graph, {
     snapshot: makeSnapshot({ '2': [1] }),
     now: NOW,
   })
-  assert.equal(statuses.get('2')?.status, 'unlocked')
+  assert.equal(friday.get('2')?.status, 'unlocked')
+  assert.equal(friday.get('1')?.status, 'unknown')
+  assert.equal(friday.get('1')?.clearedEver, true)
+  assert.equal(friday.get('1')?.reason.includes('本周期'), true)
+
+  // Monday: the whole weekly window lies inside today's daily period.
+  const monday = Date.UTC(2026, 4, 11, 3, 0, 0)
+  const onMonday = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '2': [1] }, 0, monday),
+    now: monday,
+  })
+  assert.equal(onMonday.get('1')?.status, 'completed')
+  assert.equal(onMonday.get('1')?.clearedPeriod, periodKey('daily', monday, RESET_HOUR_JST))
+})
+
+test('a visible quarterly quest does not prove a daily prerequisite for the current cycle', () => {
+  // Fq5 (678) stays offered for the whole quarter once unlocked, so its daily
+  // prerequisite Bd2 (216) is not proven to be done today.
+  const { graph } = makeGraph([
+    { id: '216', frequency: 'daily' },
+    { id: '678', frequency: 'quarterly', pre: ['216'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '678': [1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('678')?.status, 'unlocked')
+  assert.equal(statuses.get('216')?.status, 'unknown')
+  assert.equal(statuses.get('216')?.clearedEver, true)
+})
+
+test('a visible daily quest proves coarser prerequisites in the current cycle', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'weekly' },
+    { id: '2', frequency: 'monthly' },
+    { id: '3', frequency: 'daily', pre: ['1', '2'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '3': [1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('3')?.status, 'unlocked')
   assert.equal(statuses.get('1')?.status, 'completed')
-  assert.equal(statuses.get('1')?.clearedPeriod, '2026-05-15')
+  assert.equal(statuses.get('2')?.status, 'completed')
 })
 
 test('a single quest does not prove its prerequisite in the current cycle', () => {
