@@ -13,6 +13,7 @@ import { buildGraph } from '../src/core/graph.ts'
 import type { ObservedLog } from '../src/types.ts'
 import { makeDataset, makeGraph, makeSnapshot, NOW, type QuestSpec } from './helpers.ts'
 import reducer, { QUEST_CLEAR_ACTION, QUESTLIST_ACTION } from '../src/reducer.ts'
+import { periodKey, RESET_HOUR_JST } from '../src/core/period.ts'
 
 const SPECS = [
   { id: '1' },
@@ -842,3 +843,110 @@ test('chains unrelated to the claimed quest keep inferring', () => {
   assert.equal(statuses.get('2')?.status, 'unknown')
   assert.equal(statuses.get('9')?.status, 'completed')
 })
+
+test('a periodic completion does not carry a finer prerequisite into the current cycle', () => {
+  // 216 (daily) -> 311 (monthly, observed completed today) -> 280 (monthly, unlocked)
+  const { graph } = makeGraph([
+    { id: '216', frequency: 'daily' },
+    { id: '280', frequency: 'monthly', pre: ['311'] },
+    { id: '311', frequency: 'monthly', pre: ['216'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '280': [1] }),
+    observed: {
+      '311': { at: NOW, period: periodKey('monthly', NOW, RESET_HOUR_JST), source: 'questlist' },
+    },
+    now: NOW,
+  })
+  assert.equal(statuses.get('311')?.status, 'completed')
+  assert.equal(statuses.get('280')?.status, 'unlocked')
+  // Cm1 could have been accepted any day this month, so Bd2 is not today's.
+  assert.equal(statuses.get('216')?.status, 'unknown')
+  assert.equal(statuses.get('216')?.clearedEver, true)
+  assert.equal(statuses.get('216')?.reason.includes('本周期'), true)
+
+  // State 3 (reward pending) is also a completion, not availability.
+  const rewardPending = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '311': [3], '280': [1] }),
+    now: NOW,
+  })
+  assert.equal(rewardPending.get('216')?.status, 'unknown')
+})
+
+test('a completed periodic quest only proves a coarser prerequisite in the current cycle', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'monthly', pre: ['1'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    observed: {
+      '2': { at: NOW, period: periodKey('monthly', NOW, RESET_HOUR_JST), source: 'questlist' },
+    },
+    now: NOW,
+  })
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('1')?.status, 'unknown')
+  assert.equal(statuses.get('1')?.clearedEver, true)
+})
+
+test('a monthly completion on the first day of the month still proves a daily prerequisite', () => {
+  const firstDay = Date.UTC(2026, 5, 1, 3, 0, 0)
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'monthly', pre: ['1'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    observed: {
+      '2': {
+        at: firstDay,
+        period: periodKey('monthly', firstDay, RESET_HOUR_JST),
+        source: 'questlist',
+      },
+    },
+    now: firstDay,
+  })
+  // On day one the whole monthly window lies inside today's daily period.
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('1')?.clearedPeriod, periodKey('daily', firstDay, RESET_HOUR_JST))
+})
+
+test('a weekly completion proves a daily prerequisite only on the weekly reset day', () => {
+  const monday = Date.UTC(2026, 4, 11, 3, 0, 0)
+  const tuesday = monday + 24 * 60 * 60 * 1000
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'weekly', pre: ['1'] },
+  ])
+  const onMonday = computeStatuses(graph, {
+    observed: {
+      '2': { at: monday, period: periodKey('weekly', monday, RESET_HOUR_JST), source: 'questlist' },
+    },
+    now: monday,
+  })
+  assert.equal(onMonday.get('1')?.status, 'completed')
+  const onTuesday = computeStatuses(graph, {
+    observed: {
+      '2': { at: tuesday, period: periodKey('weekly', tuesday, RESET_HOUR_JST), source: 'questlist' },
+    },
+    now: tuesday,
+  })
+  assert.equal(onTuesday.get('1')?.status, 'unknown')
+})
+
+test('a daily completion still proves coarser prerequisites in the current cycle', () => {
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'weekly' },
+    { id: '2', frequency: 'monthly' },
+    { id: '3', frequency: 'daily', pre: ['1', '2'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    observed: {
+      '3': { at: NOW, period: periodKey('daily', NOW, RESET_HOUR_JST), source: 'questlist' },
+    },
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'completed')
+  assert.equal(statuses.get('2')?.status, 'completed')
+  assert.equal(statuses.get('3')?.status, 'completed')
+})
+
