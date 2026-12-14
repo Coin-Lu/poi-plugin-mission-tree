@@ -1010,3 +1010,45 @@ test('the completion reason names the seed that proved the current period', () =
   assert.equal(statuses.get('1')?.status, 'completed')
   assert.equal(statuses.get('1')?.reason, '由后置任务 4 的已解锁状态推断前置已完成')
 })
+
+test('a stale periodic quest is locked by an unfinished prerequisite of the same cycle', () => {
+  // Bd1(201, daily) active today; Bd2(216, daily) was inferred cleared earlier
+  // this quarter from Fq5(678, quarterly) being unlocked. Today's Bd2 cannot be
+  // completed before today's Bd1, so it is locked rather than unknown.
+  const { graph } = makeGraph([
+    { id: '201', frequency: 'daily' },
+    { id: '216', frequency: 'daily', pre: ['201'] },
+    { id: '209', frequency: 'single' },
+    { id: '678', frequency: 'quarterly', pre: ['216', '209'] },
+    { id: '311', frequency: 'monthly', pre: ['216'] },
+  ])
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '201': [2, 0], '678': [1] }),
+    now: NOW,
+  })
+  assert.equal(statuses.get('201')?.status, 'active')
+  assert.equal(statuses.get('216')?.status, 'locked')
+  assert.equal(statuses.get('216')?.clearedEver, true)
+  assert.equal(statuses.get('216')?.reason, '前置任务 201 尚未完成（同周期推断）')
+  assert.equal(statuses.get('311')?.status, 'locked')
+})
+
+test('a daily prerequisite active today does not lock a stale coarser periodic quest', () => {
+  // The monthly quest may have been cleared earlier this month while today's
+  // daily prerequisite was done on that earlier day.
+  const { graph } = makeGraph([
+    { id: '1', frequency: 'daily' },
+    { id: '2', frequency: 'monthly', pre: ['1'] },
+  ])
+  const lastMonth = NOW - 40 * 24 * 60 * 60 * 1000
+  const statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '1': [2, 0] }),
+    observed: {
+      '2': { at: lastMonth, period: periodKey('monthly', lastMonth, RESET_HOUR_JST), source: 'questlist' },
+    },
+    now: NOW,
+  })
+  assert.equal(statuses.get('1')?.status, 'active')
+  assert.equal(statuses.get('2')?.status, 'unknown')
+  assert.equal(statuses.get('2')?.clearedEver, true)
+})
