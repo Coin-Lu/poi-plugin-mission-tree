@@ -19,6 +19,7 @@ export interface QuestSpec {
   frequency?: Frequency
   wikiId?: string
   category?: QuestCategory
+  rewards?: string
   supplement?: boolean
   unresolved?: string[]
 }
@@ -33,7 +34,7 @@ export function makeDataset(specs: QuestSpec[]): QuestDataset {
       wikiId: spec.wikiId || `W${spec.id}`,
       title: spec.title || `任务 ${spec.id}`,
       description: `描述 ${spec.id}`,
-      rewards: '资源',
+      rewards: spec.rewards ?? '资源',
       frequency: spec.frequency || 'single',
       category: spec.category || inferCategory(spec.wikiId || `W${spec.id}`),
       prerequisites: spec.pre || [],

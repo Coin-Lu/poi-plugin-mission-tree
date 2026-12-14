@@ -116,7 +116,7 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
                   />
                 ) : undefined
               }
-              placeholder={props.searchPlaceholder || '任务编号 / Wiki 编号 / 名称'}
+              placeholder={props.searchPlaceholder || '任务编号 / Wiki 编号 / 名称 / 奖励'}
               aria-label="搜索任务"
             />
             <Button intent="primary" onClick={search} text="搜索" />

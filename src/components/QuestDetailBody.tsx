@@ -9,10 +9,12 @@ import { QuestRelationSection } from './QuestRelations.tsx'
 import { rewardHelpLines } from '../core/rewardMeta.ts'
 import { HelpTip } from './HelpTip.tsx'
 import { useQuestWorkspace } from './QuestWorkspace.tsx'
+import { HighlightText } from './HighlightText.tsx'
 
 export interface QuestDetailBodyProps {
   node: QuestNodeData
   progress?: QuestProgress
+  searchQuery?: string
   onOpen: (id: string) => void
 }
 
@@ -78,7 +80,13 @@ export function QuestDetailBody(props: QuestDetailBodyProps): React.ReactElement
         {tsunkitQuest?.rewards ? (
           <RewardList rewards={tsunkitQuest.rewards} />
         ) : (
-          <div className="mt-detail-plain-text">{node.rewards || '奖励数据缺失。'}</div>
+          <div className="mt-detail-plain-text">
+            {node.rewards ? (
+              <HighlightText text={node.rewards} query={props.searchQuery} />
+            ) : (
+              '奖励数据缺失。'
+            )}
+          </div>
         )}
       </section>
 

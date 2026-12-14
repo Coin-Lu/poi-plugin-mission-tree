@@ -20,6 +20,7 @@ const RAW: RawQuestData = {
       wikiId: 'A1',
       title: '第一次舰队编成',
       description: '编成舰队',
+      rewards: '奖励:开发资材×2',
       frequency: 'single',
       category: 'composition',
       prerequisites: [],
@@ -79,6 +80,12 @@ test('searchQuests returns ranked matches with a limit', () => {
   const matches = searchQuests(dataset, 'A2', 1)
   assert.equal(matches.length, 1)
   assert.equal(matches[0].node.id, '102')
+})
+
+test('searchQuests matches static reward text', () => {
+  const dataset = parseQuestData(RAW)
+  const matches = searchQuests(dataset, '开发资材')
+  assert.deepEqual(matches.map((match) => match.node.id), ['101'])
 })
 
 test('runtime nodes are created for unknown live quest ids and merged without mutation', () => {
