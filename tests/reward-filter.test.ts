@@ -181,3 +181,34 @@ test('graph and list filters apply the selected reward', () => {
   // A selected reward hides everything when no imported match set is available.
   assert.equal(filterGraph(graph, new Map(), filter, null).ids.size, 0)
 })
+
+
+test('reward catalog excludes the four resource rewards', () => {
+  const withResources: TsunKitImport = {
+    ...TSUNKIT,
+    quests: {
+      ...TSUNKIT.quests,
+      '101': {
+        ...TSUNKIT.quests['101'],
+        rewards: {
+          ...TSUNKIT.quests['101'].rewards,
+          other: [
+            ...(TSUNKIT.quests['101'].rewards?.other || []),
+            { kind: 'grant', item: { category: 'inventory', id: 31, name: '燃料' } },
+            { kind: 'grant', item: { category: 'inventory', id: 32, name: '弾薬' } },
+            { kind: 'grant', item: { category: 'inventory', id: 33, name: '鋼材' } },
+            { kind: 'grant', item: { category: 'inventory', id: 34, name: 'ボーキサイト' } },
+            { kind: 'grant', item: { category: 'unknown', name: '铝土' } },
+          ],
+        },
+      },
+    },
+  }
+  const catalog = buildRewardCatalog(withResources, EQUIP_TYPES, KNOWN_IDS)
+  assert.equal(catalog.byKey.has('inventory:31'), false)
+  assert.equal(catalog.byKey.has('inventory:32'), false)
+  assert.equal(catalog.byKey.has('inventory:33'), false)
+  assert.equal(catalog.byKey.has('inventory:34'), false)
+  assert.equal(catalog.items.some((item) => ['燃料', '弾薬', '鋼材', 'ボーキサイト', '铝土'].includes(item.name)), false)
+  assert.equal(catalog.byKey.has('inventory:3'), true)
+})
