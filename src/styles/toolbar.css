@@ -193,3 +193,98 @@
   font-size: 11px;
 }
 
+
+/* reward filter row */
+.mt-reward-filter-group {
+  align-items: flex-start;
+}
+
+.mt-reward-select-wrap {
+  position: relative;
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  min-width: 180px;
+  max-width: 520px;
+}
+
+.mt-reward-select-trigger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  padding: 3px 34px 3px 9px;
+  border: 1px solid var(--mt-line);
+  border-radius: 4px;
+  background: var(--mt-panel);
+  color: var(--mt-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.mt-reward-select-trigger:hover,
+.mt-reward-select-trigger:focus-visible {
+  border-color: var(--mt-accent);
+  outline: none;
+}
+
+.mt-reward-select-icon {
+  flex: 0 0 auto;
+  color: var(--mt-muted);
+}
+
+.mt-reward-select-placeholder {
+  color: var(--mt-muted);
+}
+
+.mt-reward-select-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.mt-reward-select-thumb .mt-reward-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.mt-reward-select-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mt-reward-select-type {
+  flex: 0 0 auto;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--mt-panel-2);
+  color: var(--mt-muted);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.mt-reward-select-clear {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+}
+
+.mt-reward-unavailable {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mt-reward-warning {
+  color: var(--mt-warning-text);
+  font-size: 10.5px;
+  line-height: 1.5;
+}

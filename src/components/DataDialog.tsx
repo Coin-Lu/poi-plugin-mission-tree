@@ -167,8 +167,9 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
           <section className="mt-modal-section-wide">
             <h3>TsunKit 详细奖励（可选）</h3>
             <p className="mt-muted mt-small">
-              导入 TsunKit 导出的任务 JSON 后，可在任务详情和卡片展开区查看资源、道具、装备与任选奖励。
-              数据只保存在本机，不会上传，也不修改任务前置关系。图标会从 tsunkit.net 公开资源接口加载。
+              导入 TsunKit 导出的任务 JSON 后，可在任务详情和卡片展开区查看资源、道具、装备与任选奖励，
+              并可使用按奖励筛选任务。数据只保存在本机，不会上传，也不修改任务前置关系。图标会从 tsunkit.net
+              公开资源接口加载。
             </p>
             {tsunkit ? (
               <div className="mt-info">

@@ -40,6 +40,7 @@ export function ListView(props: ListViewProps): React.ReactElement {
         onOpenList={noop}
         onOpenGraph={props.onOpenGraph}
         onOpenTracking={props.onOpenTracking}
+        onOpenData={props.onOpenData}
         trackingCount={props.trackingCount}
       />
 

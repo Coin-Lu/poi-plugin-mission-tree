@@ -1,31 +1,12 @@
 import React, { useState } from 'react'
-import type {
-  TsunKitRewardCategory,
-  TsunKitRewardItem,
-  TsunKitRewards,
-} from '../types.ts'
+import type { TsunKitRewardItem, TsunKitRewards } from '../types.ts'
 import { rewardIconUrl } from '../core/tsunkit.ts'
-import { RESOURCE_REWARDS } from '../core/rewardMeta.ts'
+import { RESOURCE_REWARDS, rewardCategoryLabel } from '../core/rewardMeta.ts'
 
-
-const CATEGORY_LABELS: Record<TsunKitRewardCategory, string> = {
-  inventory: '道具',
-  equipment: '装备',
-  ship: '舰船',
-  furniture: '家具',
-  feature: '功能',
-  senka: '战果',
-  unknown: '奖励',
-}
-
-function categoryLabel(category: TsunKitRewardCategory): string {
-  return CATEGORY_LABELS[category] || CATEGORY_LABELS.unknown
-}
-
-function RewardIcon(props: { item: TsunKitRewardItem }): React.ReactElement {
+export function RewardIcon(props: { item: Pick<TsunKitRewardItem, 'category' | 'id' | 'name'> }): React.ReactElement {
   const [failed, setFailed] = useState(false)
   const src = rewardIconUrl(props.item)
-  const fallback = categoryLabel(props.item.category).slice(0, 1)
+  const fallback = rewardCategoryLabel(props.item.category).slice(0, 1)
   if (!src || failed) {
     return (
       <span className="mt-reward-icon mt-reward-icon-fallback" aria-hidden="true">
@@ -49,7 +30,7 @@ function RewardIcon(props: { item: TsunKitRewardItem }): React.ReactElement {
 
 function RewardItem(props: { item: TsunKitRewardItem }): React.ReactElement {
   const { item } = props
-  const title = [categoryLabel(item.category), item.nameEn].filter(Boolean).join(' · ')
+  const title = [rewardCategoryLabel(item.category), item.nameEn].filter(Boolean).join(' · ')
   return (
     <span className="mt-reward-item" title={title}>
       <RewardIcon item={item} />
