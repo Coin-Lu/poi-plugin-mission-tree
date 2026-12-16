@@ -29,6 +29,46 @@ function formatDate(value?: string): string {
   return new Date(time).toLocaleString()
 }
 
+const DATA_SOURCE_ROLES: Record<string, string> = {
+  'kcwikizh/kcQuests': '任务基础数据',
+  'antest1/kcanotify-gamedata': '任务兜底数据、装备与道具主数据、名称翻译',
+}
+
+interface DataSourceRepo {
+  label: string
+  href: string
+  role?: string
+}
+
+function sourceRepo(url: string): DataSourceRepo | null {
+  try {
+    const parsed = new URL(url)
+    if (parsed.hostname === 'raw.githubusercontent.com') {
+      const [owner, repo] = parsed.pathname.split('/').filter(Boolean)
+      if (owner && repo) {
+        const label = `${owner}/${repo}`
+        return {
+          label,
+          href: `https://github.com/${label}`,
+          role: DATA_SOURCE_ROLES[label],
+        }
+      }
+    }
+    return { label: parsed.hostname, href: url }
+  } catch {
+    return null
+  }
+}
+
+function sourceRepos(dataSources?: Record<string, string>): DataSourceRepo[] {
+  const repos = new Map<string, DataSourceRepo>()
+  for (const url of Object.values(dataSources || {})) {
+    const repo = sourceRepo(url)
+    if (repo && !repos.has(repo.href)) repos.set(repo.href, repo)
+  }
+  return [...repos.values()]
+}
+
 export function DataDialog(props: DataDialogProps): React.ReactElement {
   const { dataset, observed, tsunkit } = props
   const meta = dataset.meta
@@ -211,6 +251,67 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
                 }}
               />
             </div>
+          </section>
+
+          <section className="mt-modal-section-wide">
+            <h3>数据来源</h3>
+            <p className="mt-muted mt-small">
+              构建静态数据时使用的数据仓库如下；点击可打开仓库页面。
+            </p>
+            <ul className="mt-source-list">
+              {sourceRepos(meta.dataSources).map((repo) => (
+                <li key={repo.href}>
+                  <span className="mt-source-label">{repo.label}</span>
+                  <span className="mt-source-value">
+                    <a
+                      className="mt-source-url"
+                      href={repo.href}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {repo.href}
+                    </a>
+                    {repo.role ? `：${repo.role}` : ''}
+                  </span>
+                </li>
+              ))}
+              <li>
+                <span className="mt-source-label">TsunKit（可选详细奖励）</span>
+                <span className="mt-source-value">
+                  <a
+                    className="mt-source-url"
+                    href="https://tsunkit.net"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    tsunkit.net
+                  </a>
+                  {tsunkit ? '；已导入任务详细奖励数据' : '；未导入'}
+                </span>
+              </li>
+              {meta.audit ? (
+                <li>
+                  <span className="mt-source-label">TsunKit 审计片段</span>
+                  <span className="mt-source-value">
+                    <a
+                      className="mt-source-url"
+                      href={meta.audit.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      tsunkit.net/quests
+                    </a>
+                    ；仅保存派生差异片段，不复制完整数据库
+                  </span>
+                </li>
+              ) : null}
+              <li>
+                <span className="mt-source-label">游戏运行状态</span>
+                <span className="mt-source-value">
+                  POI 提供的游戏 questlist 响应，仅在本机用于状态判断与观察记录
+                </span>
+              </li>
+            </ul>
           </section>
         </div>
       </DialogBody>

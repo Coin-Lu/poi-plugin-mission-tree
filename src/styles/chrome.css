@@ -91,6 +91,43 @@
   letter-spacing: 1px;
 }
 
+.mt-source-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.mt-source-list li {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+
+.mt-source-label {
+  color: var(--mt-text);
+  font-weight: 600;
+}
+
+.mt-source-value,
+.mt-source-url {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mt-source-value {
+  color: var(--mt-muted);
+}
+
+.mt-source-url {
+  color: var(--mt-accent-text);
+  text-decoration: underline;
+}
+
 .mt-button-row {
   display: flex;
   flex-wrap: wrap;

@@ -56,6 +56,10 @@
   .mt-modal-grid {
     grid-template-columns: 1fr;
   }
+  .mt-source-list li {
+    grid-template-columns: 1fr;
+    gap: 1px;
+  }
   .mt-toolbar-main {
     flex-wrap: wrap;
   }
