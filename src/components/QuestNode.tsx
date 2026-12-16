@@ -5,7 +5,12 @@ import { FREQUENCY_META, STATUS_META } from '../core/statusMeta.ts'
 import { displayStatus, isInProgress } from '../core/status.ts'
 import { categoryIcon, categoryMeta } from '../core/category.ts'
 import { splitTitle } from '../core/nodeText.ts'
-import { denseIdFontSize, denseNodeLayout } from '../core/nodePresentation.ts'
+import {
+  denseIdFontSize,
+  denseNodeLayout,
+  NORMAL_ID_X,
+  warningAnchorX,
+} from '../core/nodePresentation.ts'
 import { highlightParts } from '../core/highlight.ts'
 
 const ICON_SIZE = 24
@@ -231,7 +236,7 @@ export const QuestNode = memo(function QuestNode(props: QuestNodeProps): React.R
         </>
       ) : (
         <>
-          <text className="mt-node-id" x={40} y={19}>
+          <text className="mt-node-id" x={NORMAL_ID_X} y={19}>
             {highlightedText(node.wikiId, searchQuery)}
             {showId ? (
               <tspan className="mt-node-num">
@@ -245,7 +250,10 @@ export const QuestNode = memo(function QuestNode(props: QuestNodeProps): React.R
             </text>
           ) : null}
           {hasWarning ? (
-            <g className="mt-node-warning" transform={`translate(${width - 32} 14.5)`}>
+            <g
+              className="mt-node-warning"
+              transform={`translate(${warningAnchorX(node.wikiId, node.id, showId)} 14.5)`}
+            >
               <circle r={6.5} />
               <text y={0} textAnchor="middle" dominantBaseline="central">
                 !
