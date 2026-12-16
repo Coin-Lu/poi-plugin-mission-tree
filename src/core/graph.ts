@@ -166,9 +166,8 @@ export function buildGraph(
   }
 
   for (const node of nodes.values()) {
-    const source: EdgeSource = node.prereqSource === 'tsunkit-supplement' ? 'supplement' : 'data'
     for (const from of node.prerequisites) {
-      addEdge(from, node.id, source)
+      addEdge(from, node.id, 'data')
     }
   }
 

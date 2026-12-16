@@ -16,14 +16,7 @@ export type QuestCategory =
 
 export type QuestSource = 'kcwiki' | 'kcanotify' | 'live'
 
-export type EdgeSource = 'data' | 'supplement'
-
-export interface AltPrerequisites {
-  source: 'tsunkit'
-  modified: string
-  ids: string[]
-  wikiIds: string[]
-}
+export type EdgeSource = 'data'
 
 export type TsunKitRewardCategory =
   | 'inventory'
@@ -108,8 +101,6 @@ export interface QuestNodeData {
   source: QuestSource
   confidence: 'high' | 'medium' | 'low'
   unresolvedPrerequisites?: string[]
-  altPrerequisites?: AltPrerequisites
-  prereqSource?: 'tsunkit-supplement'
   dataWarning?: string
 }
 
@@ -126,15 +117,7 @@ export interface QuestDataMeta {
   leaves?: string[]
   cycles?: string[][]
   warnings?: GraphWarning[]
-  unresolved?: Array<{ questId: string; codes: string[]; supplemented: boolean }>
-  audit?: {
-    source: string
-    url: string
-    modified: string
-    conflictCount: number
-    supplementCount: number
-    note?: string
-  } | null
+  unresolved?: Array<{ questId: string; codes: string[] }>
 }
 
 export interface RawQuestData {

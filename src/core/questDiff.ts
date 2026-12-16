@@ -14,13 +14,10 @@ export interface QuestDifferenceData {
 
 /**
  * Collect the data discrepancies shown behind the title warning marker.
- * Live TsunKit prereqs replace the static audit snippet when an import exists.
+ * Prerequisite differences require an imported TsunKit quest snapshot.
  */
 export function questDifferenceData(
-  node: Pick<
-    QuestNodeData,
-    'prerequisites' | 'dataWarning' | 'unresolvedPrerequisites' | 'altPrerequisites'
-  >,
+  node: Pick<QuestNodeData, 'prerequisites' | 'dataWarning' | 'unresolvedPrerequisites'>,
   tsunkitQuest?: TsunKitQuest | null
 ): QuestDifferenceData | null {
   const warnings: string[] = []
@@ -36,14 +33,6 @@ export function questDifferenceData(
     const diff = prerequisiteDiff(node.prerequisites, tsunkitQuest.prereqs)
     if (diff.added.length || diff.removed.length) {
       prereq = { sourceLabel: 'TsunKit 前置差异', ...diff }
-    }
-  } else if (node.altPrerequisites) {
-    const diff = prerequisiteDiff(node.prerequisites, node.altPrerequisites.ids)
-    if (diff.added.length || diff.removed.length) {
-      prereq = {
-        sourceLabel: `其他数据源记录了不同前置（${node.altPrerequisites.source}，${node.altPrerequisites.modified}）`,
-        ...diff,
-      }
     }
   }
 

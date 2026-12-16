@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T19:32:27.734Z",
+  "generatedAt": "2026-12-16T20:38:22.476Z",
   "dataVersions": {
     "kcwiki": "209bd7ac6db392e3bfc72f42b79034e0dfef2901",
     "kcanotify": "2026112501"
@@ -16,13 +16,12 @@
   },
   "counts": {
     "nodes": 652,
-    "edges": 904,
-    "roots": 27,
-    "leaves": 222,
+    "edges": 900,
+    "roots": 29,
+    "leaves": 223,
     "withDescription": 652,
     "withRewards": 652,
-    "unresolvedQuests": 5,
-    "supplementedQuests": 4,
+    "unresolvedQuests": 8,
     "equipment": 585,
     "useitems": 69
   },
@@ -70,6 +69,7 @@
     "866",
     "867",
     "1017",
+    "1019",
     "1045",
     "1047",
     "1050",
@@ -81,6 +81,7 @@
     "1148",
     "1151",
     "1152",
+    "1158",
     "1164",
     "1170"
   ],
@@ -131,6 +132,7 @@
     "364",
     "366",
     "369",
+    "376",
     "381",
     "386",
     "404",
@@ -314,81 +316,65 @@
       "questId": "644",
       "codes": [
         "Cs1"
-      ],
-      "supplemented": true
+      ]
     },
     {
       "questId": "652",
       "codes": [
         "C2"
-      ],
-      "supplemented": true
+      ]
     },
     {
       "questId": "867",
       "codes": [
         "2611Cw3"
-      ],
-      "supplemented": false
+      ]
     },
     {
       "questId": "1017",
       "codes": [
         "2409B1"
-      ],
-      "supplemented": false
+      ]
     },
     {
       "questId": "1036",
       "codes": [
         "2507C1"
-      ],
-      "supplemented": false
+      ]
     },
     {
       "questId": "1143",
       "codes": [
         "2409B1"
-      ],
-      "supplemented": false
+      ]
     },
     {
       "questId": "1155",
       "codes": [
         "2508B1"
-      ],
-      "supplemented": false
+      ]
     },
     {
       "questId": "1158",
       "codes": [
         "2412B5"
-      ],
-      "supplemented": true
+      ]
     }
   ],
-  "audit": {
-    "source": "TsunKit",
-    "url": "https://tsunkit.net/quests",
-    "modified": "2026-11-26",
-    "conflictCount": 88,
-    "supplementCount": 4,
-    "note": "Derived audit/conflict/supplement snippets only; not the full TsunKit database. TsunKit data has no confirmed redistribution license; see README."
-  },
   "warnings": [
     {
-      "type": "supplemented-prerequisite",
+      "type": "unresolved-prerequisite",
       "questIds": [
         "644"
       ],
-      "message": "任务 644 使用了 TsunKit 备用前置关系：643。"
+      "message": "任务 644 的前置编号 Cs1 在上游数据中不存在，已保留为警告，不生成虚假节点。"
     },
     {
-      "type": "supplemented-prerequisite",
+      "type": "unresolved-prerequisite",
       "questIds": [
         "652"
       ],
-      "message": "任务 652 使用了 TsunKit 备用前置关系：303, 604, 648。"
+      "message": "任务 652 的前置编号 C2 在上游数据中不存在，已保留为警告，不生成虚假节点。"
     },
     {
       "type": "unresolved-prerequisite",
@@ -403,13 +389,6 @@
         "1017"
       ],
       "message": "任务 1017 的前置编号 2409B1 在上游数据中不存在，已保留为警告，不生成虚假节点。"
-    },
-    {
-      "type": "supplemented-prerequisite",
-      "questIds": [
-        "1019"
-      ],
-      "message": "任务 1019 使用了 TsunKit 备用前置关系：376。"
     },
     {
       "type": "unresolved-prerequisite",
@@ -433,11 +412,11 @@
       "message": "任务 1155 的前置编号 2508B1 在上游数据中不存在，已保留为警告，不生成虚假节点。"
     },
     {
-      "type": "supplemented-prerequisite",
+      "type": "unresolved-prerequisite",
       "questIds": [
         "1158"
       ],
-      "message": "任务 1158 使用了 TsunKit 备用前置关系：317。"
+      "message": "任务 1158 的前置编号 2412B5 在上游数据中不存在，已保留为警告，不生成虚假节点。"
     }
   ]
 }

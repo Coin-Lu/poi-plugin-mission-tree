@@ -73,7 +73,7 @@ interface ViewTransform {
   scale: number
 }
 
-const ARROW_SOURCES = ['data', 'supplement'] as const
+const ARROW_SOURCES = ['data'] as const
 const ARROW_RELATION_COLORS = {
   incoming: 'var(--mt-edge-incoming)',
   outgoing: 'var(--mt-edge-outgoing)',
@@ -422,17 +422,6 @@ export const GraphView = forwardRef<GraphViewHandle, GraphViewProps>(function Gr
             orient="auto-start-reverse"
           >
             <path d="M0,0 L8,4 L0,8 z" fill="var(--mt-edge-default)" />
-          </marker>
-          <marker
-            id="mt-arrow-supplement"
-            viewBox="0 0 8 8"
-            refX="7"
-            refY="4"
-            markerWidth="7"
-            markerHeight="7"
-            orient="auto-start-reverse"
-          >
-            <path d="M0,0 L8,4 L0,8 z" fill="var(--mt-edge-supplement)" />
           </marker>
           <marker
             id="mt-arrow-user"
