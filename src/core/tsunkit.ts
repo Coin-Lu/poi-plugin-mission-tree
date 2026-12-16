@@ -11,6 +11,7 @@ import { readStorage, removeStorage, writeStorage } from './storage.ts'
 export const TSUNKIT_STORAGE_KEY = 'poi-plugin-mission-tree:tsunkit:v1'
 export const TSUNKIT_MAX_FILE_BYTES = 2_000_000
 export const TSUNKIT_ICON_BASE = 'https://tsunkit.net/api/assets/images'
+export const TSUNKIT_JSON_URL = 'https://tsunkit.net/api/quests/quests/ja?modified=0'
 
 const MAX_QUESTS = 5_000
 const MAX_REWARD_ENTRIES = 100
