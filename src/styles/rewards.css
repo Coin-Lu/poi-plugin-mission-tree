@@ -232,6 +232,11 @@
 
 
 /* reward picker dialog */
+.mt-modal.mt-reward-dialog,
+.mt-modal.mt-reward-dialog .bp6-dialog-header {
+  background-color: var(--mt-reward-dialog-bg) !important;
+}
+
 .mt-modal-body.mt-reward-dialog-body {
   box-sizing: border-box;
   display: flex;
@@ -263,18 +268,18 @@
   flex: 0 0 180px;
   flex-direction: column;
   gap: 3px;
+  min-height: 0;
   overflow-y: auto;
-  padding-right: 4px;
   border-right: 1px solid var(--mt-line);
 }
 
 .mt-reward-group-btn {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   width: 100%;
-  padding: 5px 8px;
+  min-height: 30px;
+  padding: 6px 8px;
   border: 1px solid transparent;
   border-radius: 5px;
   background: transparent;
@@ -289,17 +294,22 @@
 }
 
 .mt-reward-group-btn.is-active {
-  border-color: var(--mt-accent);
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
   background: var(--mt-selected-bg);
+  color: var(--mt-reward-selected-text);
 }
 
 .mt-reward-group-name {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .mt-reward-group-count {
+  flex: 0 0 auto;
   color: var(--mt-muted);
   font-size: 9.5px;
 }
