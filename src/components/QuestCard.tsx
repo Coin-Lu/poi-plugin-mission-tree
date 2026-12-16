@@ -8,6 +8,7 @@ import { provenanceLines } from '../core/provenance.ts'
 import { QuestDetailBody } from './QuestDetailBody.tsx'
 import { HighlightText } from './HighlightText.tsx'
 import { HelpTip } from './HelpTip.tsx'
+import { QuestDiffIndicator } from './QuestDiffIndicator.tsx'
 import { RelationPopover } from './QuestRelationTip.tsx'
 import { QuestStatusOrProgress } from './QuestStatusOrProgress.tsx'
 import { TrackStar } from './TrackStar.tsx'
@@ -155,6 +156,7 @@ function QuestCardView(props: QuestCardProps): React.ReactElement {
                 />
               </span>
               <HelpTip label="任务来源与可信度" lines={provenanceLines(node, status.resetMonth)} />
+              <QuestDiffIndicator node={node} onOpen={props.onOpenChain} />
             </span>
             <span
               className="mt-card-name"

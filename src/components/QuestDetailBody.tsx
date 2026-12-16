@@ -4,7 +4,6 @@ import type { QuestProgress } from '../core/progress.ts'
 import { getTsunKitQuest } from '../core/tsunkit.ts'
 import { ManualStatusEditor } from './ManualStatusEditor.tsx'
 import { RewardList } from './RewardList.tsx'
-import { TsunKitPrereqDiff } from './TsunKitPrereqDiff.tsx'
 import { QuestRelationSection } from './QuestRelations.tsx'
 import { rewardHelpLines } from '../core/rewardMeta.ts'
 import { HelpTip } from './HelpTip.tsx'
@@ -98,34 +97,6 @@ export function QuestDetailBody(props: QuestDetailBodyProps): React.ReactElement
           </div>
         )}
       </section>
-
-      {node.dataWarning ? <div className="mt-warning">{node.dataWarning}</div> : null}
-      {node.unresolvedPrerequisites?.length ? (
-        <div className="mt-warning">
-          未解析的前置编号：{node.unresolvedPrerequisites.join('、')}。这些前置不会生成假节点，也不会被猜测。
-        </div>
-      ) : null}
-      {tsunkitQuest ? (
-        <TsunKitPrereqDiff
-          graph={graph}
-          current={node.prerequisites}
-          tsunkit={tsunkitQuest.prereqs}
-          onOpen={props.onOpen}
-        />
-      ) : node.altPrerequisites ? (
-        <div className="mt-info">
-          其他数据源记录了不同前置（{node.altPrerequisites.source}，{node.altPrerequisites.modified}）：
-          {node.altPrerequisites.ids.map((id) => {
-            const target = graph.nodes.get(id)
-            return (
-              <button key={id} type="button" className="mt-link" onClick={() => props.onOpen(id)}>
-                {target?.wikiId || id}
-              </button>
-            )
-          })}
-          。当前仅作为冲突提示，不自动合并。
-        </div>
-      ) : null}
 
       <QuestRelationSection
         nodeId={node.id}

@@ -107,6 +107,7 @@ test('the quest list mounts no popovers before they are used', { skip: canHook ?
   const tags = (html.match(/mt-card-tag-relation/g) || []).length
   assert.ok(tags >= 100, `expected relation tags in the render, got ${tags}`)
   assert.equal((html.match(/mt-help-trigger/g) || []).length, quests.length)
+  assert.ok((html.match(/mt-diff-trigger/g) || []).length > 0)
   assert.equal((html.match(/popover/g) || []).length, 0)
   assert.equal((html.match(/mt-hover-preview/g) || []).length, 0)
 })
