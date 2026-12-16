@@ -70,6 +70,10 @@ export interface EquipmentTypeInfo {
   type: number
   /** Game equipment icon id (`api_type[3]`). */
   icon: number
+  /** Simplified Chinese equipment name from kcanotify translations. */
+  name?: string
+  /** English equipment name from kcanotify translations. */
+  nameEn?: string
 }
 
 export interface TsunKitImport {

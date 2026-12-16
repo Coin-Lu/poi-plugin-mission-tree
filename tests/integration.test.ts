@@ -13,7 +13,10 @@ const dataPath = fileURLToPath(new URL('../data/quests.json', import.meta.url))
 const raw = JSON.parse(readFileSync(dataPath, 'utf8')) as RawQuestData
 const equipTypes = JSON.parse(
   readFileSync(fileURLToPath(new URL('../data/equip-types.json', import.meta.url)), 'utf8')
-) as { schemaVersion: number; equipment: Record<string, { type: number; icon: number }> }
+) as {
+  schemaVersion: number
+  equipment: Record<string, { type: number; icon: number; name?: string; nameEn?: string }>
+}
 
 test('data builder reads upstream sources without quest-info-2', () => {
   const script = readFileSync(
@@ -23,13 +26,20 @@ test('data builder reads upstream sources without quest-info-2', () => {
   assert.equal(script.includes('poi-plugin-quest-info-2'), false)
   assert.equal(script.includes('QUEST_INFO_DIR'), false)
   assert.equal(raw.meta?.dataSources?.kcwiki?.startsWith('https://raw.githubusercontent.com/kcwikizh/kcQuests/'), true)
-  assert.equal(raw.meta?.dataSources?.kcwikiEquip?.startsWith('https://raw.githubusercontent.com/kcwikizh/kcQuests/'), true)
   assert.equal(raw.meta?.dataSources?.kcanotify?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
+  assert.equal(raw.meta?.dataSources?.kcanotifyApiStart2?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
+  assert.equal(raw.meta?.dataSources?.kcanotifyItemsScn?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
+  assert.equal(raw.meta?.dataSources?.kcanotifyItemsEn?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
 })
 
-test('generated equipment type map matches the kcwiki commit', () => {
+test('generated equipment type map matches the kcanotify data version', () => {
   assert.equal(equipTypes.schemaVersion, 1)
-  assert.deepEqual(equipTypes.equipment['1'], { type: 1, icon: 1 })
+  assert.deepEqual(equipTypes.equipment['1'], {
+    type: 1,
+    icon: 1,
+    name: '12cm单装炮',
+    nameEn: '12cm Single Gun Mount',
+  })
   assert.equal(raw.meta?.counts?.equipment, Object.keys(equipTypes.equipment).length)
 })
 

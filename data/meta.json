@@ -1,14 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-14T18:12:01.090Z",
+  "generatedAt": "2026-12-16T19:30:00.185Z",
   "dataVersions": {
-    "kcwiki": "9862d0e79da9f52c31822e21221b5087f6dd7bcf",
+    "kcwiki": "209bd7ac6db392e3bfc72f42b79034e0dfef2901",
     "kcanotify": "2026112501"
   },
   "dataSources": {
-    "kcwiki": "https://raw.githubusercontent.com/kcwikizh/kcQuests/9862d0e79da9f52c31822e21221b5087f6dd7bcf/quests-scn.json",
-    "kcwikiEquip": "https://raw.githubusercontent.com/kcwikizh/kcQuests/9862d0e79da9f52c31822e21221b5087f6dd7bcf/equip.json",
-    "kcanotify": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/quests-scn.json"
+    "kcwiki": "https://raw.githubusercontent.com/kcwikizh/kcQuests/209bd7ac6db392e3bfc72f42b79034e0dfef2901/quests-scn.json",
+    "kcanotify": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/quests-scn.json",
+    "kcanotifyApiStart2": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/api_start2",
+    "kcanotifyItemsScn": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/items-scn.json",
+    "kcanotifyItemsEn": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/items-en.json"
   },
   "counts": {
     "nodes": 652,
@@ -19,7 +21,7 @@
     "withRewards": 652,
     "unresolvedQuests": 5,
     "supplementedQuests": 4,
-    "equipment": 767
+    "equipment": 585
   },
   "frequencies": {
     "single": 507,
