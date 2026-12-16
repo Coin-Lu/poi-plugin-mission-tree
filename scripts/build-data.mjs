@@ -35,6 +35,8 @@ const KCANOTIFY_DATA_URL = `${KCANOTIFY_RAW_URL}/files/quests-scn.json`
 const KCANOTIFY_API_START2_URL = `${KCANOTIFY_RAW_URL}/api_start2`
 const KCANOTIFY_ITEMS_SCN_URL = `${KCANOTIFY_RAW_URL}/files/items-scn.json`
 const KCANOTIFY_ITEMS_EN_URL = `${KCANOTIFY_RAW_URL}/files/items-en.json`
+const KCANOTIFY_USEITEMS_SCN_URL = `${KCANOTIFY_RAW_URL}/files/useitems-scn.json`
+const KCANOTIFY_USEITEMS_EN_URL = `${KCANOTIFY_RAW_URL}/files/useitems-en.json`
 
 function readJson(file) {
   try {
@@ -211,6 +213,8 @@ async function main() {
   const kcanotifyStart2 = await fetchGzipJson(KCANOTIFY_API_START2_URL)
   const equipNamesScn = await fetchJson(KCANOTIFY_ITEMS_SCN_URL)
   const equipNamesEn = await fetchJson(KCANOTIFY_ITEMS_EN_URL)
+  const useItemNamesScn = await fetchJson(KCANOTIFY_USEITEMS_SCN_URL)
+  const useItemNamesEn = await fetchJson(KCANOTIFY_USEITEMS_EN_URL)
   const auditPath = path.join(__dirname, 'tsunkit-audit.json')
   const audit = fs.existsSync(auditPath) ? readJson(auditPath) : null
 
@@ -242,6 +246,27 @@ async function main() {
   }
   if (!Object.keys(equipmentTypes).length) {
     throw new Error('kcanotify api_start2 has no usable equipment type entries')
+  }
+
+  const useItems = {}
+  const useitems = Array.isArray(kcanotifyStart2?.api_data?.api_mst_useitem)
+    ? kcanotifyStart2.api_data.api_mst_useitem
+    : []
+  for (const entry of useitems) {
+    const itemId = Number(entry?.api_id)
+    const japaneseName = String(entry?.api_name || '').trim()
+    if (!Number.isInteger(itemId) || itemId <= 0 || !japaneseName) continue
+    const scnName =
+      typeof useItemNamesScn[japaneseName] === 'string' ? useItemNamesScn[japaneseName].trim() : ''
+    const enName =
+      typeof useItemNamesEn[japaneseName] === 'string' ? useItemNamesEn[japaneseName].trim() : ''
+    useItems[String(itemId)] = {
+      ...(scnName ? { name: scnName } : {}),
+      ...(enName ? { nameEn: enName } : {}),
+    }
+  }
+  if (!Object.keys(useItems).length) {
+    throw new Error('kcanotify api_start2 has no usable useitem entries')
   }
 
   const ids = new Set([...Object.keys(kcwiki), ...Object.keys(kcanotify)])
@@ -440,6 +465,8 @@ async function main() {
       kcanotifyApiStart2: KCANOTIFY_API_START2_URL,
       kcanotifyItemsScn: KCANOTIFY_ITEMS_SCN_URL,
       kcanotifyItemsEn: KCANOTIFY_ITEMS_EN_URL,
+      kcanotifyUseitemsScn: KCANOTIFY_USEITEMS_SCN_URL,
+      kcanotifyUseitemsEn: KCANOTIFY_USEITEMS_EN_URL,
     },
     counts: {
       nodes: nodes.length,
@@ -451,6 +478,7 @@ async function main() {
       unresolvedQuests: unresolvedRecords.filter((entry) => !entry.supplemented).length,
       supplementedQuests: auditSupplements.length,
       equipment: Object.keys(equipmentTypes).length,
+      useitems: Object.keys(useItems).length,
     },
     frequencies: frequencyTotals,
     categories: categoryTotals,
@@ -490,6 +518,16 @@ async function main() {
       Object.entries(equipmentTypes).sort(([a], [b]) => Number(a) - Number(b))
     ),
   }
+
+  const useItemPayload = {
+    schemaVersion: 1,
+    generatedAt: meta.generatedAt,
+    dataVersion: kcanotifyVersion,
+    source: meta.dataSources.kcanotifyApiStart2,
+    useitems: Object.fromEntries(
+      Object.entries(useItems).sort(([a], [b]) => Number(a) - Number(b))
+    ),
+  }
   fs.mkdirSync(path.join(projectRoot, 'data'), { recursive: true })
   fs.writeFileSync(path.join(projectRoot, 'data', 'quests.json'), JSON.stringify(payload) + '\n')
   fs.writeFileSync(
@@ -500,8 +538,12 @@ async function main() {
     path.join(projectRoot, 'data', 'equip-types.json'),
     JSON.stringify(equipPayload) + '\n'
   )
+  fs.writeFileSync(
+    path.join(projectRoot, 'data', 'useitems.json'),
+    JSON.stringify(useItemPayload) + '\n'
+  )
   console.log(
-    `Wrote ${nodes.length} quests, ${edges.length} edges, ${warnings.length} warnings, ${Object.keys(equipmentTypes).length} equipment type mappings to data/`
+    `Wrote ${nodes.length} quests, ${edges.length} edges, ${warnings.length} warnings, ${Object.keys(equipmentTypes).length} equipment type mappings, ${Object.keys(useItems).length} useitem mappings to data/`
   )
 }
 

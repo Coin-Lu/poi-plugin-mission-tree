@@ -262,3 +262,51 @@ test('equipment reward names use simplified Chinese and English names from equip
     'equipment:529',
   ])
 })
+
+test('inventory reward names use translated names from useitem data', () => {
+  const catalog = buildRewardCatalog(
+    {
+      schemaVersion: 1,
+      modified: null,
+      importedAt: 1,
+      fileName: 'useitems.json',
+      total: 1,
+      quests: {
+        '202': {
+          prereqs: [],
+          rewards: {
+            other: [
+              {
+                kind: 'grant',
+                item: {
+                  category: 'inventory',
+                  id: 50,
+                  name: '応急修理要員',
+                  nameEn: 'Raw English Name',
+                },
+              },
+            ],
+          },
+        },
+      },
+    },
+    {},
+    ['202'],
+    {
+      '50': {
+        name: '应急修理要员',
+        nameEn: 'Repair Team',
+      },
+    }
+  )
+  const item = catalog.byKey.get('inventory:50')
+  assert.ok(item)
+  assert.equal(item.name, '应急修理要员')
+  assert.equal(item.nameEn, 'Repair Team')
+  assert.deepEqual(searchRewardCatalog(catalog, '应急修理').map((entry) => entry.key), [
+    'inventory:50',
+  ])
+  assert.deepEqual(searchRewardCatalog(catalog, 'Repair Team').map((entry) => entry.key), [
+    'inventory:50',
+  ])
+})

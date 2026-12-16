@@ -17,6 +17,14 @@ const equipTypes = JSON.parse(
   schemaVersion: number
   equipment: Record<string, { type: number; icon: number; name?: string; nameEn?: string }>
 }
+const useItems = JSON.parse(
+  readFileSync(fileURLToPath(new URL('../data/useitems.json', import.meta.url)), 'utf8')
+) as {
+  schemaVersion: number
+  dataVersion: string
+  source: string
+  useitems: Record<string, { name?: string; nameEn?: string }>
+}
 
 test('data builder reads upstream sources without quest-info-2', () => {
   const script = readFileSync(
@@ -30,6 +38,8 @@ test('data builder reads upstream sources without quest-info-2', () => {
   assert.equal(raw.meta?.dataSources?.kcanotifyApiStart2?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
   assert.equal(raw.meta?.dataSources?.kcanotifyItemsScn?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
   assert.equal(raw.meta?.dataSources?.kcanotifyItemsEn?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
+  assert.equal(raw.meta?.dataSources?.kcanotifyUseitemsScn?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
+  assert.equal(raw.meta?.dataSources?.kcanotifyUseitemsEn?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
 })
 
 test('generated equipment type map matches the kcanotify data version', () => {
@@ -41,6 +51,17 @@ test('generated equipment type map matches the kcanotify data version', () => {
     nameEn: '12cm Single Gun Mount',
   })
   assert.equal(raw.meta?.counts?.equipment, Object.keys(equipTypes.equipment).length)
+})
+
+test('generated useitem map matches the kcanotify translations', () => {
+  assert.equal(useItems.schemaVersion, 1)
+  assert.ok(useItems.dataVersion)
+  assert.match(useItems.source, /kcanotify-gamedata\/master\/api_start2$/)
+  assert.deepEqual(useItems.useitems['3'], {
+    name: '开发资材',
+    nameEn: 'Development Material',
+  })
+  assert.equal(raw.meta?.counts?.useitems, Object.keys(useItems.useitems).length)
 })
 
 test('generated dataset has expected real-data shape', () => {

@@ -7,6 +7,7 @@ import type {
   TsunKitRewardItem,
   TsunKitRewards,
   EquipmentTypeInfo,
+  UseItemInfo,
 } from '../types.ts'
 import {
   equipCategoryLabel,
@@ -14,6 +15,7 @@ import {
   equipmentName,
   equipmentNameEn,
 } from './equipTypes.ts'
+import { useItemName, useItemNameEn } from './useItems.ts'
 import { rewardCategoryLabel } from './rewardMeta.ts'
 
 export interface RewardCatalog {
@@ -53,6 +55,39 @@ function equipInfoFor(
   return equipTypes[String(item.id)]
 }
 
+function useItemInfoFor(
+  item: Pick<TsunKitRewardItem, 'category' | 'id'>,
+  useItems: Readonly<Record<string, UseItemInfo>> | undefined
+): UseItemInfo | undefined {
+  if (item.category !== 'inventory' || item.id === undefined || !useItems) return undefined
+  return useItems[String(item.id)]
+}
+
+function rewardItemName(
+  item: Pick<TsunKitRewardItem, 'category' | 'id' | 'name'>,
+  equipTypes: Readonly<Record<string, EquipmentTypeInfo>>,
+  useItems?: Readonly<Record<string, UseItemInfo>>
+): string {
+  if (item.category === 'equipment') return equipmentName(equipInfoFor(item, equipTypes), item.name)
+  if (item.category === 'inventory') return useItemName(useItemInfoFor(item, useItems), item.name)
+  return item.name
+}
+
+function rewardItemNameEn(
+  item: Pick<TsunKitRewardItem, 'category' | 'id' | 'name' | 'nameEn'>,
+  equipTypes: Readonly<Record<string, EquipmentTypeInfo>>,
+  useItems?: Readonly<Record<string, UseItemInfo>>
+): string | undefined {
+  const fallback = item.nameEn?.trim()
+  if (item.category === 'equipment') {
+    return equipmentNameEn(equipInfoFor(item, equipTypes), fallback)
+  }
+  if (item.category === 'inventory') {
+    return useItemNameEn(useItemInfoFor(item, useItems), fallback)
+  }
+  return fallback
+}
+
 function rewardItemEquipCategory(
   item: Pick<TsunKitRewardItem, 'category' | 'id'>,
   equipTypes: Readonly<Record<string, EquipmentTypeInfo>>
@@ -64,15 +99,15 @@ function rewardItemEquipCategory(
 
 export function rewardSelectionFromItem(
   item: Pick<TsunKitRewardItem, 'category' | 'id' | 'name'>,
-  equipTypes: Readonly<Record<string, EquipmentTypeInfo>>
+  equipTypes: Readonly<Record<string, EquipmentTypeInfo>>,
+  useItems?: Readonly<Record<string, UseItemInfo>>
 ): RewardSelection {
-  const equipInfo = equipInfoFor(item, equipTypes)
   const equipCategoryId = rewardItemEquipCategory(item, equipTypes)
   return {
     key: rewardItemKey(item),
     category: item.category,
     ...(item.id !== undefined ? { id: item.id } : {}),
-    name: item.category === 'equipment' ? equipmentName(equipInfo, item.name) : item.name,
+    name: rewardItemName(item, equipTypes, useItems),
     ...(equipCategoryId !== undefined ? { equipCategoryId } : {}),
   }
 }
@@ -165,7 +200,8 @@ function sortCatalogItems(a: RewardCatalogItem, b: RewardCatalogItem): number {
 export function buildRewardCatalog(
   tsunkit: TsunKitImport | null,
   equipTypes: Readonly<Record<string, EquipmentTypeInfo>>,
-  knownQuestIds?: Iterable<string>
+  knownQuestIds?: Iterable<string>,
+  useItems?: Readonly<Record<string, UseItemInfo>>
 ): RewardCatalog {
   const groups = new Map<string, GroupDraft>()
   if (!tsunkit) return { groups: [], items: [], byKey: new Map() }
@@ -179,13 +215,8 @@ export function buildRewardCatalog(
       const rawName = rawItem.name.trim()
       if (!rawName) return
       const key = rewardItemKey(rawItem)
-      const equipInfo = equipInfoFor(rawItem, equipTypes)
-      const name =
-        rawItem.category === 'equipment' ? equipmentName(equipInfo, rawName) : rawName
-      const nameEn =
-        rawItem.category === 'equipment'
-          ? equipmentNameEn(equipInfo, rawItem.nameEn?.trim())
-          : rawItem.nameEn?.trim()
+      const name = rewardItemName(rawItem, equipTypes, useItems)
+      const nameEn = rewardItemNameEn(rawItem, equipTypes, useItems)
       const equipCategoryId = rewardItemEquipCategory(rawItem, equipTypes)
       let groupId: string
       let label: string

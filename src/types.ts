@@ -76,6 +76,13 @@ export interface EquipmentTypeInfo {
   nameEn?: string
 }
 
+export interface UseItemInfo {
+  /** Simplified Chinese useitem name from kcanotify translations. */
+  name?: string
+  /** English useitem name from kcanotify translations. */
+  nameEn?: string
+}
+
 export interface TsunKitImport {
   schemaVersion: 1
   modified: string | null
