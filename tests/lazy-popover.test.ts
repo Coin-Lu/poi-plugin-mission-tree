@@ -86,6 +86,8 @@ test('the quest list mounts no popovers before they are used', { skip: canHook ?
         manualStatuses: {},
         progressByQuest: {},
         tsunkit: null,
+        equipTypes: {},
+        useItems: {},
         trackedIds: new Set<string>(),
         onToggleTracking: noop,
         onSetStatus: noop,

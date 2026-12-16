@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSelector } from 'react-redux'
 import questData from '../data/quests.json'
 import equipTypesData from '../data/equip-types.json'
+import useItemsData from '../data/useitems.json'
 import type {
   ChainMode,
   EquipmentTypeInfo,
@@ -10,6 +11,7 @@ import type {
   QuestDataset,
   QuestStatus,
   RawQuestData,
+  UseItemInfo,
 } from './types.ts'
 import { PACKAGE_NAME } from './constants.ts'
 import { PLUGIN_STYLESHEET_HREF } from './stylesheet.ts'
@@ -49,6 +51,9 @@ const DATASET: QuestDataset = parseQuestData(questData as unknown as RawQuestDat
 const EQUIP_TYPES: Readonly<Record<string, EquipmentTypeInfo>> = (
   equipTypesData as unknown as { equipment: Record<string, EquipmentTypeInfo> }
 ).equipment
+const USE_ITEMS: Readonly<Record<string, UseItemInfo>> = (
+  useItemsData as unknown as { useitems: Record<string, UseItemInfo> }
+).useitems
 
 type RouteState =
   | { view: 'list' }
@@ -306,6 +311,7 @@ export function App(): React.ReactElement {
       progressByQuest={questProgress}
       tsunkit={tsunkit}
       equipTypes={EQUIP_TYPES}
+      useItems={USE_ITEMS}
       trackedIds={trackedSet}
       onToggleTracking={handleToggleTracking}
       onSetStatus={handleSetStatus}

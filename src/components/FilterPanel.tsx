@@ -77,11 +77,11 @@ export function FilterPanel(props: FilterPanelProps): React.ReactElement {
     onUpdate,
     onReset,
   } = props
-  const { graph, tsunkit, equipTypes } = useQuestWorkspace()
+  const { graph, tsunkit, equipTypes, useItems } = useQuestWorkspace()
   const [rewardPickerOpen, setRewardPickerOpen] = useState(false)
   const rewardCatalog = useMemo(
-    () => buildRewardCatalog(tsunkit, equipTypes, graph.nodes.keys()),
-    [tsunkit, equipTypes, graph]
+    () => buildRewardCatalog(tsunkit, equipTypes, graph.nodes.keys(), useItems),
+    [tsunkit, equipTypes, graph, useItems]
   )
   const rewardStatus = useMemo(
     () => rewardFilterStatus(tsunkit, rewardCatalog),

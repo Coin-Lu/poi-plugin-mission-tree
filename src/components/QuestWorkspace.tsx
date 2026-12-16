@@ -1,5 +1,12 @@
 import React, { createContext, useContext, useMemo } from 'react'
-import type { EquipmentTypeInfo, QuestGraph, QuestStatus, StatusInfo, TsunKitImport } from '../types.ts'
+import type {
+  EquipmentTypeInfo,
+  QuestGraph,
+  QuestStatus,
+  StatusInfo,
+  TsunKitImport,
+  UseItemInfo,
+} from '../types.ts'
 import type { QuestProgress } from '../core/progress.ts'
 
 export interface QuestWorkspaceValue {
@@ -9,6 +16,7 @@ export interface QuestWorkspaceValue {
   progressByQuest: Record<string, QuestProgress>
   tsunkit: TsunKitImport | null
   equipTypes: Readonly<Record<string, EquipmentTypeInfo>>
+  useItems: Readonly<Record<string, UseItemInfo>>
   trackedIds: ReadonlySet<string>
   onToggleTracking: (id: string) => void
   onSetStatus: (id: string, status: QuestStatus | null) => void
@@ -27,6 +35,7 @@ export function QuestWorkspaceProvider(
     progressByQuest,
     tsunkit,
     equipTypes,
+    useItems,
     trackedIds,
     onToggleTracking,
     onSetStatus,
@@ -41,6 +50,7 @@ export function QuestWorkspaceProvider(
       progressByQuest,
       tsunkit,
       equipTypes,
+      useItems,
       trackedIds,
       onToggleTracking,
       onSetStatus,
@@ -53,6 +63,7 @@ export function QuestWorkspaceProvider(
       progressByQuest,
       tsunkit,
       equipTypes,
+      useItems,
       trackedIds,
       onToggleTracking,
       onSetStatus,

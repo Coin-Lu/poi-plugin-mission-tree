@@ -31,6 +31,7 @@ export function QuestDetailBody(props: QuestDetailBodyProps): React.ReactElement
     progressByQuest,
     tsunkit,
     equipTypes,
+    useItems,
     onSetStatus,
     onRestore,
   } = useQuestWorkspace()
@@ -86,7 +87,7 @@ export function QuestDetailBody(props: QuestDetailBodyProps): React.ReactElement
           />
         </div>
         {tsunkitQuest?.rewards ? (
-          <RewardList rewards={tsunkitQuest.rewards} equipTypes={equipTypes} />
+          <RewardList rewards={tsunkitQuest.rewards} equipTypes={equipTypes} useItems={useItems} />
         ) : (
           <div className="mt-detail-plain-text">
             {node.rewards ? (
