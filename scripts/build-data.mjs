@@ -5,7 +5,7 @@
  * Primary source:
  *   https://github.com/kcwikizh/kcQuests (Simplified Chinese quest data)
  *   https://github.com/antest1/kcanotify-gamedata (fallback for quests missing
- *   from kcwiki)
+ *   from kcwiki; equipment types and localized names)
  *
  * Optional audit source:
  *   scripts/tsunkit-audit.json (small supplement/conflict snippets derived from
@@ -21,6 +21,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const projectRoot = path.resolve(__dirname, '..')
@@ -31,6 +32,9 @@ const KCANOTIFY_RAW_URL =
   'https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master'
 const KCANOTIFY_INFO_URL = `${KCANOTIFY_RAW_URL}/KCAINFO`
 const KCANOTIFY_DATA_URL = `${KCANOTIFY_RAW_URL}/files/quests-scn.json`
+const KCANOTIFY_API_START2_URL = `${KCANOTIFY_RAW_URL}/api_start2`
+const KCANOTIFY_ITEMS_SCN_URL = `${KCANOTIFY_RAW_URL}/files/items-scn.json`
+const KCANOTIFY_ITEMS_EN_URL = `${KCANOTIFY_RAW_URL}/files/items-en.json`
 
 function readJson(file) {
   try {
@@ -52,6 +56,21 @@ async function fetchText(url) {
 
 async function fetchJson(url) {
   return JSON.parse(await fetchText(url))
+}
+
+async function fetchGzipJson(url) {
+  const response = await fetch(url, {
+    headers: { 'user-agent': 'poi-plugin-mission-tree-data-builder' },
+  })
+  if (!response.ok) {
+    throw new Error(`Fetch failed: ${url} (${response.status} ${response.statusText})`)
+  }
+  const buffer = Buffer.from(await response.arrayBuffer())
+  const text =
+    buffer[0] === 0x1f && buffer[1] === 0x8b
+      ? gunzipSync(buffer).toString('utf8')
+      : buffer.toString('utf8')
+  return JSON.parse(text)
 }
 
 // Quest category is not part of kcwiki/kcanotify quest objects. The wiki code
@@ -188,24 +207,41 @@ async function main() {
   const kcanotifyVersion = String(kcanotifyInfo?.kcadata_version || 'unknown')
 
   const kcwiki = await fetchJson(`${KCWIKI_RAW_URL}/${kcwikiVersion}/quests-scn.json`)
-  const kcwikiEquip = await fetchJson(`${KCWIKI_RAW_URL}/${kcwikiVersion}/equip.json`)
   const kcanotify = await fetchJson(KCANOTIFY_DATA_URL)
+  const kcanotifyStart2 = await fetchGzipJson(KCANOTIFY_API_START2_URL)
+  const equipNamesScn = await fetchJson(KCANOTIFY_ITEMS_SCN_URL)
+  const equipNamesEn = await fetchJson(KCANOTIFY_ITEMS_EN_URL)
   const auditPath = path.join(__dirname, 'tsunkit-audit.json')
   const audit = fs.existsSync(auditPath) ? readJson(auditPath) : null
 
   const equipmentTypes = {}
-  for (const entry of Array.isArray(kcwikiEquip) ? kcwikiEquip : []) {
-    const equipmentId = Number(entry?.id)
-    const rawType = Array.isArray(entry?.type) ? entry.type : []
+  const slotitems = Array.isArray(kcanotifyStart2?.api_data?.api_mst_slotitem)
+    ? kcanotifyStart2.api_data.api_mst_slotitem
+    : []
+  for (const entry of slotitems) {
+    const equipmentId = Number(entry?.api_id)
+    const rawType = Array.isArray(entry?.api_type) ? entry.api_type : []
     const typeId = Number(rawType[2])
     const iconId = Number(rawType[3])
+    // Enemy equipment shares the master list with sort number 0; only player
+    // equipment is usable as a quest reward.
+    const sortNo = Number(entry?.api_sortno)
     if (!Number.isInteger(equipmentId) || equipmentId <= 0) continue
+    if (!Number.isInteger(sortNo) || sortNo <= 0) continue
     if (!Number.isInteger(typeId) || typeId <= 0) continue
     if (!Number.isInteger(iconId) || iconId < 0) continue
-    equipmentTypes[String(equipmentId)] = { type: typeId, icon: iconId }
+    const japaneseName = String(entry?.api_name || '').trim()
+    const scnName = typeof equipNamesScn[japaneseName] === 'string' ? equipNamesScn[japaneseName].trim() : ''
+    const enName = typeof equipNamesEn[japaneseName] === 'string' ? equipNamesEn[japaneseName].trim() : ''
+    equipmentTypes[String(equipmentId)] = {
+      type: typeId,
+      icon: iconId,
+      ...(scnName ? { name: scnName } : {}),
+      ...(enName ? { nameEn: enName } : {}),
+    }
   }
   if (!Object.keys(equipmentTypes).length) {
-    throw new Error('kcwiki equip.json has no usable equipment type entries')
+    throw new Error('kcanotify api_start2 has no usable equipment type entries')
   }
 
   const ids = new Set([...Object.keys(kcwiki), ...Object.keys(kcanotify)])
@@ -400,8 +436,10 @@ async function main() {
     },
     dataSources: {
       kcwiki: `${KCWIKI_RAW_URL}/${kcwikiVersion}/quests-scn.json`,
-      kcwikiEquip: `${KCWIKI_RAW_URL}/${kcwikiVersion}/equip.json`,
       kcanotify: KCANOTIFY_DATA_URL,
+      kcanotifyApiStart2: KCANOTIFY_API_START2_URL,
+      kcanotifyItemsScn: KCANOTIFY_ITEMS_SCN_URL,
+      kcanotifyItemsEn: KCANOTIFY_ITEMS_EN_URL,
     },
     counts: {
       nodes: nodes.length,
@@ -446,8 +484,8 @@ async function main() {
   const equipPayload = {
     schemaVersion: 1,
     generatedAt: meta.generatedAt,
-    dataVersion: kcwikiVersion,
-    source: meta.dataSources.kcwikiEquip,
+    dataVersion: kcanotifyVersion,
+    source: meta.dataSources.kcanotifyApiStart2,
     equipment: Object.fromEntries(
       Object.entries(equipmentTypes).sort(([a], [b]) => Number(a) - Number(b))
     ),
