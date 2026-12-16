@@ -8,7 +8,12 @@ import type {
   TsunKitRewards,
   EquipmentTypeInfo,
 } from '../types.ts'
-import { equipCategoryLabel, equipmentCategoryId } from './equipTypes.ts'
+import {
+  equipCategoryLabel,
+  equipmentCategoryId,
+  equipmentName,
+  equipmentNameEn,
+} from './equipTypes.ts'
 import { rewardCategoryLabel } from './rewardMeta.ts'
 
 export interface RewardCatalog {
@@ -40,28 +45,34 @@ export function rewardItemKey(item: Pick<TsunKitRewardItem, 'category' | 'id' | 
   return `${item.category}:name:${normalizeName(item.name)}`
 }
 
+function equipInfoFor(
+  item: Pick<TsunKitRewardItem, 'category' | 'id'>,
+  equipTypes: Readonly<Record<string, EquipmentTypeInfo>>
+): EquipmentTypeInfo | undefined {
+  if (item.category !== 'equipment' || item.id === undefined) return undefined
+  return equipTypes[String(item.id)]
+}
+
 function rewardItemEquipCategory(
   item: Pick<TsunKitRewardItem, 'category' | 'id'>,
   equipTypes: Readonly<Record<string, EquipmentTypeInfo>>
 ): number | undefined {
   if (item.category !== 'equipment') return undefined
   const itemId = item.id ?? 0
-  return equipmentCategoryId(
-    item.id !== undefined ? equipTypes[String(item.id)] : undefined,
-    itemId
-  )
+  return equipmentCategoryId(equipInfoFor(item, equipTypes), itemId)
 }
 
 export function rewardSelectionFromItem(
   item: Pick<TsunKitRewardItem, 'category' | 'id' | 'name'>,
   equipTypes: Readonly<Record<string, EquipmentTypeInfo>>
 ): RewardSelection {
+  const equipInfo = equipInfoFor(item, equipTypes)
   const equipCategoryId = rewardItemEquipCategory(item, equipTypes)
   return {
     key: rewardItemKey(item),
     category: item.category,
     ...(item.id !== undefined ? { id: item.id } : {}),
-    name: item.name,
+    name: item.category === 'equipment' ? equipmentName(equipInfo, item.name) : item.name,
     ...(equipCategoryId !== undefined ? { equipCategoryId } : {}),
   }
 }
@@ -165,9 +176,16 @@ export function buildRewardCatalog(
     if (known && !known.has(questId)) continue
     eachRewardItem(quest.rewards, (rawItem) => {
       if (isResourceRewardItem(rawItem)) return
-      const name = rawItem.name.trim()
-      if (!name) return
+      const rawName = rawItem.name.trim()
+      if (!rawName) return
       const key = rewardItemKey(rawItem)
+      const equipInfo = equipInfoFor(rawItem, equipTypes)
+      const name =
+        rawItem.category === 'equipment' ? equipmentName(equipInfo, rawName) : rawName
+      const nameEn =
+        rawItem.category === 'equipment'
+          ? equipmentNameEn(equipInfo, rawItem.nameEn?.trim())
+          : rawItem.nameEn?.trim()
       const equipCategoryId = rewardItemEquipCategory(rawItem, equipTypes)
       let groupId: string
       let label: string
@@ -198,14 +216,14 @@ export function buildRewardCatalog(
           category: rawItem.category,
           ...(rawItem.id !== undefined ? { id: rawItem.id } : {}),
           name,
-          ...(rawItem.nameEn ? { nameEn: rawItem.nameEn } : {}),
+          ...(nameEn ? { nameEn } : {}),
           ...(equipCategoryId !== undefined ? { equipCategoryId } : {}),
           questIds: [],
         }
         draft = { item, questIds: new Set() }
         group.items.set(key, draft)
       } else {
-        if (!draft.item.nameEn && rawItem.nameEn) draft.item.nameEn = rawItem.nameEn
+        if (!draft.item.nameEn && nameEn) draft.item.nameEn = nameEn
       }
       draft.questIds.add(questId)
     })

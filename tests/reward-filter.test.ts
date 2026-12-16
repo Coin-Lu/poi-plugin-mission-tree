@@ -212,3 +212,53 @@ test('reward catalog excludes the four resource rewards', () => {
   assert.equal(catalog.items.some((item) => ['燃料', '弾薬', '鋼材', 'ボーキサイト', '铝土'].includes(item.name)), false)
   assert.equal(catalog.byKey.has('inventory:3'), true)
 })
+
+test('equipment reward names use simplified Chinese and English names from equip types', () => {
+  const catalog = buildRewardCatalog(
+    {
+      schemaVersion: 1,
+      modified: null,
+      importedAt: 1,
+      fileName: 'names.json',
+      total: 1,
+      quests: {
+        '201': {
+          prereqs: [],
+          rewards: {
+            other: [
+              {
+                kind: 'grant',
+                item: {
+                  category: 'equipment',
+                  id: 529,
+                  name: '12.7cm連装砲C型改三H',
+                  nameEn: 'Raw English Name',
+                },
+              },
+            ],
+          },
+        },
+      },
+    },
+    {
+      '529': {
+        type: 1,
+        icon: 1,
+        name: '12.7cm连装炮C型改三H',
+        nameEn: '12.7cm Twin Gun Mount Model C Kai 3H',
+      },
+    },
+    ['201']
+  )
+  const item = catalog.byKey.get('equipment:529')
+  assert.ok(item)
+  assert.equal(item.name, '12.7cm连装炮C型改三H')
+  assert.equal(item.nameEn, '12.7cm Twin Gun Mount Model C Kai 3H')
+  assert.equal(item.equipCategoryId, 4)
+  assert.deepEqual(searchRewardCatalog(catalog, 'C型改三H').map((entry) => entry.key), [
+    'equipment:529',
+  ])
+  assert.deepEqual(searchRewardCatalog(catalog, 'Kai 3H').map((entry) => entry.key), [
+    'equipment:529',
+  ])
+})

@@ -24,8 +24,16 @@ export interface QuestDetailBodyProps {
  */
 export function QuestDetailBody(props: QuestDetailBodyProps): React.ReactElement {
   const { node, progress } = props
-  const { graph, statuses, manualStatuses, progressByQuest, tsunkit, onSetStatus, onRestore } =
-    useQuestWorkspace()
+  const {
+    graph,
+    statuses,
+    manualStatuses,
+    progressByQuest,
+    tsunkit,
+    equipTypes,
+    onSetStatus,
+    onRestore,
+  } = useQuestWorkspace()
   const manualStatus = manualStatuses[node.id]
   const tsunkitQuest = getTsunKitQuest(tsunkit, node.id)
 
@@ -78,7 +86,7 @@ export function QuestDetailBody(props: QuestDetailBodyProps): React.ReactElement
           />
         </div>
         {tsunkitQuest?.rewards ? (
-          <RewardList rewards={tsunkitQuest.rewards} />
+          <RewardList rewards={tsunkitQuest.rewards} equipTypes={equipTypes} />
         ) : (
           <div className="mt-detail-plain-text">
             {node.rewards ? (

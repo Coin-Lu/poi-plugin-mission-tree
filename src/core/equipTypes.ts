@@ -156,3 +156,14 @@ export function equipCategoryLabel(categoryId: number | undefined): string {
   if (categoryId === undefined) return EQUIP_CATEGORY_LABELS[14]
   return EQUIP_CATEGORY_LABELS[categoryId] || EQUIP_CATEGORY_LABELS[14]
 }
+
+export function equipmentName(info: EquipmentTypeInfo | undefined, fallback: string): string {
+  return info?.name?.trim() || fallback
+}
+
+export function equipmentNameEn(
+  info: EquipmentTypeInfo | undefined,
+  fallback?: string
+): string | undefined {
+  return info?.nameEn?.trim() || fallback
+}
