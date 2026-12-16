@@ -49,6 +49,7 @@ interface QuestNodeProps {
   showTitle: boolean
   showId: boolean
   showWarning: boolean
+  hasDifference?: boolean
   onSelect: (id: string) => void
   onFocus: (id: string) => void
 }
@@ -71,6 +72,7 @@ export const QuestNode = memo(function QuestNode(props: QuestNodeProps): React.R
     showTitle,
     showId,
     showWarning,
+    hasDifference,
   } = props
   const viewStatus = displayStatus(status)
   const meta = STATUS_META[viewStatus]
@@ -80,7 +82,8 @@ export const QuestNode = memo(function QuestNode(props: QuestNodeProps): React.R
   const category = categoryMeta(node.category)
   const icon = categoryIcon(node.category)
   const hasWarning =
-    showWarning && Boolean(node.unresolvedPrerequisites?.length || node.dataWarning)
+    showWarning &&
+    Boolean(hasDifference || node.unresolvedPrerequisites?.length || node.dataWarning)
   const width = layout.width
   const height = layout.height
   const x = layout.x - width / 2

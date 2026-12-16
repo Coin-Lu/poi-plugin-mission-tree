@@ -17,6 +17,7 @@ import type {
   LayoutNode,
   QuestGraph,
   StatusInfo,
+  TsunKitImport,
   VisibleGraph,
 } from '../types.ts'
 import { QuestNode, NODE_CLIP_ID } from './QuestNode.tsx'
@@ -31,6 +32,8 @@ import { isDenseScale } from '../core/nodePresentation.ts'
 import { NODE_HEIGHT, NODE_WIDTH } from '../core/layout.ts'
 import { clampViewScale, computeCenterTransform, computeFitTransform } from '../core/fit.ts'
 import { displayStatus } from '../core/status.ts'
+import { getTsunKitQuest } from '../core/tsunkit.ts'
+import { questDifferenceData } from '../core/questDiff.ts'
 
 export interface GraphViewTransform {
   x: number
@@ -54,6 +57,7 @@ interface GraphViewProps {
   fitInsetRight: number
   statuses: Map<string, StatusInfo>
   filter: FilterState
+  tsunkit?: TsunKitImport | null
   trackedIds?: ReadonlySet<string>
   searchMatchIds?: ReadonlySet<string>
   targetId?: string | null
@@ -344,6 +348,14 @@ export const GraphView = forwardRef<GraphViewHandle, GraphViewProps>(function Gr
   const showTitle = view.scale >= 0.62
   const showIds = filter.showIds && view.scale >= 0.3
   const dense = isDenseScale(view.scale)
+  const differenceIds = useMemo(() => {
+    if (!props.tsunkit) return null
+    const ids = new Set<string>()
+    for (const [id, node] of graph.nodes) {
+      if (questDifferenceData(node, getTsunKitQuest(props.tsunkit, id))) ids.add(id)
+    }
+    return ids
+  }, [graph, props.tsunkit])
 
   const handlePointerDown = (event: React.PointerEvent<SVGSVGElement>): void => {
     if (event.button !== 0) return
@@ -510,6 +522,7 @@ export const GraphView = forwardRef<GraphViewHandle, GraphViewProps>(function Gr
                 showTitle={showTitle}
                 showId={showIds}
                 showWarning={filter.showMissing}
+                hasDifference={differenceIds?.has(id) ?? false}
                 onSelect={props.onSelect}
                 onFocus={centerOn}
               />
