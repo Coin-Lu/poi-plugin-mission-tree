@@ -264,6 +264,7 @@
 }
 
 .mt-reward-dialog-groups {
+  --mt-scroll-gap: 3px;
   display: flex;
   flex: 0 0 180px;
   flex-direction: column;
@@ -314,6 +315,40 @@
   font-size: 9.5px;
 }
 
+.mt-scroll-hints {
+  position: relative;
+}
+.mt-scroll-hints::before,
+.mt-scroll-hints::after {
+  content: '';
+  display: block;
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  grid-column: 1 / -1;
+  height: 4px;
+  flex: 0 0 auto;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.mt-scroll-hints::before {
+  top: 0;
+  margin-bottom: calc(-4px - var(--mt-scroll-gap, 0px));
+  background: linear-gradient(to bottom, #217dbb, rgb(33 125 187 / 0));
+}
+
+.mt-scroll-hints::after {
+  bottom: 0;
+  margin-top: calc(-4px - var(--mt-scroll-gap, 0px));
+  background: linear-gradient(to top, #217dbb, rgb(33 125 187 / 0));
+}
+
+.mt-scroll-hints[data-scroll-top='true']::before,
+.mt-scroll-hints[data-scroll-bottom='true']::after {
+  opacity: 1;
+}
+
 .mt-reward-dialog-main {
   display: flex;
   flex: 1 1 auto;
@@ -338,6 +373,7 @@
 }
 
 .mt-reward-tag-grid {
+  --mt-scroll-gap: 6px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: 6px;

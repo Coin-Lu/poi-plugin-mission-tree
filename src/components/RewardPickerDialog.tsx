@@ -8,6 +8,7 @@ import {
   searchRewardCatalog,
 } from '../core/rewardFilter.ts'
 import { RewardIcon } from './RewardList.tsx'
+import { useScrollHints } from '../hooks/useScrollHints.ts'
 
 interface RewardPickerDialogProps {
   catalog: RewardCatalog
@@ -24,6 +25,8 @@ function itemTitle(item: RewardCatalogItem): string {
 
 export function RewardPickerDialog(props: RewardPickerDialogProps): React.ReactElement {
   const { catalog } = props
+  const groupScroll = useScrollHints<HTMLElement>()
+  const itemScroll = useScrollHints<HTMLDivElement>()
   const [query, setQuery] = useState('')
   const [activeGroupId, setActiveGroupId] = useState<string>(() => catalog.groups[0]?.id || '')
   const trimmed = query.trim()
@@ -69,7 +72,13 @@ export function RewardPickerDialog(props: RewardPickerDialogProps): React.ReactE
 
         {catalog.groups.length ? (
           <div className="mt-reward-dialog-layout">
-            <nav className="mt-reward-dialog-groups" aria-label="奖励分类">
+            <nav
+              ref={groupScroll.ref}
+              className="mt-reward-dialog-groups mt-scroll-hints"
+              aria-label="奖励分类"
+              data-scroll-top={groupScroll.edges.top || undefined}
+              data-scroll-bottom={groupScroll.edges.bottom || undefined}
+            >
               {catalog.groups.map((group) => {
                 const active = !trimmed && activeGroup?.id === group.id
                 return (
@@ -97,7 +106,14 @@ export function RewardPickerDialog(props: RewardPickerDialogProps): React.ReactE
                 <span>{items.length} 项</span>
               </div>
               {items.length ? (
-                <div className="mt-reward-tag-grid" role="listbox" aria-label="奖励列表">
+                <div
+                  ref={itemScroll.ref}
+                  className="mt-reward-tag-grid mt-scroll-hints"
+                  role="listbox"
+                  aria-label="奖励列表"
+                  data-scroll-top={itemScroll.edges.top || undefined}
+                  data-scroll-bottom={itemScroll.edges.bottom || undefined}
+                >
                   {items.map((item) => {
                     const selected = props.selectedKey === item.key
                     return (
