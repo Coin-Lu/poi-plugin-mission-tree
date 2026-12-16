@@ -10,6 +10,7 @@ import {
   parseTsunKitJson,
   prerequisiteDiff,
   rewardIconUrl,
+  TSUNKIT_JSON_URL,
   TSUNKIT_MAX_FILE_BYTES,
 } from '../src/core/tsunkit.ts'
 
@@ -41,6 +42,10 @@ const API_PAYLOAD = {
     },
   },
 }
+
+test('exposes the TsunKit JSON download URL', () => {
+  assert.equal(TSUNKIT_JSON_URL, 'https://tsunkit.net/api/quests/quests/ja?modified=0')
+})
 
 test('parses a TsunKit API response into compact rewards and prerequisites', () => {
   const data = parseTsunKitJson(JSON.stringify(API_PAYLOAD), 'tsunkit-ja.json')

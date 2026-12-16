@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react'
 import { Alert, Button, Checkbox, Dialog, DialogBody } from '@blueprintjs/core'
 import type { InferenceSettings, ObservedLog, QuestDataset, TsunKitImport } from '../types.ts'
-import { parseTsunKitJson, TSUNKIT_MAX_FILE_BYTES } from '../core/tsunkit.ts'
+import { parseTsunKitJson, TSUNKIT_JSON_URL, TSUNKIT_MAX_FILE_BYTES } from '../core/tsunkit.ts'
 import {
   AGGRESSIVE_INFERENCE_LEVEL,
   resolveAssumeAbsentCompleted,
@@ -69,6 +69,31 @@ function sourceRepos(dataSources?: Record<string, string>): DataSourceRepo[] {
   return [...repos.values()]
 }
 
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // Fall back to a temporary textarea when the Clipboard API is unavailable.
+  }
+  try {
+    if (typeof document === 'undefined') return false
+    const element = document.createElement('textarea')
+    element.value = text
+    element.style.position = 'fixed'
+    element.style.opacity = '0'
+    document.body.appendChild(element)
+    element.select()
+    const copied = document.execCommand('copy')
+    element.remove()
+    return copied
+  } catch {
+    return false
+  }
+}
+
 export function DataDialog(props: DataDialogProps): React.ReactElement {
   const { dataset, observed, tsunkit } = props
   const meta = dataset.meta
@@ -78,6 +103,7 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
   // Destructive actions ask for confirmation through Blueprint so the dialog
   // stays inside the plugin theme instead of using window.confirm.
   const [pendingClear, setPendingClear] = useState<'observed' | 'tsunkit' | null>(null)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
 
   const importFile = async (file: File | undefined): Promise<void> => {
     if (!file) return
@@ -244,6 +270,29 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
                 }}
               />
             </div>
+            <div className="mt-copy-row">
+              <span className="mt-copy-label">JSON 地址</span>
+              <pre className="mt-copy-url">
+                <code>{TSUNKIT_JSON_URL}</code>
+              </pre>
+              <Button
+                size="small"
+                onClick={() => {
+                  void copyText(TSUNKIT_JSON_URL).then((ok) => {
+                    setCopyState(ok ? 'copied' : 'failed')
+                  })
+                }}
+              >
+                {copyState === 'copied'
+                  ? '已复制'
+                  : copyState === 'failed'
+                    ? '复制失败'
+                    : '复制 URL'}
+              </Button>
+            </div>
+            <p className="mt-muted mt-small mt-copy-hint">
+              复制到浏览器打开并保存后导入即可。
+            </p>
           </section>
 
           <section className="mt-modal-section-wide">
