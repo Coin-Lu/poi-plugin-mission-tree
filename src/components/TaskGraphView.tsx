@@ -255,6 +255,7 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
           fitInsetRight={detailsInset}
           statuses={statuses}
           filter={filter}
+          tsunkit={tsunkit}
           trackedIds={trackedIds}
           searchMatchIds={searchMatches}
           searchQuery={searchQuery}

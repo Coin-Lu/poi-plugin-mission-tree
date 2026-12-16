@@ -329,6 +329,7 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
               fitInsetRight={detailsInset}
               statuses={statuses}
               filter={filter}
+              tsunkit={tsunkit}
               trackedIds={trackedSet}
               dimCompleted
               selectedId={selectedId}
