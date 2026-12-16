@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
-import type { TsunKitRewardItem, TsunKitRewards } from '../types.ts'
+import type { EquipmentTypeInfo, TsunKitRewardItem, TsunKitRewards } from '../types.ts'
 import { rewardIconUrl } from '../core/tsunkit.ts'
 import { RESOURCE_REWARDS, rewardCategoryLabel } from '../core/rewardMeta.ts'
+import { equipmentName, equipmentNameEn } from '../core/equipTypes.ts'
 
 export function RewardIcon(props: { item: Pick<TsunKitRewardItem, 'category' | 'id' | 'name'> }): React.ReactElement {
   const [failed, setFailed] = useState(false)
@@ -28,14 +29,20 @@ export function RewardIcon(props: { item: Pick<TsunKitRewardItem, 'category' | '
   )
 }
 
-function RewardItem(props: { item: TsunKitRewardItem }): React.ReactElement {
-  const { item } = props
-  const title = [rewardCategoryLabel(item.category), item.nameEn].filter(Boolean).join(' · ')
+function RewardItem(props: {
+  item: TsunKitRewardItem
+  equipInfo?: EquipmentTypeInfo
+}): React.ReactElement {
+  const { item, equipInfo } = props
+  const name = item.category === 'equipment' ? equipmentName(equipInfo, item.name) : item.name
+  const nameEn =
+    item.category === 'equipment' ? equipmentNameEn(equipInfo, item.nameEn) : item.nameEn
+  const title = [rewardCategoryLabel(item.category), nameEn].filter(Boolean).join(' · ')
   return (
     <span className="mt-reward-item" title={title}>
       <RewardIcon item={item} />
       <span className="mt-reward-text">
-        <span className="mt-reward-name">{item.name}</span>
+        <span className="mt-reward-name">{name}</span>
         <span className="mt-reward-meta">
           {item.amount !== undefined ? `×${item.amount}` : ''}
           {item.stars ? ` ★${item.stars}` : ''}
@@ -45,8 +52,15 @@ function RewardItem(props: { item: TsunKitRewardItem }): React.ReactElement {
   )
 }
 
-export function RewardList(props: { rewards: TsunKitRewards }): React.ReactElement | null {
+export function RewardList(props: {
+  rewards: TsunKitRewards
+  equipTypes?: Readonly<Record<string, EquipmentTypeInfo>>
+}): React.ReactElement | null {
   const { resources, other } = props.rewards
+  const equipInfoFor = (item: TsunKitRewardItem): EquipmentTypeInfo | undefined =>
+    item.category === 'equipment' && item.id !== undefined
+      ? props.equipTypes?.[String(item.id)]
+      : undefined
   const entries = other || []
   if (!resources && !entries.length) return null
 
@@ -81,12 +95,20 @@ export function RewardList(props: { rewards: TsunKitRewards }): React.ReactEleme
                 <div className="mt-reward-choice-head">任选其一</div>
                 <div className="mt-reward-choice-list">
                   {entry.items.map((item, itemIndex) => (
-                    <RewardItem key={`${item.category}-${item.id ?? item.name}-${itemIndex}`} item={item} />
+                    <RewardItem
+                      key={`${item.category}-${item.id ?? item.name}-${itemIndex}`}
+                      item={item}
+                      equipInfo={equipInfoFor(item)}
+                    />
                   ))}
                 </div>
               </div>
             ) : (
-              <RewardItem key={`grant-${entry.item.category}-${entry.item.id ?? entry.item.name}-${index}`} item={entry.item} />
+              <RewardItem
+                key={`grant-${entry.item.category}-${entry.item.id ?? entry.item.name}-${index}`}
+                item={entry.item}
+                equipInfo={equipInfoFor(entry.item)}
+              />
             )
           )}
         </div>
