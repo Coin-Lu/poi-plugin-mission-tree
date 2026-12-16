@@ -40,11 +40,6 @@
   opacity: 0.72;
 }
 
-.mt-edge-supplement {
-  stroke: #b7791f;
-  stroke-dasharray: 7 4;
-}
-
 .mt-graph.has-selection .mt-edge:not(.is-related) {
   opacity: 0.24;
 }

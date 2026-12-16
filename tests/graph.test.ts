@@ -92,9 +92,9 @@ test('runtime quest nodes from the game list are added without changing static d
   assert.equal(graph.nodes.get('900')?.frequency, 'other')
 })
 
-test('supplement edges are tagged separately', () => {
-  const { graph } = makeGraph([{ id: '1' }, { id: '2', pre: ['1'], supplement: true }])
-  assert.equal(graph.edges[0].source, 'supplement')
+test('static prerequisite edges use the data source tag', () => {
+  const { graph } = makeGraph([{ id: '1' }, { id: '2', pre: ['1'] }])
+  assert.equal(graph.edges[0].source, 'data')
   assert.equal(staticEdgeKeys(graph).has('1>2'), true)
 })
 

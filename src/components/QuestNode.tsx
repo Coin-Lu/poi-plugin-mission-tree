@@ -80,7 +80,7 @@ export const QuestNode = memo(function QuestNode(props: QuestNodeProps): React.R
   const category = categoryMeta(node.category)
   const icon = categoryIcon(node.category)
   const hasWarning =
-    showWarning && Boolean(node.unresolvedPrerequisites?.length || node.altPrerequisites || node.dataWarning)
+    showWarning && Boolean(node.unresolvedPrerequisites?.length || node.dataWarning)
   const width = layout.width
   const height = layout.height
   const x = layout.x - width / 2

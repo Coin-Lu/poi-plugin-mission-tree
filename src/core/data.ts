@@ -62,18 +62,8 @@ function normalizeNode(raw: unknown): QuestNodeData | null {
     if (resetMonth) node.resetMonth = resetMonth
   }
   if (value.dataWarning) node.dataWarning = String(value.dataWarning)
-  if (value.prereqSource === 'tsunkit-supplement') node.prereqSource = 'tsunkit-supplement'
   if (Array.isArray(value.unresolvedPrerequisites)) {
     node.unresolvedPrerequisites = asStringArray(value.unresolvedPrerequisites)
-  }
-  if (value.altPrerequisites && typeof value.altPrerequisites === 'object') {
-    const alt = value.altPrerequisites as Record<string, unknown>
-    node.altPrerequisites = {
-      source: 'tsunkit',
-      modified: String(alt.modified ?? ''),
-      ids: asStringArray(alt.ids),
-      wikiIds: asStringArray(alt.wikiIds),
-    }
   }
   return node
 }

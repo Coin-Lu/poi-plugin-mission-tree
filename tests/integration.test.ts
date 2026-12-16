@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { parseQuestData } from '../src/core/data.ts'
 import { buildGraph, findNode, getAncestors } from '../src/core/graph.ts'
@@ -42,6 +42,26 @@ test('data builder reads upstream sources without quest-info-2', () => {
   assert.equal(raw.meta?.dataSources?.kcanotifyUseitemsEn?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
 })
 
+test('static data contains no TsunKit audit snapshot', () => {
+  const script = readFileSync(
+    fileURLToPath(new URL('../scripts/build-data.mjs', import.meta.url)),
+    'utf8'
+  )
+  assert.equal(script.includes('tsunkit-audit'), false)
+  assert.equal(existsSync(fileURLToPath(new URL('../scripts/tsunkit-audit.json', import.meta.url))), false)
+  assert.equal(raw.meta && 'audit' in raw.meta, false)
+  assert.equal(
+    raw.nodes.some(
+      (node) =>
+        'altPrerequisites' in node ||
+        'prereqSource' in node ||
+        node.dataWarning?.includes('TsunKit') === true
+    ),
+    false
+  )
+  assert.equal(raw.meta?.unresolved?.some((item) => 'supplemented' in item), false)
+})
+
 test('generated equipment type map matches the kcanotify data version', () => {
   assert.equal(equipTypes.schemaVersion, 1)
   assert.deepEqual(equipTypes.equipment['1'], {
@@ -67,10 +87,10 @@ test('generated useitem map matches the kcanotify translations', () => {
 test('generated dataset has expected real-data shape', () => {
   assert.equal(raw.nodes.length, 652)
   assert.equal(raw.meta?.counts?.nodes, 652)
-  assert.equal(raw.meta?.counts?.edges, 904)
+  assert.equal(raw.meta?.counts?.edges, 900)
   assert.equal(raw.meta?.cycles?.length, 0)
-  assert.equal(raw.meta?.counts?.roots, 27)
-  assert.equal(raw.meta?.counts?.leaves, 222)
+  assert.equal(raw.meta?.counts?.roots, 29)
+  assert.equal(raw.meta?.counts?.leaves, 223)
   assert.ok(raw.nodes.every((node) => Boolean(node.category)))
   const yearly = raw.nodes.filter((node) => node.frequency === 'yearly')
   assert.equal(yearly.length, 57)
@@ -81,7 +101,7 @@ test('real graph is acyclic, connected through known nodes and has no dangling e
   const dataset = parseQuestData(raw)
   const graph = buildGraph(dataset)
   assert.equal(graph.nodes.size, 652)
-  assert.equal(graph.edges.length, 904)
+  assert.equal(graph.edges.length, 900)
   assert.equal(graph.cycles.length, 0)
   for (const edge of graph.edges) {
     assert.ok(graph.nodes.has(edge.from))

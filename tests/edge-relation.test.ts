@@ -21,7 +21,6 @@ test('edges not touching the selected node stay unrelated', () => {
 test('arrow markers switch to the relation-specific variant', () => {
   assert.equal(arrowMarkerId('data', 'none'), 'mt-arrow-data')
   assert.equal(arrowMarkerId('data', 'incoming'), 'mt-arrow-data-incoming')
-  assert.equal(arrowMarkerId('supplement', 'outgoing'), 'mt-arrow-supplement-outgoing')
 })
 
 

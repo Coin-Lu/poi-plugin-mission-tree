@@ -126,13 +126,6 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
               <dt>生成时间</dt>
               <dd>{formatDate(meta.generatedAt)}</dd>
             </dl>
-            {meta.audit ? (
-              <div className="mt-info">
-                依赖冲突审计：{meta.audit.source}，{meta.audit.modified}，
-                {meta.audit.conflictCount} 个任务存在不同前置记录，
-                {meta.audit.supplementCount} 个任务使用补全前置。仅保存差异片段，不复制完整第三方数据库。
-              </div>
-            ) : null}
             {meta.warnings?.length ? (
               <details className="mt-memo" open>
                 <summary>数据校验提示（{meta.warnings.length}）</summary>
@@ -289,22 +282,6 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
                   {tsunkit ? '；已导入任务详细奖励数据' : '；未导入'}
                 </span>
               </li>
-              {meta.audit ? (
-                <li>
-                  <span className="mt-source-label">TsunKit 审计片段</span>
-                  <span className="mt-source-value">
-                    <a
-                      className="mt-source-url"
-                      href={meta.audit.url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      tsunkit.net/quests
-                    </a>
-                    ；仅保存派生差异片段，不复制完整数据库
-                  </span>
-                </li>
-              ) : null}
               <li>
                 <span className="mt-source-label">游戏运行状态</span>
                 <span className="mt-source-value">

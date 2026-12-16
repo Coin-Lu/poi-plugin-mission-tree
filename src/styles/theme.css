@@ -30,7 +30,6 @@ body.mt-standalone-window {
   --mt-info-bg: #eef7fc;
   --mt-info-border: #9bc7dc;
   --mt-edge-default: #64748b;
-  --mt-edge-supplement: #b45309;
   --mt-edge-incoming: #0284c7;
   --mt-edge-outgoing: #d97706;
   --mt-search-text: #a16207;
@@ -109,7 +108,6 @@ body.mt-standalone-window {
   --mt-info-bg: #132630;
   --mt-info-border: #28536a;
   --mt-edge-default: #4b5563;
-  --mt-edge-supplement: #b7791f;
   --mt-edge-incoming: #38bdf8;
   --mt-edge-outgoing: #fbbf24;
   --mt-search-text: #facc15;

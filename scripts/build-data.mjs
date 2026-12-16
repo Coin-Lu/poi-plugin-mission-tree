@@ -7,10 +7,6 @@
  *   https://github.com/antest1/kcanotify-gamedata (fallback for quests missing
  *   from kcwiki; equipment types and localized names)
  *
- * Optional audit source:
- *   scripts/tsunkit-audit.json (small supplement/conflict snippets derived from
- *   TsunKit; not the full TsunKit database).
- *
  * Usage:
  *   node scripts/build-data.mjs
  *
@@ -37,14 +33,6 @@ const KCANOTIFY_ITEMS_SCN_URL = `${KCANOTIFY_RAW_URL}/files/items-scn.json`
 const KCANOTIFY_ITEMS_EN_URL = `${KCANOTIFY_RAW_URL}/files/items-en.json`
 const KCANOTIFY_USEITEMS_SCN_URL = `${KCANOTIFY_RAW_URL}/files/useitems-scn.json`
 const KCANOTIFY_USEITEMS_EN_URL = `${KCANOTIFY_RAW_URL}/files/useitems-en.json`
-
-function readJson(file) {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'))
-  } catch (error) {
-    throw new Error(`Cannot read JSON ${file}: ${error.message}`)
-  }
-}
 
 async function fetchText(url) {
   const response = await fetch(url, {
@@ -215,8 +203,6 @@ async function main() {
   const equipNamesEn = await fetchJson(KCANOTIFY_ITEMS_EN_URL)
   const useItemNamesScn = await fetchJson(KCANOTIFY_USEITEMS_SCN_URL)
   const useItemNamesEn = await fetchJson(KCANOTIFY_USEITEMS_EN_URL)
-  const auditPath = path.join(__dirname, 'tsunkit-audit.json')
-  const audit = fs.existsSync(auditPath) ? readJson(auditPath) : null
 
   const equipmentTypes = {}
   const slotitems = Array.isArray(kcanotifyStart2?.api_data?.api_mst_slotitem)
@@ -279,13 +265,6 @@ async function main() {
     for (const id of list) idToFrequency.set(id, frequency)
   }
 
-  const supplementByQuest = new Map()
-  if (audit?.supplements) {
-    for (const [id, supplement] of Object.entries(audit.supplements)) {
-      supplementByQuest.set(String(id), supplement)
-    }
-  }
-
   const effectivePre = new Map()
   const unresolvedByQuest = new Map()
   for (const id of ids) {
@@ -297,10 +276,6 @@ async function main() {
       const target = codeToId.get(code)
       if (target) resolved.push(target)
       else unresolved.push(code)
-    }
-    const supplement = supplementByQuest.get(id)
-    if (supplement?.prereqs?.length) {
-      resolved.push(...supplement.prereqs.map(String))
     }
     effectivePre.set(id, uniqueStrings(resolved))
     if (unresolved.length) unresolvedByQuest.set(id, unresolved)
@@ -316,8 +291,6 @@ async function main() {
     const primary = wiki || kan
     if (!primary) continue
     const unresolved = unresolvedByQuest.get(id) || []
-    const supplement = supplementByQuest.get(id)
-    const alt = audit?.conflicts?.find((entry) => String(entry.id) === id)
     const frequency = idToFrequency.get(id) || 'other'
     const source = wiki ? 'kcwiki' : 'kcanotify'
     const confidence =
@@ -352,20 +325,6 @@ async function main() {
       }
     }
     if (unresolved.length) node.unresolvedPrerequisites = unresolved
-    if (supplement) {
-      node.prereqSource = 'tsunkit-supplement'
-      node.dataWarning = `上游数据的前置编号无法解析，已使用 TsunKit 备用关系（${unresolved.join(', ') || '无上游前置'}）`
-    }
-    if (alt) {
-      node.altPrerequisites = {
-        source: 'tsunkit',
-        modified: audit.modified,
-        ids: alt.tsunkit,
-        wikiIds: alt.tsunkit.map((targetId) =>
-          String(kcwiki[targetId]?.code || kcanotify[targetId]?.code || '')
-        ),
-      }
-    }
     if (!node.description) {
       node.dataWarning =
         (node.dataWarning ? node.dataWarning + '；' : '') + '缺少任务描述'
@@ -376,24 +335,11 @@ async function main() {
     nodes.push(node)
 
     if (unresolved.length) {
-      unresolvedRecords.push({
-        questId: id,
-        codes: unresolved,
-        supplemented: Boolean(supplement),
-      })
-    }
-    if (unresolved.length && !supplement) {
+      unresolvedRecords.push({ questId: id, codes: unresolved })
       warnings.push({
         type: 'unresolved-prerequisite',
         questIds: [id],
         message: `任务 ${id} 的前置编号 ${unresolved.join(', ')} 在上游数据中不存在，已保留为警告，不生成虚假节点。`,
-      })
-    }
-    if (supplement) {
-      warnings.push({
-        type: 'supplemented-prerequisite',
-        questIds: [id],
-        message: `任务 ${id} 使用了 TsunKit 备用前置关系：${supplement.prereqs.join(', ')}。`,
       })
     }
   }
@@ -447,11 +393,6 @@ async function main() {
     return acc
   }, {})
 
-  const auditConflicts = (audit?.conflicts || []).filter((entry) =>
-    nodeIds.has(String(entry.id))
-  )
-  const auditSupplements = [...supplementByQuest.keys()].filter((id) => nodeIds.has(id))
-
   const meta = {
     schemaVersion: 1,
     generatedAt: new Date().toISOString(),
@@ -475,8 +416,7 @@ async function main() {
       leaves: leaves.length,
       withDescription: nodes.filter((node) => node.description).length,
       withRewards: nodes.filter((node) => node.rewards).length,
-      unresolvedQuests: unresolvedRecords.filter((entry) => !entry.supplemented).length,
-      supplementedQuests: auditSupplements.length,
+      unresolvedQuests: unresolvedRecords.length,
       equipment: Object.keys(equipmentTypes).length,
       useitems: Object.keys(useItems).length,
     },
@@ -488,16 +428,6 @@ async function main() {
     leaves,
     cycles,
     unresolved: unresolvedRecords,
-    audit: audit
-      ? {
-          source: audit.source,
-          url: audit.url,
-          modified: audit.modified,
-          conflictCount: auditConflicts.length,
-          supplementCount: auditSupplements.length,
-          note: audit.note,
-        }
-      : null,
     warnings,
   }
 

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React from 'react'
 import { Button } from '@blueprintjs/core'
 import type { QuestGraph, StatusInfo } from '../types.ts'
 import type { QuestProgress } from '../core/progress.ts'
@@ -18,12 +18,6 @@ interface QuestRelationSectionProps {
 /** Shared prerequisite/successor list for cards and the details drawer. */
 export function QuestRelationSection(props: QuestRelationSectionProps): React.ReactElement {
   const ids = props.direction === 'pre' ? props.graph.pre.get(props.nodeId) || [] : props.graph.post.get(props.nodeId) || []
-  const edgeMap = useMemo(() => {
-    const map = new Map<string, (typeof props.graph.edges)[number]>()
-    for (const edge of props.graph.edges) map.set(`${edge.from}>${edge.to}`, edge)
-    return map
-  }, [props.graph])
-
   const label = props.direction === 'pre' ? '前置任务' : '后置任务'
   const empty = props.direction === 'pre' ? '没有前置任务（根任务）。' : '没有后置任务（末端任务）。'
 
@@ -38,9 +32,6 @@ export function QuestRelationSection(props: QuestRelationSectionProps): React.Re
               const target = props.graph.nodes.get(id)
               const status = props.statuses.get(id)
               const meta = STATUS_META[displayStatus(status)]
-              const from = props.direction === 'pre' ? id : props.nodeId
-              const to = props.direction === 'pre' ? props.nodeId : id
-              const edge = edgeMap.get(`${from}>${to}`)
               const progress = props.progress[id]
               return (
                 <div className="mt-rel" key={id}>
@@ -64,9 +55,6 @@ export function QuestRelationSection(props: QuestRelationSectionProps): React.Re
                       ) : null}
                     </Button>
                   </RelationPopover>
-                  {edge?.source === 'supplement' ? (
-                    <span className="mt-edge-tag mt-edge-tag-supplement">补全</span>
-                  ) : null}
                 </div>
               )
             })
