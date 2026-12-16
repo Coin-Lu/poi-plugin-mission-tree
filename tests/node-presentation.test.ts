@@ -5,6 +5,9 @@ import {
   denseIdFontSize,
   denseNodeLayout,
   isDenseScale,
+  NORMAL_ID_X,
+  nodeIdTextWidth,
+  warningAnchorX,
 } from '../src/core/nodePresentation.ts'
 
 test('dense mode starts below the documented scale threshold', () => {
@@ -50,4 +53,21 @@ test('smaller boxes clamp both the icon and the ID font to the available height'
   assert.ok(layout.iconY >= 0)
   assert.ok(layout.iconY + layout.iconSize <= 40)
   assert.ok(layout.idMaxFontSize <= 40)
+})
+
+test('warning marker sits immediately after the rendered node ID', () => {
+  const wikiOnly = warningAnchorX('A2', '101', false)
+  assert.ok(wikiOnly > NORMAL_ID_X)
+  assert.ok(wikiOnly < 196)
+
+  const withNumericId = warningAnchorX('A2', '101', true)
+  assert.ok(withNumericId > wikiOnly)
+  const expectedDelta =
+    nodeIdTextWidth('A2', '101', true) - nodeIdTextWidth('A2', '101', false)
+  assert.ok(Math.abs(withNumericId - wikiOnly - expectedDelta) < 1e-9)
+  assert.ok(withNumericId < 196)
+
+  const longEventId = warningAnchorX('L2611F1', '2611701', true)
+  assert.ok(longEventId > withNumericId)
+  assert.ok(longEventId < 196)
 })
