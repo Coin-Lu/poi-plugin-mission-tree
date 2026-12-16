@@ -7,6 +7,7 @@ import { provenanceLines } from '../core/provenance.ts'
 import { QuestDetailBody } from './QuestDetailBody.tsx'
 import { QuestStatusOrProgress } from './QuestStatusOrProgress.tsx'
 import { HelpTip } from './HelpTip.tsx'
+import { QuestDiffIndicator } from './QuestDiffIndicator.tsx'
 import { HighlightText } from './HighlightText.tsx'
 import { TrackStar } from './TrackStar.tsx'
 import { useQuestWorkspace } from './QuestWorkspace.tsx'
@@ -55,6 +56,7 @@ export function QuestDetails(props: QuestDetailsProps): React.ReactElement {
             <HighlightText text={`#${node.id} / ${node.wikiId}`} query={props.searchQuery} />
             <span className="mt-freq-badge">{frequency.label}</span>
             <HelpTip label="任务来源与可信度" lines={provenanceLines(node, status.resetMonth)} />
+            <QuestDiffIndicator node={node} onOpen={props.onSelect} />
           </div>
           <div className="mt-details-name-row">
             <h2>
