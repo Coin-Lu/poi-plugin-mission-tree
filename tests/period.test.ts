@@ -3,8 +3,11 @@ import assert from 'node:assert/strict'
 import {
   RESET_HOUR_JST,
   isObservedFresh,
+  isTimeInRange,
   periodKey,
+  periodRange,
   periodStart,
+  rangeContains,
   yearlyResetMonth,
 } from '../src/core/period.ts'
 
@@ -78,4 +81,25 @@ test('yearly periodKey and periodStart respect custom resetMonth', () => {
     isObservedFresh('yearly', { at: nov2026, period: '2026-M10', source: 'questlist', resetMonth: 10 }, oct2027After),
     false
   )
+})
+
+test('periodRange and range helpers cover half-open periodic and infinite permanent ranges', () => {
+  const daily = periodRange('daily', JST)
+  assert.equal(daily.start, Date.UTC(2026, 4, 14, 20, 0, 0))
+  assert.equal(daily.end, Date.UTC(2026, 4, 15, 20, 0, 0))
+  assert.equal(isTimeInRange(daily.start, daily), true)
+  assert.equal(isTimeInRange(JST, daily), true)
+  assert.equal(isTimeInRange(daily.end, daily), false)
+  assert.equal(isTimeInRange(null, daily), false)
+
+  const permanent = periodRange('single', JST)
+  assert.equal(permanent.start, Number.NEGATIVE_INFINITY)
+  assert.equal(permanent.end, Number.POSITIVE_INFINITY)
+  assert.equal(isTimeInRange(JST, permanent), true)
+  assert.equal(isTimeInRange(null, permanent), false)
+  assert.equal(rangeContains(permanent, permanent), true)
+  assert.equal(rangeContains(daily, permanent), false)
+  assert.equal(rangeContains(daily, { start: daily.start, end: JST }), true)
+  assert.equal(rangeContains(daily, { start: daily.start - 1, end: JST }), false)
+  assert.equal(rangeContains(daily, { start: daily.end, end: daily.end }), false)
 })
