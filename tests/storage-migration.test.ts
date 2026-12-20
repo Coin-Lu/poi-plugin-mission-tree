@@ -113,3 +113,17 @@ test('observed data uses the current key after migration', () => {
     '101': { at: 2000, period: 'permanent', source: 'manual' },
   })
 })
+
+test('observed loader preserves inferred source records', () => {
+  installStorage({
+    [MIGRATION_KEYS.observed]: '1',
+    [STORAGE_KEYS.observed]: JSON.stringify({
+      '156': { at: 3000, period: 'permanent', source: 'inferred' },
+      '311': { at: 3000, period: '2026-05', source: 'inferred' },
+    }),
+  })
+  assert.deepEqual(loadObserved(), {
+    '156': { at: 3000, period: 'permanent', source: 'inferred' },
+    '311': { at: 3000, period: '2026-05', source: 'inferred' },
+  })
+})

@@ -167,7 +167,7 @@ export interface StatusOverrides {
   statuses: Record<string, ManualStatusMark>
 }
 
-export type ObservedSource = 'questlist' | 'disappeared' | 'manual'
+export type ObservedSource = 'questlist' | 'disappeared' | 'manual' | 'inferred'
 
 export interface ObservedCompletion {
   at: number

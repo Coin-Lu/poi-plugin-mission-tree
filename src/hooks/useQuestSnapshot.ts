@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { QuestDataset, QuestSnapshot } from '../types.ts'
-import { mergeActiveQuests, pruneObserved, recordObservations } from '../core/status.ts'
+import { buildGraph } from '../core/graph.ts'
+import {
+  mergeActiveQuests,
+  pruneObserved,
+  recordInferredCompletions,
+  recordObservations,
+} from '../core/status.ts'
 import { loadObserved, saveObserved } from '../core/overrides.ts'
 import { loadCachedSnapshot, saveCachedSnapshot } from '../core/snapshotCache.ts'
 
@@ -46,9 +52,12 @@ export function useQuestSnapshot(
     if (previous.current === effective) return
     const before = previous.current
     previous.current = effective
+    const graph = buildGraph(dataset, effective)
     setObserved((current) => {
-      const result = recordObservations(before, effective, current, dataset)
-      return result.changed ? result.log : current
+      const observedResult = recordObservations(before, effective, current, dataset)
+      const inferredResult = recordInferredCompletions(graph, effective, observedResult.log)
+      if (inferredResult.changed) return inferredResult.log
+      return observedResult.changed ? observedResult.log : current
     })
   }, [effective, dataset])
 

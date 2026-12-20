@@ -6,6 +6,7 @@ import {
   isInProgress,
   mergeActiveQuests,
   pruneObserved,
+  recordInferredCompletions,
   recordObservations,
   summarizeStatuses,
 } from '../src/core/status.ts'
@@ -1165,4 +1166,87 @@ test('expired snapshot entry (B\'\'\') does not reset manual override or lock do
   assert.equal(statuses.get('2')?.status, 'completed')
   assert.equal(statuses.get('2')?.evidence, 'manual')
   assert.equal(statuses.get('3')?.status, 'unknown')
+})
+
+test('recordInferredCompletions persists single and periodic inferred completions across prerequisite resets', () => {
+  const { dataset, graph } = makeGraph([
+    { id: '201', frequency: 'daily' },
+    { id: '156', frequency: 'single', pre: ['201'] },
+    { id: '311', frequency: 'monthly', pre: ['201'] },
+  ])
+  // Day 1 (May 15): daily 201 is completed, complete list has neither 156 nor 311.
+  const day1Observed: ObservedLog = {
+    '201': { at: NOW, period: periodKey('daily', NOW, RESET_HOUR_JST), source: 'disappeared' },
+  }
+  const day1Snapshot = makeSnapshot({}, 0, NOW)
+  const persisted = recordInferredCompletions(graph, day1Snapshot, day1Observed, NOW)
+  assert.equal(persisted.changed, true)
+  assert.equal(persisted.log['156']?.source, 'inferred')
+  assert.equal(persisted.log['156']?.period, 'permanent')
+  assert.equal(persisted.log['311']?.source, 'inferred')
+  assert.equal(persisted.log['311']?.period, '2026-05')
+  // Direct observation for 201 is never downgraded to inferred.
+  assert.equal(persisted.log['201']?.source, 'disappeared')
+  // Running again on the same snapshot is idempotent.
+  assert.equal(recordInferredCompletions(graph, day1Snapshot, persisted.log, NOW).changed, false)
+
+  // Day 2 (May 16): daily 201 resets and reappears in B; 156 (single) and
+  // 311 (monthly, still May) both stay completed from the persisted log.
+  const day2 = NOW + 24 * 60 * 60 * 1000
+  const prunedDay2 = pruneObserved(persisted.log, dataset, day2)
+  const day2Statuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '201': [1] }, 0, day2),
+    observed: prunedDay2,
+    now: day2,
+  })
+  assert.equal(day2Statuses.get('201')?.status, 'unlocked')
+  assert.equal(day2Statuses.get('156')?.status, 'completed')
+  assert.equal(day2Statuses.get('156')?.reason.includes('图推断'), true)
+  assert.equal(day2Statuses.get('311')?.status, 'completed')
+  assert.equal(day2Statuses.get('311')?.clearedPeriod, '2026-05')
+
+  // Next month (June 2): monthly 311 expires, while single 156 stays completed.
+  const nextMonth = Date.UTC(2026, 5, 2, 12, 0, 0)
+  const prunedNextMonth = pruneObserved(persisted.log, dataset, nextMonth)
+  assert.equal(prunedNextMonth['311'], undefined)
+  assert.equal(prunedNextMonth['156']?.period, 'permanent')
+  const nextMonthStatuses = computeStatuses(graph, {
+    snapshot: makeSnapshot({ '201': [1] }, 0, nextMonth),
+    observed: prunedNextMonth,
+    now: nextMonth,
+  })
+  assert.equal(nextMonthStatuses.get('156')?.status, 'completed')
+  assert.equal(nextMonthStatuses.get('311')?.status, 'unknown')
+})
+
+test('recordObservations clears inferred log when quest appears active or unlocked and upgrades on direct completion', () => {
+  const { dataset } = makeGraph([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'monthly' },
+  ])
+  const log: ObservedLog = {
+    '1': { at: NOW, period: 'permanent', source: 'inferred' },
+    '2': { at: NOW, period: '2026-05', source: 'inferred' },
+  }
+  const activeResult = recordObservations(null, makeSnapshot({ '1': [2, 1] }, 0, NOW + 1000), log, dataset, NOW + 1000)
+  assert.equal(activeResult.changed, true)
+  assert.equal(activeResult.log['1'], undefined)
+  assert.equal(activeResult.log['2']?.source, 'inferred')
+
+  const upgraded = recordObservations(null, makeSnapshot({ '2': [3] }, 0, NOW), activeResult.log, dataset, NOW)
+  assert.equal(upgraded.changed, true)
+  assert.equal(upgraded.log['2']?.source, 'questlist')
+})
+
+test('recordInferredCompletions does not persist reward-pending quests or direct successors of B\'', () => {
+  const { graph, claimed, observed, claimAt } = claimFirstQuest([
+    { id: '1', frequency: 'single' },
+    { id: '2', frequency: 'single', pre: ['1'] },
+  ])
+  const result = recordInferredCompletions(graph, claimed.snapshot, observed.log, claimAt)
+  assert.equal(result.log['2'], undefined)
+
+  const pendingResult = recordInferredCompletions(graph, makeSnapshot({ '1': [3] }, 0, NOW), {}, NOW)
+  assert.equal(pendingResult.changed, false)
+  assert.equal(pendingResult.log['1'], undefined)
 })
