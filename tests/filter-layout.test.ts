@@ -64,6 +64,7 @@ test('status filters combine with frequency filters', () => {
   filter.statuses.locked = false
   filter.frequencies.daily = false
   filter.frequencies.weekly = false
+  filter.frequencies.monthly = false
   const visible = filterGraph(graph, statuses, filter)
   assert.deepEqual([...visible.ids].sort(), ['5'])
   assert.equal(visible.edges.length, 0)

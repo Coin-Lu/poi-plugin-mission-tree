@@ -67,6 +67,56 @@ export function isPeriodicFrequency(frequency: Frequency): boolean {
   return frequency !== 'single' && frequency !== 'other'
 }
 
+export interface TimeRange {
+  start: number
+  end: number
+}
+
+/**
+ * Half-open period interval `[start, end)` containing `at` in the shifted
+ * calendar. Single/other quests never reset, so they span `(-Infinity, +Infinity)`.
+ */
+export function periodRange(
+  frequency: Frequency,
+  at: number = Date.now(),
+  resetHour = RESET_HOUR_JST,
+  resetMonth?: number
+): TimeRange {
+  if (!isPeriodicFrequency(frequency)) {
+    return { start: Number.NEGATIVE_INFINITY, end: Number.POSITIVE_INFINITY }
+  }
+  const shift = JST_OFFSET_MINUTES * 60 * 1000 - resetHour * 60 * 60 * 1000
+  const date = shiftedDate(at, resetHour)
+  const year = date.getUTCFullYear()
+  const month = date.getUTCMonth()
+  let start: number
+  let end: number
+  if (frequency === 'daily') {
+    const day = date.getUTCDate()
+    start = Date.UTC(year, month, day)
+    end = Date.UTC(year, month, day + 1)
+  } else if (frequency === 'weekly') {
+    // Monday, matching the week key of periodKey.
+    const weekDay = (date.getUTCDay() + 6) % 7
+    const mondayDay = date.getUTCDate() - weekDay
+    start = Date.UTC(year, month, mondayDay)
+    end = Date.UTC(year, month, mondayDay + 7)
+  } else if (frequency === 'monthly') {
+    start = Date.UTC(year, month, 1)
+    end = Date.UTC(year, month + 1, 1)
+  } else if (frequency === 'quarterly') {
+    const quarterMonth = Math.floor(month / 3) * 3
+    start = Date.UTC(year, quarterMonth, 1)
+    end = Date.UTC(year, quarterMonth + 3, 1)
+  } else {
+    const targetMonth = validResetMonth(resetMonth) ?? 1
+    const periodYear = month + 1 >= targetMonth ? year : year - 1
+    start = Date.UTC(periodYear, targetMonth - 1, 1)
+    end = Date.UTC(periodYear + 1, targetMonth - 1, 1)
+  }
+  return { start: start - shift, end: end - shift }
+}
+
 /**
  * Start of the period that contains `at`, in the shifted calendar used by
  * periodKey. Single/other quests have no reset boundary, so they return
@@ -78,28 +128,24 @@ export function periodStart(
   resetHour = RESET_HOUR_JST,
   resetMonth?: number
 ): number {
-  if (!isPeriodicFrequency(frequency)) return Number.NEGATIVE_INFINITY
-  const shift = JST_OFFSET_MINUTES * 60 * 1000 - resetHour * 60 * 60 * 1000
-  const date = shiftedDate(at, resetHour)
-  const year = date.getUTCFullYear()
-  const month = date.getUTCMonth()
-  let start: number
-  if (frequency === 'daily') {
-    start = Date.UTC(year, month, date.getUTCDate())
-  } else if (frequency === 'weekly') {
-    // Monday, matching the week key of periodKey.
-    const weekDay = (date.getUTCDay() + 6) % 7
-    start = Date.UTC(year, month, date.getUTCDate() - weekDay)
-  } else if (frequency === 'monthly') {
-    start = Date.UTC(year, month, 1)
-  } else if (frequency === 'quarterly') {
-    start = Date.UTC(year, Math.floor(month / 3) * 3, 1)
-  } else {
-    const targetMonth = validResetMonth(resetMonth) ?? 1
-    const periodYear = month + 1 >= targetMonth ? year : year - 1
-    start = Date.UTC(periodYear, targetMonth - 1, 1)
-  }
-  return start - shift
+  return periodRange(frequency, at, resetHour, resetMonth).start
+}
+
+/** True when a finite timestamp falls inside the half-open period range. */
+export function isTimeInRange(at: number | null | undefined, range: TimeRange): boolean {
+  if (typeof at !== 'number' || !Number.isFinite(at)) return false
+  return at >= range.start && at < range.end
+}
+
+/**
+ * True when `outer` (a quest's current period) contains `inner` (an unlock
+ * time range `[l, r]`, or `(-Infinity, +Infinity)` for single quests).
+ */
+export function rangeContains(outer: TimeRange, inner: TimeRange): boolean {
+  if (outer.start > inner.start) return false
+  if (inner.end > outer.end) return false
+  if (Number.isFinite(outer.end) && inner.start >= outer.end) return false
+  return true
 }
 
 export function isObservedFresh(
