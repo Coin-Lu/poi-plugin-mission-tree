@@ -7,6 +7,8 @@ export interface ToggleOption {
   active: boolean
   title?: string
   onClick: () => void
+  /** Right-click action; when present the browser menu is suppressed. */
+  onExclusive?: () => void
 }
 
 interface ToggleGroupProps {
@@ -32,6 +34,11 @@ export function ToggleGroup(props: ToggleGroupProps): React.ReactElement {
           title={option.title}
           aria-pressed={option.active}
           onClick={option.onClick}
+          onContextMenu={(event) => {
+            if (!option.onExclusive) return
+            event.preventDefault()
+            option.onExclusive()
+          }}
         >
           {option.label}
         </Button>

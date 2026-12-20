@@ -141,6 +141,16 @@ export function cloneListFilter(): FilterState {
   }
 }
 
+/** Build a selection where only `value` is enabled. */
+export function exclusiveSelection<K extends string>(
+  keys: readonly K[],
+  value: K
+): Record<K, boolean> {
+  const result = {} as Record<K, boolean>
+  for (const key of keys) result[key] = value === key
+  return result
+}
+
 /** IDs that belong to the current scope, before any narrowing filter. */
 export function scopeCandidateIds(graph: QuestGraph, filter: FilterState): Set<string> {
   if (filter.scope.kind === 'chain' && graph.nodes.has(filter.scope.targetId)) {
