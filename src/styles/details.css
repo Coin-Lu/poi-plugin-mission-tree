@@ -285,3 +285,8 @@
   gap: 6px;
 }
 
+
+.mt-quest-log-section {
+  display: flex;
+  justify-content: flex-start;
+}

@@ -3,6 +3,7 @@ import { Button } from '@blueprintjs/core'
 
 interface LegendProps {
   onOpenData: () => void
+  onOpenLog: () => void
 }
 
 /**
@@ -13,6 +14,13 @@ interface LegendProps {
 export function Legend(props: LegendProps): React.ReactElement {
   return (
     <footer className="mt-legend mt-legend-minimal">
+      <Button
+        className="mt-legend-link"
+        variant="minimal"
+        size="small"
+        onClick={props.onOpenLog}
+        text="日志查询"
+      />
       <Button
         className="mt-legend-link"
         variant="minimal"

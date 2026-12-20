@@ -60,6 +60,9 @@
     grid-template-columns: 1fr;
     gap: 1px;
   }
+  .mt-log-stats-grid {
+    grid-template-columns: 1fr;
+  }
   .mt-toolbar-main {
     flex-wrap: wrap;
   }
