@@ -30,7 +30,7 @@ import { computeStatuses, summarizeStatuses } from './core/status.ts'
 import { ALL_CATEGORIES } from './core/category.ts'
 import { filterListQuests } from './core/list.ts'
 import { summarizeQuestRecords } from './core/progress.ts'
-import { cloneListFilter } from './core/filter.ts'
+import { cloneListFilter, hasNarrowingFilter } from './core/filter.ts'
 import { toggleTracked } from './core/tracking.ts'
 import {
   manualStatusMap,
@@ -159,11 +159,16 @@ export function App(): React.ReactElement {
     [graph, statuses, listFilter, listRewardQuestIds]
   )
   const listSearchActive = Boolean(listFilter.search.trim())
-  const listSearchFeedback = listSearchActive
-    ? listQuests.length > 0
-      ? `找到 ${listQuests.length} 个任务`
-      : '当前筛选下没有匹配任务'
-    : '输入任务编号、Wiki 编号、名称或奖励进行搜索'
+  // Always surface the task count while the list has tasks, including when
+  // only the reward picker or another filter narrows the list.
+  const listSearchFeedback =
+    listQuests.length > 0
+      ? listSearchActive
+        ? `找到 ${listQuests.length} 个任务`
+        : `当前显示 ${listQuests.length} 个任务`
+      : listSearchActive || hasNarrowingFilter(listFilter)
+        ? '当前筛选下没有匹配任务'
+        : '输入任务编号、Wiki 编号、名称或奖励进行搜索'
 
   useEffect(() => {
     if (tsunkit) return
