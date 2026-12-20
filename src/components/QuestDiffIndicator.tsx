@@ -91,7 +91,7 @@ export function QuestDiffIndicator(props: QuestDiffIndicatorProps): React.ReactE
           canOutsideClickClose
           canEscapeKeyClose
         >
-          <DialogBody className="mt-modal-body mt-diff-dialog-body">
+          <DialogBody className="mt-modal-body">
             <QuestDiffContent
               graph={graph}
               differences={differences}

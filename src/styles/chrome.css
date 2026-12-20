@@ -95,22 +95,23 @@
   overflow: hidden;
   border: 1px solid var(--mt-line);
   border-radius: 10px;
-  background: var(--mt-panel);
+  background: var(--mt-dialog-bg) !important;
   color: var(--mt-text);
   box-shadow: var(--bp-surface-shadow-3, 0 20px 60px rgba(0, 0, 0, 0.55));
 }
 
 .mt-modal .bp6-dialog-header {
   border-bottom: 1px solid var(--mt-line);
+  background-color: var(--mt-dialog-bg) !important;
 }
 
 .mt-modal-body {
-  padding: 0;
+  padding: 12px 16px 16px;
   overflow-y: auto;
 }
 
 .mt-modal-intro {
-  padding: 10px 16px 0;
+  padding: 0;
   color: var(--mt-muted);
   font-size: 11px;
   line-height: 1.5;
@@ -120,7 +121,8 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 18px;
-  padding: 12px 16px 18px;
+  margin-top: 10px;
+  padding: 0;
 }
 
 .mt-modal-section-wide {
