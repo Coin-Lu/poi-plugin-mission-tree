@@ -125,7 +125,10 @@ function parseObserved(raw: string): ObservedLog | null {
         at: item.at,
         period: item.period,
         source:
-          item.source === 'disappeared' || item.source === 'manual' || item.source === 'questlist'
+          item.source === 'disappeared' ||
+          item.source === 'manual' ||
+          item.source === 'questlist' ||
+          item.source === 'inferred'
             ? item.source
             : 'questlist',
         ...(resetMonth ? { resetMonth } : {}),

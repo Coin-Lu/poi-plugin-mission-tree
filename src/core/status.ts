@@ -302,6 +302,10 @@ export function computeStatuses(
 
       const record = observed[id]
       if (record) {
+        const reason =
+          record.source === 'inferred'
+            ? '曾通过图推断确认该任务已完成'
+            : `曾观察到该任务完成（${record.source === 'disappeared' ? '从任务列表消失' : '任务列表状态'}）`
         mergeUnlockRecord(
           setA,
           id,
@@ -309,7 +313,7 @@ export function computeStatuses(
             range: unlockRangeFor(node, record.at),
             evidence: 'observed',
             inferred: true,
-            reason: `曾观察到该任务完成（${record.source === 'disappeared' ? '从任务列表消失' : '任务列表状态'}）`,
+            reason,
             propagationReason: propagationReasonFor(id, node.frequency, 'completed'),
             recordedPeriod: record.period,
           },
@@ -751,7 +755,16 @@ export function recordObservations(
       validResetMonth(current[id]?.resetMonth)
     const period = periodKey(node.frequency, at, RESET_HOUR_JST, resetMonth)
     const existing = log[id]
-    if (existing && existing.period === period && existing.at >= at && existing.resetMonth === resetMonth) return
+    const upgradesInferred = existing?.source === 'inferred' && source !== 'inferred'
+    if (
+      existing &&
+      existing.period === period &&
+      existing.resetMonth === resetMonth &&
+      !upgradesInferred &&
+      existing.at >= at
+    ) {
+      return
+    }
     log[id] = { at, period, source, ...(resetMonth ? { resetMonth } : {}) }
     changed = true
   }
@@ -761,6 +774,17 @@ export function recordObservations(
     if (entry.state === 1 && log[id]) {
       delete log[id]
       changed = true
+    } else if (entry.state === 2 && log[id]) {
+      const node = dataset.nodes.get(id)
+      const at = entry.updatedAt || next.at || now
+      const resetMonth = validResetMonth(entry.resetMonth) ?? validResetMonth(node?.resetMonth)
+      const currentRange = node
+        ? periodRange(node.frequency, now, RESET_HOUR_JST, resetMonth)
+        : PERMANENT_RANGE
+      if (isTimeInRange(at, currentRange)) {
+        delete log[id]
+        changed = true
+      }
     }
   }
 
@@ -785,6 +809,46 @@ export function recordObservations(
   }
 
   return { log, changed }
+}
+
+/**
+ * Persist inferred current-period completions (both permanent and periodic)
+ * derived purely from live game state (`snapshot` + `observed`, excluding
+ * manual overrides) into the observed log so they survive prerequisite resets
+ * within their own validity period.
+ */
+export function recordInferredCompletions(
+  graph: QuestGraph,
+  snapshot: QuestSnapshot | null | undefined,
+  current: ObservedLog,
+  now: number = Date.now()
+): ObservationUpdate {
+  if (!snapshot) return { log: current, changed: false }
+  const statuses = computeStatuses(graph, { snapshot, observed: current, now })
+  let log: ObservedLog | null = null
+
+  for (const [id, info] of statuses.entries()) {
+    if (info.status !== 'completed' || info.rewardPending || info.evidence !== 'inferred') continue
+    const node = graph.nodes.get(id)
+    if (!node) continue
+    const resetMonth =
+      validResetMonth(info.resetMonth) ??
+      validResetMonth(snapshot.quests[id]?.resetMonth) ??
+      validResetMonth(node.resetMonth) ??
+      validResetMonth(current[id]?.resetMonth)
+    const currentRange = periodRange(node.frequency, now, RESET_HOUR_JST, resetMonth)
+    const at =
+      snapshot.listComplete && snapshot.at !== null && isTimeInRange(snapshot.at, currentRange)
+        ? snapshot.at
+        : now
+    const period = periodKey(node.frequency, at, RESET_HOUR_JST, resetMonth)
+    const existing = (log ?? current)[id]
+    if (existing && existing.period === period && existing.resetMonth === resetMonth) continue
+    if (!log) log = { ...current }
+    log[id] = { at, period, source: 'inferred', ...(resetMonth ? { resetMonth } : {}) }
+  }
+
+  return log ? { log, changed: true } : { log: current, changed: false }
 }
 
 export function pruneObserved(log: ObservedLog, dataset: QuestDataset, now: number = Date.now()): ObservedLog {
