@@ -22,7 +22,7 @@ body.mt-standalone-window {
   --mt-danger-text: #000000;
   --mt-reward-text: #000000;
   --mt-reward-selected-text: #215db0;
-  --mt-reward-dialog-bg: #e4e7ea;
+  --mt-dialog-bg: #e4e7ea;
   --mt-warning-text: #000000;
   --mt-warning-bg: #fff8e7;
   --mt-warning-border: #e0c080;
@@ -100,7 +100,7 @@ body.mt-standalone-window {
   --mt-danger-text: #ffffff;
   --mt-reward-text: #ffffff;
   --mt-reward-selected-text: #8abbff;
-  --mt-reward-dialog-bg: #31353c;
+  --mt-dialog-bg: #31353c;
   --mt-warning-text: #ffffff;
   --mt-warning-bg: #2a2113;
   --mt-warning-border: #7a5a1e;
