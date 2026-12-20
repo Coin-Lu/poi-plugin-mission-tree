@@ -178,6 +178,25 @@ export interface ObservedCompletion {
 
 export type ObservedLog = Record<string, ObservedCompletion>
 
+export type QuestLogEventKind = 'appeared' | 'completed' | 'disappeared'
+
+export type QuestLogEventSource =
+  | 'questlist'
+  | 'claimed'
+  | 'manual'
+  | 'list-absent'
+
+export interface QuestLogEvent {
+  /** Stable id used for rendering and de-duplicating stored records. */
+  id: string
+  questId: string
+  kind: QuestLogEventKind
+  at: number
+  source: QuestLogEventSource
+  /** Snapshot title kept for quests that are not present in static data. */
+  title?: string
+}
+
 export interface QuestListEntry {
   state: 1 | 2 | 3
   progress: number
