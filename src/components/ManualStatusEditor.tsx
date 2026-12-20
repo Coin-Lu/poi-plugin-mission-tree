@@ -3,8 +3,9 @@ import { Button } from '@blueprintjs/core'
 import { ToggleGroup } from './ToggleGroup.tsx'
 import type { QuestStatus } from '../types.ts'
 import { STATUS_META } from '../core/statusMeta.ts'
+import { MANUAL_STATUS_ORDER } from '../core/status.ts'
 
-export const STATUS_ORDER: QuestStatus[] = ['completed', 'unlocked', 'active', 'locked', 'unknown']
+export const STATUS_ORDER: QuestStatus[] = MANUAL_STATUS_ORDER
 
 interface ManualStatusEditorProps {
   nodeId: string
@@ -44,7 +45,7 @@ export function ManualStatusEditor(props: ManualStatusEditorProps): React.ReactE
       />
       <div className="mt-muted mt-small">
         手动状态优先于自动判定，并保存在本机；不会修改游戏或 POI 数据。
-        周期任务的“已完成”只在标记时的周期内有效，重置后回到未知，需要时请重新标记。
+        当最新任务列表显示该任务为已解锁或进行中时，将自动重置手动覆盖；周期任务的“已完成”只在标记时的周期内有效。
       </div>
     </section>
   )

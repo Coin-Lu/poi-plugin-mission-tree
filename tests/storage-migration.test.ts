@@ -47,7 +47,7 @@ test('manual statuses migrate from the quest-graph key and win over stale data',
     }),
     [STORAGE_KEYS.overrides]: JSON.stringify({
       version: 2,
-      statuses: { '101': 'active' },
+      statuses: { '101': 'locked' },
     }),
   })
   assert.deepEqual(loadOverrides(5000), {
@@ -63,20 +63,20 @@ test('the current key wins after the migration marker is set', () => {
   installStorage({
     [MIGRATION_KEYS.overrides]: '1',
     [LEGACY_STORAGE_KEYS.overrides]: JSON.stringify({ statuses: { '101': 'completed' } }),
-    [STORAGE_KEYS.overrides]: JSON.stringify({ version: 2, statuses: { '101': 'active' } }),
+    [STORAGE_KEYS.overrides]: JSON.stringify({ version: 2, statuses: { '101': 'locked' } }),
   })
   assert.deepEqual(loadOverrides(6000), {
-    statuses: { '101': { status: 'active', at: 6000 } },
+    statuses: { '101': { status: 'locked', at: 6000 } },
   })
 })
 
 test('a corrupt quest-graph entry falls back to the current key', () => {
   const data = installStorage({
     [LEGACY_STORAGE_KEYS.overrides]: '{not json',
-    [STORAGE_KEYS.overrides]: JSON.stringify({ version: 2, statuses: { '101': 'active' } }),
+    [STORAGE_KEYS.overrides]: JSON.stringify({ version: 2, statuses: { '101': 'locked' } }),
   })
   assert.deepEqual(loadOverrides(7000), {
-    statuses: { '101': { status: 'active', at: 7000 } },
+    statuses: { '101': { status: 'locked', at: 7000 } },
   })
   assert.equal(data.get(MIGRATION_KEYS.overrides), '1')
 })
