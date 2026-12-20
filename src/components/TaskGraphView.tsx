@@ -8,7 +8,15 @@ import type {
 } from '../types.ts'
 import { resolveQuestSearch } from '../core/search.ts'
 import { matchingRewardQuestIds } from '../core/rewardFilter.ts'
-import { chainScope, cloneDefaultFilter, filterFitKey, filterGraph, toggleChainDirection } from '../core/filter.ts'
+import {
+  chainScope,
+  cloneDefaultFilter,
+  filterFitKey,
+  filterMatchIds,
+  hasNarrowingFilter,
+  scopeGraph,
+  toggleChainDirection,
+} from '../core/filter.ts'
 import { layoutGraph } from '../core/layout.ts'
 import { chainFocusIds, incompleteIds } from '../core/chainFocus.ts'
 import { Toolbar } from './Toolbar.tsx'
@@ -69,10 +77,21 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
         : null,
     [tsunkit, filter.reward, graph]
   )
-  const visible = useMemo(
-    () => filterGraph(graph, statuses, filter, rewardQuestIds),
-    [graph, statuses, filter, rewardQuestIds]
+  // Only the chain scope hides nodes. Narrowing filters are rendered as
+  // highlights through the same path as search matches.
+  const visible = useMemo(() => scopeGraph(graph, filter), [graph, filter])
+  const filterMatches = useMemo(
+    () =>
+      hasNarrowingFilter(filter)
+        ? filterMatchIds(graph, statuses, filter, visible.ids, rewardQuestIds)
+        : new Set<string>(),
+    [graph, statuses, filter, visible.ids, rewardQuestIds]
   )
+  const highlightIds = useMemo(() => {
+    const ids = new Set<string>(searchMatches)
+    for (const id of filterMatches) ids.add(id)
+    return ids
+  }, [searchMatches, filterMatches])
   useEffect(() => {
     if (tsunkit || !filter.reward) return
     setFilter((current) => (current.reward ? { ...current, reward: null } : current))
@@ -257,7 +276,7 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
           filter={filter}
           tsunkit={tsunkit}
           trackedIds={trackedIds}
-          searchMatchIds={searchMatches}
+          searchMatchIds={highlightIds}
           searchQuery={searchQuery}
           notice={notice}
           targetId={filter.scope.kind === 'chain' ? filter.scope.targetId : null}
