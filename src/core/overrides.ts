@@ -1,5 +1,13 @@
-import type { ManualStatusMark, ObservedLog, QuestStatus, StatusOverrides } from '../types.ts'
-import { isStatus } from './data.ts'
+import type {
+  ManualStatusMark,
+  ObservedLog,
+  QuestDataset,
+  QuestSnapshot,
+  QuestStatus,
+  StatusOverrides,
+} from '../types.ts'
+import { RESET_HOUR_JST, isTimeInRange, periodRange, validResetMonth } from './period.ts'
+import { isAllowedManualStatus } from './status.ts'
 import { readStorage, writeStorage } from './storage.ts'
 
 export const STORAGE_KEYS = {
@@ -33,10 +41,12 @@ export function sanitizeOverrides(raw: unknown, now: number = Date.now()): Statu
   const value = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const statuses: Record<string, ManualStatusMark> = {}
   const readMark = (input: unknown): ManualStatusMark | null => {
-    if (typeof input === 'string') return isStatus(input) ? { status: input, at: now } : null
+    if (typeof input === 'string') {
+      return isAllowedManualStatus(input) ? { status: input, at: now } : null
+    }
     if (!input || typeof input !== 'object') return null
     const item = input as Record<string, unknown>
-    if (!isStatus(item.status)) return null
+    if (!isAllowedManualStatus(item.status)) return null
     const at = typeof item.at === 'number' && Number.isFinite(item.at) ? item.at : now
     return { status: item.status, at }
   }
@@ -155,6 +165,7 @@ export function setManualStatus(
   status: QuestStatus | null,
   at: number = Date.now()
 ): StatusOverrides {
+  if (status !== null && !isAllowedManualStatus(status)) return overrides
   const statuses = { ...overrides.statuses }
   if (status) statuses[id] = { status, at }
   else delete statuses[id]
@@ -165,4 +176,35 @@ export function restoreQuest(overrides: StatusOverrides, id: string): StatusOver
   const statuses = { ...overrides.statuses }
   delete statuses[id]
   return { statuses }
+}
+
+/**
+ * Drop manual overrides for quests that appear as unlocked/active in the
+ * latest valid task list (`B - B'''`), so server state always resets stale
+ * manual marks.
+ */
+export function resetOverridesForActiveQuests(
+  overrides: StatusOverrides,
+  snapshot: QuestSnapshot | null | undefined,
+  dataset: QuestDataset,
+  now: number = Date.now()
+): StatusOverrides {
+  if (!snapshot) return overrides
+  const existingIds = Object.keys(overrides.statuses)
+  if (!existingIds.length) return overrides
+  let nextStatuses: Record<string, ManualStatusMark> | null = null
+  for (const id of existingIds) {
+    const entry = snapshot.quests[id]
+    if (!entry || snapshot.clearedAt?.[id] !== undefined) continue
+    const node = dataset.nodes.get(id)
+    const at = entry.updatedAt || snapshot.at || now
+    const resetMonth = validResetMonth(entry.resetMonth) ?? validResetMonth(node?.resetMonth)
+    const currentRange = node
+      ? periodRange(node.frequency, now, RESET_HOUR_JST, resetMonth)
+      : { start: Number.NEGATIVE_INFINITY, end: Number.POSITIVE_INFINITY }
+    if (!isTimeInRange(at, currentRange)) continue
+    if (!nextStatuses) nextStatuses = { ...overrides.statuses }
+    delete nextStatuses[id]
+  }
+  return nextStatuses ? { statuses: nextStatuses } : overrides
 }
