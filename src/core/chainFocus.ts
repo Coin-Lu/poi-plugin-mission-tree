@@ -3,9 +3,10 @@ import { displayStatus } from './status.ts'
 
 /**
  * In a chain view, a long completed prefix should not define the initial
- * viewport. Return the visible IDs from the farthest non-completed ancestor
- * towards the target; completed nodes stay rendered (and dimmed) but outside
- * the initial fit bounds.
+ * viewport. Walk upward from the target and stop at the first node whose
+ * prerequisites are already satisfied (unlocked, active, or completed): the
+ * chain behind it no longer needs to be pulled into the fit. Nodes past such
+ * a stop stay rendered for context.
  */
 export function chainFocusIds(
   graph: QuestGraph,
@@ -22,31 +23,34 @@ export function chainFocusIds(
   }
 
   const target = filter.scope.targetId
-  const distances = new Map<string, number>([[target, 0]])
-  const queue = [target]
-  for (let index = 0; index < queue.length; index += 1) {
-    const id = queue[index]
-    const distance = distances.get(id) ?? 0
+  const ancestors = new Set<string>([target])
+  const ancestorQueue = [target]
+  for (let index = 0; index < ancestorQueue.length; index += 1) {
+    const id = ancestorQueue[index]
     for (const prerequisite of graph.pre.get(id) ?? []) {
-      if (distances.has(prerequisite)) continue
-      distances.set(prerequisite, distance + 1)
-      queue.push(prerequisite)
+      if (ancestors.has(prerequisite)) continue
+      ancestors.add(prerequisite)
+      ancestorQueue.push(prerequisite)
     }
   }
 
-  let frontier = 0
-  for (const [id, distance] of distances) {
-    if (id === target) continue
-    if ((statuses.get(id)?.status ?? 'unknown') !== 'completed') {
-      frontier = Math.max(frontier, distance)
+  const focus = new Set<string>([target])
+  const queue = [target]
+  for (let index = 0; index < queue.length; index += 1) {
+    const id = queue[index]
+    const status = statuses.get(id)?.status ?? 'unknown'
+    if (status === 'unlocked' || status === 'active' || status === 'completed') continue
+    for (const prerequisite of graph.pre.get(id) ?? []) {
+      if (focus.has(prerequisite)) continue
+      focus.add(prerequisite)
+      queue.push(prerequisite)
     }
   }
 
   const ids = new Set<string>()
   for (const id of visible.ids) {
-    const distance = distances.get(id)
     // Descendants are not ancestors of the target; keep them in the fit.
-    if (distance === undefined || distance <= frontier) ids.add(id)
+    if (focus.has(id) || !ancestors.has(id)) ids.add(id)
   }
   return ids
 }

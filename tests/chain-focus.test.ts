@@ -29,7 +29,7 @@ function chainFilter(
   }
 }
 
-test('focuses from the farthest non-completed ancestor while keeping the prefix visible', () => {
+test('stops upward traversal at the first unlocked prerequisite', () => {
   const { graph } = makeGraph([
     { id: '1', pre: [] },
     { id: '2', pre: ['1'] },
@@ -44,7 +44,7 @@ test('focuses from the farthest non-completed ancestor while keeping the prefix 
   assert.deepEqual([...focus].sort(), ['3', '4'])
 })
 
-test('keeps completed nodes between the frontier and the target', () => {
+test('stops at a completed prerequisite instead of pulling in an earlier unlocked node', () => {
   const { graph } = makeGraph([
     { id: '1', pre: [] },
     { id: '2', pre: ['1'] },
@@ -55,10 +55,10 @@ test('keeps completed nodes between the frontier and the target', () => {
   const filter = chainFilter('4')
   const visible = filterGraph(graph, statuses, filter)
   const focus = chainFocusIds(graph, statuses, filter, visible)
-  assert.deepEqual([...focus].sort(), ['2', '3', '4'])
+  assert.deepEqual([...focus].sort(), ['3', '4'])
 })
 
-test('focuses on the target when every prerequisite is completed', () => {
+test('includes the first completed prerequisite in the focus', () => {
   const { graph } = makeGraph([
     { id: '1', pre: [] },
     { id: '2', pre: ['1'] },
@@ -68,10 +68,10 @@ test('focuses on the target when every prerequisite is completed', () => {
   const filter = chainFilter('3')
   const visible = filterGraph(graph, statuses, filter)
   const focus = chainFocusIds(graph, statuses, filter, visible)
-  assert.deepEqual([...focus], ['3'])
+  assert.deepEqual([...focus].sort(), ['2', '3'])
 })
 
-test('keeps descendants in the focus for a two-way chain', () => {
+test('stops immediately when the target is unlocked and keeps descendants', () => {
   const { graph } = makeGraph([
     { id: '1', pre: [] },
     { id: '2', pre: ['1'] },
@@ -82,7 +82,21 @@ test('keeps descendants in the focus for a two-way chain', () => {
   const filter = chainFilter('3', { post: true })
   const visible = filterGraph(graph, statuses, filter)
   const focus = chainFocusIds(graph, statuses, filter, visible)
-  assert.deepEqual([...focus].sort(), ['2', '3', '4'])
+  assert.deepEqual([...focus].sort(), ['3', '4'])
+})
+
+test('continues through locked and unknown prerequisites and stops at an active node', () => {
+  const { graph } = makeGraph([
+    { id: '1', pre: [] },
+    { id: '2', pre: ['1'] },
+    { id: '3', pre: ['2'] },
+    { id: '4', pre: ['3'] },
+  ])
+  const statuses = makeStatuses({ '1': 'unknown', '2': 'locked', '3': 'active', '4': 'unknown' })
+  const filter = chainFilter('4')
+  const visible = filterGraph(graph, statuses, filter)
+  const focus = chainFocusIds(graph, statuses, filter, visible)
+  assert.deepEqual([...focus].sort(), ['3', '4'])
 })
 
 test('does not trim downstream chains', () => {
