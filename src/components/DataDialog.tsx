@@ -1,18 +1,10 @@
 import React, { useRef, useState } from 'react'
-import { Alert, Button, Checkbox, Dialog, DialogBody } from '@blueprintjs/core'
-import type { InferenceSettings, ObservedLog, QuestDataset, TsunKitImport } from '../types.ts'
+import { Alert, Button, Dialog, DialogBody } from '@blueprintjs/core'
+import type { ObservedLog, QuestDataset, TsunKitImport } from '../types.ts'
 import { parseTsunKitJson, TSUNKIT_JSON_URL, TSUNKIT_MAX_FILE_BYTES } from '../core/tsunkit.ts'
-import {
-  AGGRESSIVE_INFERENCE_LEVEL,
-  resolveAssumeAbsentCompleted,
-  usesAutomaticInference,
-} from '../core/settings.ts'
 
 interface DataDialogProps {
   dataset: QuestDataset
-  settings: InferenceSettings
-  admiralLevel: number | null
-  onChangeSettings: (next: InferenceSettings) => void
   observed: ObservedLog
   tsunkit: TsunKitImport | null
   tsunkitMatched: number
@@ -184,43 +176,6 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
                 清除完成记录
               </Button>
             </div>
-          </section>
-
-          <section>
-            <Checkbox
-              checked={resolveAssumeAbsentCompleted(props.settings, props.admiralLevel)}
-              onChange={(event) =>
-                props.onChangeSettings({
-                  ...props.settings,
-                  assumeAbsentCompleted: event.currentTarget.checked,
-                })
-              }
-              label="启用激进推断"
-            />
-            <p className="mt-muted mt-small">
-              {props.admiralLevel === null
-                ? '尚未收到提督等级，自动状态下按关闭处理。'
-                : `提督等级 Lv${props.admiralLevel}${
-                    props.admiralLevel >= AGGRESSIVE_INFERENCE_LEVEL
-                      ? ` ≥ ${AGGRESSIVE_INFERENCE_LEVEL}，自动开启`
-                      : ` < ${AGGRESSIVE_INFERENCE_LEVEL}，自动关闭`
-                  }。`}
-              {usesAutomaticInference(props.settings)
-                ? '当前跟随等级自动判定。'
-                : '当前为手动设置。'}
-            </p>
-            {usesAutomaticInference(props.settings) ? null : (
-              <div className="mt-button-row">
-                <Button
-                  size="small"
-                  onClick={() =>
-                    props.onChangeSettings({ ...props.settings, assumeAbsentCompleted: null })
-                  }
-                >
-                  恢复按等级自动判定
-                </Button>
-              </div>
-            )}
           </section>
 
           <section className="mt-modal-section-wide">
