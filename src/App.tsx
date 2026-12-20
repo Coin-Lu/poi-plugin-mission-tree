@@ -20,7 +20,6 @@ import {
   selectActiveQuestCapacity,
   selectActiveQuestCount,
   selectActiveQuests,
-  selectAdmiralLevel,
   selectPendingListProgress,
   selectPluginSnapshot,
   selectQuestRecords,
@@ -33,8 +32,12 @@ import { filterListQuests } from './core/list.ts'
 import { summarizeQuestRecords } from './core/progress.ts'
 import { cloneListFilter } from './core/filter.ts'
 import { toggleTracked } from './core/tracking.ts'
-import { resolveAssumeAbsentCompleted } from './core/settings.ts'
-import { manualStatusMap, restoreQuest, setManualStatus } from './core/overrides.ts'
+import {
+  manualStatusMap,
+  resetOverridesForActiveQuests,
+  restoreQuest,
+  setManualStatus,
+} from './core/overrides.ts'
 import { useQuestSnapshot } from './hooks/useQuestSnapshot.ts'
 import { usePluginStorage } from './hooks/usePluginStorage.ts'
 import { countMatchedTsunKitQuests } from './core/tsunkit.ts'
@@ -74,9 +77,6 @@ export function App(): React.ReactElement {
   const pendingList = useSelector((state: PoiRootState) =>
     selectPendingListProgress(state?.ext?.[PACKAGE_NAME])
   )
-  const admiralLevel = useSelector((state: PoiRootState) =>
-    selectAdmiralLevel(state?.info?.basic)
-  )
   const activeQuests = useSelector(selectActiveQuests)
   const questRecords = useSelector(selectQuestRecords)
   // POI keeps the accepted count from every questlist response (not just the
@@ -99,19 +99,21 @@ export function App(): React.ReactElement {
   const {
     overrides: statusOverrides,
     setOverrides: setStatusOverrides,
-    settings: inference,
-    setSettings: setInference,
     trackedIds,
     setTrackedIds,
     tsunkit,
     importTsunKit,
     clearTsunKit,
   } = usePluginStorage()
+
+  useEffect(() => {
+    if (!effectiveSnapshot) return
+    setStatusOverrides((current) =>
+      resetOverridesForActiveQuests(current, effectiveSnapshot, DATASET)
+    )
+  }, [effectiveSnapshot, setStatusOverrides])
+
   const manualStatuses = useMemo(() => manualStatusMap(statusOverrides), [statusOverrides])
-  const aggressiveInference = useMemo(
-    () => resolveAssumeAbsentCompleted(inference, admiralLevel),
-    [inference, admiralLevel]
-  )
   const trackedSet = useMemo(() => new Set(trackedIds), [trackedIds])
 
   const tsunkitMatched = useMemo(
@@ -126,9 +128,8 @@ export function App(): React.ReactElement {
         snapshot: effectiveSnapshot,
         observed,
         manual: statusOverrides.statuses,
-        settings: { assumeAbsentCompleted: aggressiveInference },
       }),
-    [graph, effectiveSnapshot, observed, statusOverrides.statuses, aggressiveInference]
+    [graph, effectiveSnapshot, observed, statusOverrides.statuses]
   )
   const summary = useMemo(() => summarizeStatuses(statuses), [statuses])
   const categoryCounts = useMemo(() => {
@@ -288,9 +289,6 @@ export function App(): React.ReactElement {
       {dataOpen ? (
         <DataDialog
           dataset={DATASET}
-          settings={inference}
-          admiralLevel={admiralLevel}
-          onChangeSettings={setInference}
           observed={observed}
           tsunkit={tsunkit}
           tsunkitMatched={tsunkitMatched}

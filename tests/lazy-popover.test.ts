@@ -68,7 +68,6 @@ test('the quest list mounts no popovers before they are used', { skip: canHook ?
   const graph = buildGraph(dataset, snapshot)
   const statuses = computeStatuses(graph, {
     snapshot,
-    settings: { assumeAbsentCompleted: true },
     now,
   })
   const filter = cloneListFilter()
