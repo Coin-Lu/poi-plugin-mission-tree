@@ -23,6 +23,7 @@ export interface ListViewProps {
   onToggle: (id: string) => void
   onOpenChain: (id: string) => void
   onOpenData: () => void
+  onOpenLog: () => void
 }
 
 /** The card list view: toolbar, sync state, quest cards and the data-source footer. */
@@ -54,7 +55,7 @@ export function ListView(props: ListViewProps): React.ReactElement {
         onOpenChain={props.onOpenChain}
       />
 
-      <Legend onOpenData={props.onOpenData} />
+      <Legend onOpenData={props.onOpenData} onOpenLog={props.onOpenLog} />
     </>
   )
 }

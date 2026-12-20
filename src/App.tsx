@@ -40,6 +40,7 @@ import {
 } from './core/overrides.ts'
 import { useQuestSnapshot } from './hooks/useQuestSnapshot.ts'
 import { usePluginStorage } from './hooks/usePluginStorage.ts'
+import { useQuestLog } from './hooks/useQuestLog.ts'
 import { countMatchedTsunKitQuests } from './core/tsunkit.ts'
 import { matchingRewardQuestIds } from './core/rewardFilter.ts'
 import { HoverPreviewProvider } from './components/HoverPreview.tsx'
@@ -48,6 +49,7 @@ import { ListView } from './components/ListView.tsx'
 import { TaskGraphView } from './components/TaskGraphView.tsx'
 import { TrackingView } from './components/TrackingView.tsx'
 import { DataDialog } from './components/DataDialog.tsx'
+import { QuestLogDialog } from './components/QuestLogDialog.tsx'
 import './styles.css'
 
 const DATASET: QuestDataset = parseQuestData(questData as unknown as RawQuestData)
@@ -95,6 +97,12 @@ export function App(): React.ReactElement {
     DATASET,
     activeQuests
   )
+
+  const {
+    events: questLogEvents,
+    addManualCompletion,
+    clearQuestLog,
+  } = useQuestLog(snapshot, DATASET)
 
   const {
     overrides: statusOverrides,
@@ -146,6 +154,7 @@ export function App(): React.ReactElement {
   const [listFilter, setListFilter] = useState<FilterState>(() => cloneListFilter())
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [dataOpen, setDataOpen] = useState(false)
+  const [logOpen, setLogOpen] = useState(false)
 
   const listRewardQuestIds = useMemo(
     () =>
@@ -190,7 +199,8 @@ export function App(): React.ReactElement {
 
   const handleSetStatus = useCallback((id: string, status: QuestStatus | null) => {
     setStatusOverrides((current) => setManualStatus(current, id, status))
-  }, [])
+    if (status === 'completed') addManualCompletion(id)
+  }, [addManualCompletion])
 
   const handleRestore = useCallback((id: string) => {
     setStatusOverrides((current) => restoreQuest(current, id))
@@ -288,6 +298,7 @@ export function App(): React.ReactElement {
           onToggle={handleToggleCard}
           onOpenChain={handleOpenChain}
           onOpenData={() => setDataOpen(true)}
+          onOpenLog={() => setLogOpen(true)}
         />
       )}
 
@@ -303,6 +314,15 @@ export function App(): React.ReactElement {
           onClearObserved={clearObserved}
         />
       ) : null}
+
+      {logOpen ? (
+        <QuestLogDialog
+          events={questLogEvents}
+          nodes={graph.nodes}
+          onClearLog={clearQuestLog}
+          onClose={() => setLogOpen(false)}
+        />
+      ) : null}
     </div>
   )
 
@@ -316,6 +336,7 @@ export function App(): React.ReactElement {
       equipTypes={EQUIP_TYPES}
       useItems={USE_ITEMS}
       trackedIds={trackedSet}
+      questLogEvents={questLogEvents}
       onToggleTracking={handleToggleTracking}
       onSetStatus={handleSetStatus}
       onRestore={handleRestore}

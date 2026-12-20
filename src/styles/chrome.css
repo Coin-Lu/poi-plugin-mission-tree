@@ -59,6 +59,213 @@
   margin: 5px 0 0;
 }
 
+/* ---------- quest log ---------- */
+.mt-log-dialog {
+  width: min(860px, calc(100vw - 52px));
+}
+
+.mt-log-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mt-log-intro {
+  padding: 0;
+}
+
+.mt-log-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--mt-text);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.mt-log-target span {
+  color: var(--mt-muted);
+  font-size: 11px;
+}
+
+.mt-log-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mt-log-search {
+  flex: 1 1 220px;
+  min-width: 180px;
+}
+
+.mt-log-table-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mt-log-summary {
+  color: var(--mt-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.mt-log-table-controls .bp6-html-select {
+  flex: 0 0 auto;
+}
+
+.mt-log-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+  margin: 0;
+}
+
+.mt-log-stats-grid > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.mt-log-stats-grid dt {
+  color: var(--mt-muted);
+}
+
+.mt-log-stats-grid dd {
+  margin: 0;
+  color: var(--mt-text);
+  text-align: right;
+}
+
+.mt-log-list {
+  border: 1px solid var(--mt-line);
+  border-radius: 6px;
+  background: var(--mt-bg);
+}
+
+.mt-log-table {
+  width: 100%;
+  margin: 0;
+  color: var(--mt-text);
+  font-size: 10.5px;
+  table-layout: auto;
+}
+
+.mt-log-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--mt-panel-2);
+  color: var(--mt-muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.mt-log-table td {
+  border-color: var(--mt-line);
+  line-height: 1.5;
+  vertical-align: middle;
+}
+
+.mt-log-table th {
+  border-color: var(--mt-line);
+}
+
+.mt-log-table th.mt-log-kind-col,
+.mt-log-table td.mt-log-kind-cell,
+.mt-log-table th.mt-log-source-col,
+.mt-log-table td.mt-log-source,
+.mt-log-table td.mt-log-time {
+  padding-right: 7px;
+  padding-left: 7px;
+  white-space: nowrap;
+}
+
+.mt-log-table th.mt-log-task-col,
+.mt-log-table td.mt-log-task-col,
+.mt-log-table.is-single-quest th.mt-log-source-col,
+.mt-log-table.is-single-quest td.mt-log-source {
+  width: 100%;
+}
+
+.mt-log-time {
+  color: var(--mt-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.mt-log-kind-cell {
+  text-align: center;
+}
+
+.mt-log-kind {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 5px;
+  border: 1px solid;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.mt-log-kind.is-appeared {
+  border-color: var(--mt-status-unlocked-border);
+  background: var(--mt-status-unlocked-badge);
+  color: var(--mt-status-unlocked);
+}
+
+.mt-log-kind.is-completed {
+  border-color: var(--mt-status-completed-border);
+  background: var(--mt-status-completed-badge);
+  color: var(--mt-status-completed);
+}
+
+.mt-log-kind.is-disappeared {
+  border-color: var(--mt-status-locked-border);
+  background: var(--mt-status-locked-badge);
+  color: var(--mt-status-locked);
+}
+
+.mt-log-quest {
+  color: var(--mt-text);
+  overflow-wrap: anywhere;
+}
+
+.mt-log-source {
+  color: var(--mt-muted);
+}
+
+.mt-log-pagination {
+  display: flex;
+  justify-content: center;
+}
+
+.mt-log-empty .bp6-non-ideal-state {
+  padding: 18px 0;
+}
+
+.mt-log-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mt-log-footer .mt-button-row {
+  margin: 0;
+}
+
 /* ---------- legend ---------- */
 .mt-legend {
   flex: 0 0 auto;

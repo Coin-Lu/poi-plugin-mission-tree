@@ -1,4 +1,5 @@
-import React from 'react'
+import React, { useState } from 'react'
+import { Button } from '@blueprintjs/core'
 import type { QuestNodeData } from '../types.ts'
 import type { QuestProgress } from '../core/progress.ts'
 import { getTsunKitQuest } from '../core/tsunkit.ts'
@@ -9,6 +10,7 @@ import { rewardHelpLines } from '../core/rewardMeta.ts'
 import { HelpTip } from './HelpTip.tsx'
 import { useQuestWorkspace } from './QuestWorkspace.tsx'
 import { HighlightText } from './HighlightText.tsx'
+import { QuestLogDialog } from './QuestLogDialog.tsx'
 
 export interface QuestDetailBodyProps {
   node: QuestNodeData
@@ -31,9 +33,11 @@ export function QuestDetailBody(props: QuestDetailBodyProps): React.ReactElement
     tsunkit,
     equipTypes,
     useItems,
+    questLogEvents,
     onSetStatus,
     onRestore,
   } = useQuestWorkspace()
+  const [logOpen, setLogOpen] = useState(false)
   const manualStatus = manualStatuses[node.id]
   const tsunkitQuest = getTsunKitQuest(tsunkit, node.id)
 
@@ -122,6 +126,23 @@ export function QuestDetailBody(props: QuestDetailBodyProps): React.ReactElement
         onRestore={onRestore}
       />
 
+      <section className="mt-section mt-quest-log-section">
+        <Button
+          size="small"
+          variant="outlined"
+          text="查看任务日志"
+          onClick={() => setLogOpen(true)}
+        />
+      </section>
+
+      {logOpen ? (
+        <QuestLogDialog
+          events={questLogEvents}
+          nodes={graph.nodes}
+          questId={node.id}
+          onClose={() => setLogOpen(false)}
+        />
+      ) : null}
     </div>
   )
 }
