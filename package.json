@@ -5,6 +5,10 @@
   "main": "src/index.tsx",
   "author": "coin_lu",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Coin-Lu/poi-plugin-mission-tree.git"
+  },
   "keywords": [
     "poi",
     "poi-plugin",
