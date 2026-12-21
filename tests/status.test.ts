@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  clearInferredObserved,
   computeStatuses,
   displayStatus,
   isInProgress,
@@ -1261,4 +1262,19 @@ test('recordInferredCompletions does not persist reward-pending quests or direct
   const pendingResult = recordInferredCompletions(graph, makeSnapshot({ '1': [3] }, 0, NOW), {}, NOW)
   assert.equal(pendingResult.changed, false)
   assert.equal(pendingResult.log['1'], undefined)
+})
+
+test('clearInferredObserved removes only inferred entries and keeps direct observations', () => {
+  const log: ObservedLog = {
+    '1': { at: NOW, period: 'permanent', source: 'questlist' },
+    '2': { at: NOW, period: '2026-05-15', source: 'disappeared' },
+    '3': { at: NOW, period: 'permanent', source: 'inferred' },
+    '4': { at: NOW, period: '2026-05', source: 'inferred' },
+  }
+  const cleared = clearInferredObserved(log)
+  assert.deepEqual(Object.keys(cleared).sort(), ['1', '2'])
+  assert.equal(cleared['1']?.source, 'questlist')
+  assert.equal(cleared['2']?.source, 'disappeared')
+  // No-op returns the same reference.
+  assert.equal(clearInferredObserved(cleared), cleared)
 })
