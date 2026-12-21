@@ -1,0 +1,66 @@
+name: Refresh quest data
+
+on:
+  schedule:
+    # Upstream kcQuests refreshes about once a day, so polling every 6 hours
+    # catches new data promptly without running unnecessarily often.
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-quest-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build static data
+        run: npm run build:data
+
+      - name: Check for data changes
+        id: changes
+        run: |
+          if git diff --quiet -- data; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No upstream data changes."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- data
+          fi
+
+      - name: Install dependencies
+        if: steps.changes.outputs.changed == 'true'
+        run: npm install --no-audit --no-fund
+
+      - name: Verify
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          npm test
+          npm run typecheck
+          npm run check:babel
+
+      - name: Commit and push data
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "chore(data): refresh upstream quest data"
+          git pull --rebase origin master
+          git push origin HEAD:master
