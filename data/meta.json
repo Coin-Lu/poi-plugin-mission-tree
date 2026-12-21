@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-16T20:38:22.476Z",
+  "generatedAt": "2026-12-21T21:32:43.490Z",
   "dataVersions": {
-    "kcwiki": "209bd7ac6db392e3bfc72f42b79034e0dfef2901",
+    "kcwiki": "6efdd26ede20ca007c87d7e2e79d35828923add8",
     "kcanotify": "2026112501"
   },
   "dataSources": {
-    "kcwiki": "https://raw.githubusercontent.com/kcwikizh/kcQuests/209bd7ac6db392e3bfc72f42b79034e0dfef2901/quests-scn.json",
+    "kcwiki": "https://raw.githubusercontent.com/kcwikizh/kcQuests/6efdd26ede20ca007c87d7e2e79d35828923add8/quests-scn.json",
     "kcanotify": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/quests-scn.json",
     "kcanotifyApiStart2": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/api_start2",
     "kcanotifyItemsScn": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/items-scn.json",
@@ -16,19 +16,19 @@
   },
   "counts": {
     "nodes": 652,
-    "edges": 900,
-    "roots": 29,
-    "leaves": 223,
+    "edges": 898,
+    "roots": 32,
+    "leaves": 224,
     "withDescription": 652,
     "withRewards": 652,
-    "unresolvedQuests": 8,
+    "unresolvedQuests": 7,
     "equipment": 585,
     "useitems": 69
   },
   "frequencies": {
-    "single": 507,
+    "single": 509,
     "daily": 24,
-    "weekly": 22,
+    "weekly": 20,
     "monthly": 14,
     "quarterly": 28,
     "yearly": 57
@@ -44,15 +44,15 @@
   },
   "categoryLists": {
     "daily": 24,
-    "weekly": 22,
+    "weekly": 20,
     "monthly": 14,
     "quarterly": 28,
     "yearly": 57,
-    "single": 507
+    "single": 509
   },
   "sources": {
-    "kcwiki": 646,
-    "kcanotify": 6
+    "kcwiki": 641,
+    "kcanotify": 11
   },
   "roots": [
     "101",
@@ -61,6 +61,8 @@
     "348",
     "353",
     "369",
+    "381",
+    "386",
     "438",
     "601",
     "640",
@@ -68,6 +70,7 @@
     "714",
     "866",
     "867",
+    "868",
     "1017",
     "1019",
     "1045",
@@ -215,6 +218,7 @@
     "863",
     "865",
     "866",
+    "867",
     "868",
     "872",
     "874",
@@ -313,21 +317,9 @@
   "cycles": [],
   "unresolved": [
     {
-      "questId": "644",
-      "codes": [
-        "Cs1"
-      ]
-    },
-    {
       "questId": "652",
       "codes": [
         "C2"
-      ]
-    },
-    {
-      "questId": "867",
-      "codes": [
-        "2611Cw3"
       ]
     },
     {
@@ -340,6 +332,12 @@
       "questId": "1036",
       "codes": [
         "2507C1"
+      ]
+    },
+    {
+      "questId": "1052",
+      "codes": [
+        "Cs8"
       ]
     },
     {
@@ -365,23 +363,9 @@
     {
       "type": "unresolved-prerequisite",
       "questIds": [
-        "644"
-      ],
-      "message": "任务 644 的前置编号 Cs1 在上游数据中不存在，已保留为警告，不生成虚假节点。"
-    },
-    {
-      "type": "unresolved-prerequisite",
-      "questIds": [
         "652"
       ],
       "message": "任务 652 的前置编号 C2 在上游数据中不存在，已保留为警告，不生成虚假节点。"
-    },
-    {
-      "type": "unresolved-prerequisite",
-      "questIds": [
-        "867"
-      ],
-      "message": "任务 867 的前置编号 2611Cw3 在上游数据中不存在，已保留为警告，不生成虚假节点。"
     },
     {
       "type": "unresolved-prerequisite",
@@ -396,6 +380,13 @@
         "1036"
       ],
       "message": "任务 1036 的前置编号 2507C1 在上游数据中不存在，已保留为警告，不生成虚假节点。"
+    },
+    {
+      "type": "unresolved-prerequisite",
+      "questIds": [
+        "1052"
+      ],
+      "message": "任务 1052 的前置编号 Cs8 在上游数据中不存在，已保留为警告，不生成虚假节点。"
     },
     {
       "type": "unresolved-prerequisite",
