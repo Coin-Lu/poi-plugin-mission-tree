@@ -194,7 +194,7 @@ export interface QuestLogEvent {
   kind: QuestLogEventKind
   at: number
   source: QuestLogEventSource
-  /** Snapshot title kept for quests that are not present in static data. */
+  /** Original quest title preserved so logs remain readable if static data later removes the quest. */
   title?: string
 }
 

@@ -82,8 +82,7 @@ function titleFor(
   node: QuestNodeData | undefined,
   ...sources: Array<TitleSource | undefined>
 ): string | undefined {
-  if (node) return undefined
-  for (const source of sources) {
+  for (const source of [node, ...sources]) {
     if (source && typeof source.title === 'string' && source.title.trim()) {
       return source.title.trim()
     }
@@ -407,18 +406,20 @@ export function recordQuestLog(
 export function recordManualQuestCompletion(
   current: readonly QuestLogEvent[],
   questId: string,
-  _dataset: QuestDataset,
+  dataset: QuestDataset,
   at: number = Date.now()
 ): QuestLogUpdate {
   const events = current.slice()
+  const node = dataset.nodes.get(questId)
   const last = lastQuestLogEvent(events, questId)
+  const title = titleFor(node, last)
   const event: QuestLogEvent = {
     id: `e${maxEventSequence(events) + 1}`,
     questId,
     kind: 'completed',
     at,
     source: 'manual',
-    ...(last?.title ? { title: last.title } : {}),
+    ...(title ? { title } : {}),
   }
   events.push(event)
   return { events: pruneQuestLog(events), changed: true }
