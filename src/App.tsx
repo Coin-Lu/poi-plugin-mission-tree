@@ -20,6 +20,7 @@ import {
   selectActiveQuestCapacity,
   selectActiveQuestCount,
   selectActiveQuests,
+  selectPendingClaims,
   selectPendingListProgress,
   selectPluginSnapshot,
   selectQuestRecords,
@@ -79,6 +80,9 @@ export function App(): React.ReactElement {
   const pendingList = useSelector((state: PoiRootState) =>
     selectPendingListProgress(state?.ext?.[PACKAGE_NAME])
   )
+  const pendingClaims = useSelector((state: PoiRootState) =>
+    selectPendingClaims(state?.ext?.[PACKAGE_NAME])
+  )
   const activeQuests = useSelector(selectActiveQuests)
   const questRecords = useSelector(selectQuestRecords)
   // POI keeps the accepted count from every questlist response (not just the
@@ -96,7 +100,8 @@ export function App(): React.ReactElement {
   } = useQuestSnapshot(
     snapshot,
     DATASET,
-    activeQuests
+    activeQuests,
+    pendingClaims
   )
 
   const {

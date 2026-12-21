@@ -189,16 +189,30 @@ test('an incomplete response leaves the pending claim marker in place', () => {
   assert.equal(partial.pending?.clearedAt, undefined)
 })
 
-test('clearing an unknown quest or empty id keeps the state reference', () => {
+test('clearing a quest not in snapshot records clearedAt, and empty id is a no-op', () => {
   const first = reducer(undefined, action([{ api_no: '1', api_state: 2 }], 0, 1000))
-  assert.equal(
-    reducer(first, { type: QUEST_CLEAR_ACTION, postBody: { api_quest_id: '9' } }),
-    first
-  )
+  const claimed = reducer(first, {
+    type: QUEST_CLEAR_ACTION,
+    postBody: { api_quest_id: '9' },
+    at: 2000,
+  })
+  assert.deepEqual(claimed.snapshot?.clearedAt, { '9': 2000 })
   assert.equal(
     reducer(first, { type: QUEST_CLEAR_ACTION, postBody: { api_quest_id: '' } }),
     first
   )
+
+  // Claims arriving before any all-quests snapshot are preserved on state.clearedAt
+  // and cleared once a complete all-quests snapshot arrives.
+  const preSnapshot = reducer(initialState, {
+    type: QUEST_CLEAR_ACTION,
+    postBody: { api_quest_id: '619' },
+    at: 3000,
+  })
+  assert.equal(preSnapshot.snapshot, null)
+  assert.deepEqual(preSnapshot.clearedAt, { '619': 3000 })
+  const synced = reducer(preSnapshot, action([{ api_no: '1', api_state: 1 }], 0, 4000))
+  assert.equal(synced.clearedAt, undefined)
 })
 
 test('tab 0 response replaces stale entries, other tabs merge', () => {

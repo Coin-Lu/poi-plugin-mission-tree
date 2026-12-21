@@ -17,6 +17,12 @@ export interface PluginState {
    * promoted to `snapshot` only once they cover the whole list.
    */
   pending: QuestSnapshot | null
+  /**
+   * Rewards claimed via `clearitemget` before any all-quests snapshot arrived
+   * in this session. Merged into the active/cached snapshot so claims made on
+   * sub-tabs are never lost, and dropped once a new complete list arrives.
+   */
+  clearedAt?: Record<string, number>
 }
 
 export const initialState: PluginState = {
@@ -33,6 +39,7 @@ function mapLists(
   const pending = state.pending ? update(state.pending) : null
   if (snapshot === state.snapshot && pending === state.pending) return state
   return {
+    ...state,
     snapshot: snapshot === null ? state.snapshot : snapshot,
     pending: pending === state.pending ? state.pending : pending,
   }
@@ -116,24 +123,29 @@ export function reducer(state: PluginState = initialState, action: QuestListActi
   if (action.type === QUEST_CLEAR_ACTION) {
     const id = questIdOf(action)
     if (!id) return state
-    // Claiming the reward removes the quest from POI's activeQuests, but the
-    // snapshot would otherwise keep it as state 3 until the next full questlist
-    // response. Drop it immediately. The snapshot is still the complete list
-    // the server returned, but it predates this claim, so record when the list
-    // stopped describing reality: absence-based reasoning must not reach a
-    // conclusion about the quests this claim just unlocked.
+    // Claiming the reward via `clearitemget` is the authoritative completion
+    // signal. Record the claim even if the quest was not present in the last
+    // all-quests snapshot (e.g. accepted and claimed from a sub-tab, or before
+    // the first all-quests response arrived in this session).
     const claimedAt = action.at ?? Date.now()
-    return mapLists(state, (snapshot) => {
-      if (!snapshot.quests[id]) return snapshot
-      const quests = { ...snapshot.quests }
-      delete quests[id]
+    const applyClaim = (snapshot: QuestSnapshot): QuestSnapshot => {
+      const quests = snapshot.quests[id] ? { ...snapshot.quests } : snapshot.quests
+      if (snapshot.quests[id]) delete quests[id]
       return {
         ...snapshot,
         quests,
-        responseIds: snapshot.responseIds.filter((responseId) => responseId !== id),
+        responseIds: snapshot.responseIds.includes(id)
+          ? snapshot.responseIds.filter((responseId) => responseId !== id)
+          : snapshot.responseIds,
         clearedAt: { ...(snapshot.clearedAt || {}), [id]: claimedAt },
       }
-    })
+    }
+    const next = mapLists(state, applyClaim)
+    if (next.snapshot) return next
+    return {
+      ...next,
+      clearedAt: { ...(state.clearedAt || {}), [id]: claimedAt },
+    }
   }
   if (action.type !== QUESTLIST_ACTION) return state
   const body = action.body
