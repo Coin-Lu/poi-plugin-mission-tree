@@ -848,6 +848,19 @@ export function recordInferredCompletions(
   return log ? { log, changed: true } : { log: current, changed: false }
 }
 
+export function clearInferredObserved(log: ObservedLog): ObservedLog {
+  const result: ObservedLog = {}
+  let changed = false
+  for (const [id, record] of Object.entries(log)) {
+    if (record.source === 'inferred') {
+      changed = true
+      continue
+    }
+    result[id] = record
+  }
+  return changed ? result : log
+}
+
 export function pruneObserved(log: ObservedLog, dataset: QuestDataset, now: number = Date.now()): ObservedLog {
   const result: ObservedLog = {}
   let changed = false

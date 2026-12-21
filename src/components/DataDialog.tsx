@@ -12,6 +12,7 @@ interface DataDialogProps {
   onClearTsunKit: () => void
   onClose: () => void
   onClearObserved: () => void
+  onClearInferredObserved: () => void
 }
 
 function formatDate(value?: string): string {
@@ -94,8 +95,10 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
   const [importError, setImportError] = useState<string | null>(null)
   // Destructive actions ask for confirmation through Blueprint so the dialog
   // stays inside the plugin theme instead of using window.confirm.
-  const [pendingClear, setPendingClear] = useState<'observed' | 'tsunkit' | null>(null)
+  const [pendingClear, setPendingClear] = useState<'observed' | 'inferred' | 'tsunkit' | null>(null)
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
+  const observedEntries = Object.values(observed)
+  const inferredCount = observedEntries.filter((record) => record.source === 'inferred').length
 
   const importFile = async (file: File | undefined): Promise<void> => {
     if (!file) return
@@ -165,7 +168,13 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
           <section>
             <h3>完成观察记录</h3>
             <p className="mt-muted mt-small">
-              当前保存 <strong>{Object.keys(observed).length}</strong> 条记录。记录来自任务列表状态或任务从完整列表消失，
+              当前保存 <strong>{observedEntries.length}</strong> 条记录
+              {inferredCount > 0 ? (
+                <>
+                  （其中 <strong>{inferredCount}</strong> 条为图推断）
+                </>
+              ) : null}
+              。记录来自任务列表状态、任务从完整列表消失或图推断，
               按周期过期；它只影响本机显示，不会修改游戏或 POI 数据。
             </p>
             <div className="mt-button-row">
@@ -174,6 +183,13 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
                 onClick={() => setPendingClear('observed')}
               >
                 清除完成记录
+              </Button>
+              <Button
+                size="small"
+                disabled={inferredCount === 0}
+                onClick={() => setPendingClear('inferred')}
+              >
+                清除推测完成记录
               </Button>
             </div>
           </section>
@@ -301,8 +317,14 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
         <Alert
           isOpen
           intent="danger"
-          icon={pendingClear === 'observed' ? 'history' : 'trash'}
-          confirmButtonText={pendingClear === 'observed' ? '清除记录' : '清除导入数据'}
+          icon={pendingClear === 'tsunkit' ? 'trash' : 'history'}
+          confirmButtonText={
+            pendingClear === 'observed'
+              ? '清除记录'
+              : pendingClear === 'inferred'
+                ? '清除推测记录'
+                : '清除导入数据'
+          }
           cancelButtonText="取消"
           canEscapeKeyCancel
           canOutsideClickCancel
@@ -310,6 +332,8 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
           onConfirm={() => {
             if (pendingClear === 'observed') {
               props.onClearObserved()
+            } else if (pendingClear === 'inferred') {
+              props.onClearInferredObserved()
             } else {
               props.onClearTsunKit()
               setImportError(null)
@@ -320,7 +344,9 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
           <p>
             {pendingClear === 'observed'
               ? '清除完成观察记录？之后只能依据任务列表直接状态判断。'
-              : '清除已导入的 TsunKit 奖励数据？'}
+              : pendingClear === 'inferred'
+                ? '清除由图推断保存的完成记录？直接观察到的完成记录将保留。'
+                : '清除已导入的 TsunKit 奖励数据？'}
           </p>
         </Alert>
       ) : null}

@@ -92,6 +92,7 @@ export function App(): React.ReactElement {
     observed,
     cachedAt,
     clearObserved,
+    clearInferredObserved,
   } = useQuestSnapshot(
     snapshot,
     DATASET,
@@ -312,6 +313,7 @@ export function App(): React.ReactElement {
           onClearTsunKit={clearTsunKit}
           onClose={() => setDataOpen(false)}
           onClearObserved={clearObserved}
+          onClearInferredObserved={clearInferredObserved}
         />
       ) : null}
 

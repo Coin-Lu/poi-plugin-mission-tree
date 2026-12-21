@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { QuestDataset, QuestSnapshot } from '../types.ts'
 import { buildGraph } from '../core/graph.ts'
 import {
+  clearInferredObserved,
   mergeActiveQuests,
   pruneObserved,
   recordInferredCompletions,
@@ -17,6 +18,7 @@ export interface SnapshotHook {
   observed: ReturnType<typeof loadObserved>
   cachedAt: number | null
   clearObserved: () => void
+  clearInferredObserved: () => void
 }
 
 /**
@@ -62,6 +64,16 @@ export function useQuestSnapshot(
   }, [effective, dataset])
 
   const clearObserved = useCallback(() => setObserved({}), [])
+  const clearInferred = useCallback(
+    () => setObserved((current) => clearInferredObserved(current)),
+    []
+  )
 
-  return { snapshot: effective, observed, cachedAt, clearObserved }
+  return {
+    snapshot: effective,
+    observed,
+    cachedAt,
+    clearObserved,
+    clearInferredObserved: clearInferred,
+  }
 }
