@@ -8,6 +8,7 @@ import {
   filterQuestLog,
   lastQuestLogEvent,
   loadQuestLog,
+  recordInferredQuestLog,
   recordManualQuestCompletion,
   recordQuestLog,
   sanitizeQuestLog,
@@ -414,4 +415,51 @@ test('log storage round-trips, sanitizes corrupt entries and clears', () => {
   }))
   assert.equal(sanitizeQuestLog({ version: 1, events: old }).length, MAX_QUEST_LOG_EVENTS)
   assert.equal(sanitizeQuestLog({ version: 2, events: [event] }).length, 0)
+})
+
+test('recordInferredQuestLog records newly inferred completions and deduplicates per period', () => {
+  const dataset = makeDataset([
+    { id: '156', frequency: 'single' },
+    { id: '311', frequency: 'monthly' },
+    { id: '201', frequency: 'daily' },
+  ])
+  const observed1 = {
+    '156': { at: NOW, period: 'permanent', source: 'inferred' as const },
+    '311': { at: NOW, period: '2026-05', source: 'inferred' as const },
+    '201': { at: NOW, period: '2026-05-15', source: 'disappeared' as const },
+  }
+  const first = recordInferredQuestLog({}, observed1, [], dataset)
+  assert.equal(first.changed, true)
+  assert.deepEqual(
+    first.events.map((event) => [event.questId, event.kind, event.source, event.at]),
+    [
+      ['156', 'completed', 'inferred', NOW],
+      ['311', 'completed', 'inferred', NOW],
+    ]
+  )
+
+  // Same observed map or same period produces no duplicates.
+  const same = recordInferredQuestLog(observed1, observed1, first.events, dataset)
+  assert.equal(same.changed, false)
+  const samePeriodReloaded = recordInferredQuestLog({}, observed1, first.events, dataset)
+  assert.equal(samePeriodReloaded.changed, false)
+
+  // Next month records a new inferred completion for monthly 311, not for permanent 156.
+  const nextMonth = Date.UTC(2026, 5, 2, 12, 0, 0)
+  const observed2 = {
+    '156': { at: nextMonth, period: 'permanent', source: 'inferred' as const },
+    '311': { at: nextMonth, period: '2026-06', source: 'inferred' as const },
+  }
+  const second = recordInferredQuestLog(observed1, observed2, first.events, dataset)
+  assert.equal(second.changed, true)
+  const tail = second.events.slice(first.events.length)
+  assert.deepEqual(
+    tail.map((event) => [event.questId, event.kind, event.source, event.at]),
+    [['311', 'completed', 'inferred', nextMonth]]
+  )
+
+  // Sanitizer preserves inferred source events.
+  const sanitized = sanitizeQuestLog({ version: 1, events: second.events })
+  assert.equal(sanitized.length, second.events.length)
+  assert.equal(sanitized[0].source, 'inferred')
 })

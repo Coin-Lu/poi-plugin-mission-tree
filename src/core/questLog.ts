@@ -1,4 +1,6 @@
 import type {
+  ObservedCompletion,
+  ObservedLog,
   QuestDataset,
   QuestLogEvent,
   QuestLogEventKind,
@@ -6,6 +8,7 @@ import type {
   QuestNodeData,
   QuestSnapshot,
 } from '../types.ts'
+import { RESET_HOUR_JST, periodKey, validResetMonth } from './period.ts'
 import { readStorage, removeStorage, writeStorage } from './storage.ts'
 
 export const QUEST_LOG_STORAGE_KEY = 'poi-plugin-mission-tree:quest-log:v1'
@@ -18,6 +21,7 @@ const EVENT_SOURCES: readonly QuestLogEventSource[] = [
   'claimed',
   'manual',
   'list-absent',
+  'inferred',
 ]
 
 export interface QuestLogUpdate {
@@ -279,7 +283,9 @@ export function recordQuestLog(
   const lastListEventByQuest = new Map<string, QuestLogEvent>()
   for (const event of events) {
     lastByQuest.set(event.questId, event)
-    if (event.source !== 'manual') lastListEventByQuest.set(event.questId, event)
+    if (event.source !== 'manual' && event.source !== 'inferred') {
+      lastListEventByQuest.set(event.questId, event)
+    }
   }
 
   const emit = (
@@ -300,7 +306,9 @@ export function recordQuestLog(
     sequence += 1
     events.push(event)
     lastByQuest.set(questId, event)
-    if (source !== 'manual') lastListEventByQuest.set(questId, event)
+    if (source !== 'manual' && source !== 'inferred') {
+      lastListEventByQuest.set(questId, event)
+    }
     changed = true
     return event
   }
@@ -393,4 +401,59 @@ export function recordManualQuestCompletion(
   }
   events.push(event)
   return { events: pruneQuestLog(events), changed: true }
+}
+
+/**
+ * Record newly inferred completions from `nextObserved` relative to
+ * `previousObserved` into the quest log, deduplicating against existing
+ * completion events within the same quest period.
+ */
+export function recordInferredQuestLog(
+  previousObserved: ObservedLog | null | undefined,
+  nextObserved: ObservedLog | null | undefined,
+  current: readonly QuestLogEvent[],
+  dataset: QuestDataset
+): QuestLogUpdate {
+  if (!nextObserved) return { events: current as QuestLogEvent[], changed: false }
+  const prev = previousObserved || {}
+  const added: Array<{ questId: string; record: ObservedCompletion }> = []
+  for (const [questId, record] of Object.entries(nextObserved)) {
+    if (record.source !== 'inferred') continue
+    const earlier = prev[questId]
+    if (earlier && earlier.source === 'inferred' && earlier.period === record.period) continue
+    added.push({ questId, record })
+  }
+  if (!added.length) return { events: current as QuestLogEvent[], changed: false }
+
+  const events = current.slice()
+  let sequence = maxEventSequence(events)
+  let changed = false
+
+  for (const { questId, record } of added) {
+    const node = dataset.nodes.get(questId)
+    const resetMonth = validResetMonth(record.resetMonth) ?? validResetMonth(node?.resetMonth)
+    const alreadyLoggedInPeriod = events.some((event) => {
+      if (event.questId !== questId || event.kind !== 'completed') return false
+      if (!node || record.period === 'permanent') return true
+      return periodKey(node.frequency, event.at, RESET_HOUR_JST, resetMonth) === record.period
+    })
+    if (alreadyLoggedInPeriod) continue
+    const last = lastQuestLogEvent(events, questId)
+    const title = titleFor(node, last)
+    sequence += 1
+    events.push({
+      id: `e${sequence}`,
+      questId,
+      kind: 'completed',
+      at: record.at,
+      source: 'inferred',
+      ...(title ? { title } : {}),
+    })
+    changed = true
+  }
+
+  return {
+    events: changed ? pruneQuestLog(events) : (current as QuestLogEvent[]),
+    changed,
+  }
 }
