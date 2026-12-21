@@ -1201,8 +1201,10 @@ test('recordInferredCompletions persists single and periodic inferred completion
   })
   assert.equal(day2Statuses.get('201')?.status, 'unlocked')
   assert.equal(day2Statuses.get('156')?.status, 'completed')
+  assert.equal(day2Statuses.get('156')?.evidence, 'inferred')
   assert.equal(day2Statuses.get('156')?.reason.includes('图推断'), true)
   assert.equal(day2Statuses.get('311')?.status, 'completed')
+  assert.equal(day2Statuses.get('311')?.evidence, 'inferred')
   assert.equal(day2Statuses.get('311')?.clearedPeriod, '2026-05')
 
   // Next month (June 2): monthly 311 expires, while single 156 stays completed.
@@ -1236,6 +1238,16 @@ test('recordObservations clears inferred log when quest appears active or unlock
   const upgraded = recordObservations(null, makeSnapshot({ '2': [3] }, 0, NOW), activeResult.log, dataset, NOW)
   assert.equal(upgraded.changed, true)
   assert.equal(upgraded.log['2']?.source, 'questlist')
+
+  // An expired state 1 entry from an earlier cycle does not clear a current-period record.
+  const { dataset: dailyDataset } = makeGraph([{ id: '10', frequency: 'daily' }])
+  const todayLog: ObservedLog = {
+    '10': { at: NOW, period: periodKey('daily', NOW, RESET_HOUR_JST), source: 'inferred' },
+  }
+  const yesterday = NOW - 24 * 60 * 60 * 1000
+  const staleResult = recordObservations(null, makeSnapshot({ '10': [1] }, 0, yesterday), todayLog, dailyDataset, NOW)
+  assert.equal(staleResult.changed, false)
+  assert.equal(staleResult.log['10']?.source, 'inferred')
 })
 
 test('recordInferredCompletions does not persist reward-pending quests or direct successors of B\'', () => {

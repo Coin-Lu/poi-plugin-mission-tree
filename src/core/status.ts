@@ -311,7 +311,7 @@ export function computeStatuses(
           id,
           {
             range: unlockRangeFor(node, record.at),
-            evidence: 'observed',
+            evidence: record.source === 'inferred' ? 'inferred' : 'observed',
             inferred: true,
             reason,
             propagationReason: propagationReasonFor(id, node.frequency, 'completed'),
@@ -771,10 +771,7 @@ export function recordObservations(
 
   for (const [id, entry] of Object.entries(next.quests)) {
     if (entry.state === 3) put(id, entry.updatedAt || next.at || now, 'questlist')
-    if (entry.state === 1 && log[id]) {
-      delete log[id]
-      changed = true
-    } else if (entry.state === 2 && log[id]) {
+    if ((entry.state === 1 || entry.state === 2) && log[id]) {
       const node = dataset.nodes.get(id)
       const at = entry.updatedAt || next.at || now
       const resetMonth = validResetMonth(entry.resetMonth) ?? validResetMonth(node?.resetMonth)
