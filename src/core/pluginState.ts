@@ -38,6 +38,15 @@ export function selectPluginSnapshot(extensionState: unknown): QuestSnapshot | n
   return snapshot && typeof snapshot === 'object' ? (snapshot as QuestSnapshot) : null
 }
 
+export function selectPendingClaims(
+  extensionState: unknown
+): Record<string, number> | undefined {
+  const clearedAt = pluginStateObject(extensionState)?.clearedAt
+  return clearedAt && typeof clearedAt === 'object'
+    ? (clearedAt as Record<string, number>)
+    : undefined
+}
+
 export interface PendingListProgress {
   /** Quests received so far for the all-quests tab generation. */
   received: number

@@ -29,13 +29,14 @@ export interface SnapshotHook {
 export function useQuestSnapshot(
   snapshot: QuestSnapshot | null,
   dataset: QuestDataset,
-  activeQuests: ActiveQuests
+  activeQuests: ActiveQuests,
+  pendingClaims?: Record<string, number>
 ): SnapshotHook {
   const [cache] = useState(() => loadCachedSnapshot())
   const base = snapshot ?? cache?.snapshot ?? null
   const effective = useMemo(
-    () => mergeActiveQuests(base, activeQuests || {}),
-    [base, activeQuests]
+    () => mergeActiveQuests(base, activeQuests || {}, pendingClaims),
+    [base, activeQuests, pendingClaims]
   )
   const cachedAt = snapshot ? null : cache?.savedAt ?? null
   const [observed, setObserved] = useState(() => pruneObserved(loadObserved(), dataset))

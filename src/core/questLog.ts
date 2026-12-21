@@ -376,6 +376,27 @@ export function recordQuestLog(
     }
   }
 
+  // Record explicit reward claims (`clearitemget`) even when the quest was not
+  // previously visible in the all-quests snapshot (e.g. claimed on a sub-tab).
+  if (next.clearedAt) {
+    for (const [id, rawAt] of Object.entries(next.clearedAt)) {
+      const clearedAt = finiteTimestamp(rawAt)
+      if (clearedAt === null) continue
+      const alreadyLogged = events.some(
+        (event) =>
+          event.questId === id &&
+          event.kind === 'completed' &&
+          event.source === 'claimed' &&
+          event.at === clearedAt
+      )
+      if (alreadyLogged) continue
+      const node = dataset.nodes.get(id)
+      const prevEntry = previous?.quests[id]
+      const last = lastByQuest.get(id)
+      emit(id, 'completed', clearedAt, 'claimed', titleFor(node, prevEntry, last))
+    }
+  }
+
   return {
     events: changed ? pruneQuestLog(events) : (current as QuestLogEvent[]),
     changed,

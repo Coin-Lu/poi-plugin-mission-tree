@@ -414,40 +414,41 @@ test('a daily quest finished yesterday is not finished today', () => {
   assert.equal(statuses.get('1')?.rewardPending, undefined)
 })
 
-test('recordObservations records state 3 and disappearance only on full-tab comparisons', () => {
+test('recordObservations records completions only from explicit clearitemget claims', () => {
   const dataset = makeDataset([
     { id: '1', frequency: 'single' },
     { id: '2', frequency: 'single' },
+    { id: '619', frequency: 'daily' },
   ])
-  const first = makeSnapshot({ '1': [3], '2': [2] }, 0, NOW)
-  const second = makeSnapshot({ '1': [3] }, 0, NOW + 1000)
-  const result = recordObservations(first, second, {}, dataset, NOW + 1000)
-  assert.equal(result.changed, true)
-  assert.equal(result.log['1'].source, 'questlist')
-  assert.equal(result.log['2'].source, 'disappeared')
+  // State 3 (reward pending) and list disappearance without a claim API do not
+  // create completion records (including a daily quest vanishing after reset).
+  const yesterday = NOW - 24 * 60 * 60 * 1000
+  const beforeReset = makeSnapshot({ '1': [3], '2': [2], '619': [2] }, 0, yesterday)
+  const afterReset = makeSnapshot({ '1': [3] }, 0, NOW)
+  const noClaim = recordObservations(beforeReset, afterReset, {}, dataset, NOW)
+  assert.equal(noClaim.changed, false)
+  assert.equal(noClaim.log['1'], undefined)
+  assert.equal(noClaim.log['2'], undefined)
+  assert.equal(noClaim.log['619'], undefined)
 
-  const tabOne = recordObservations(
-    first,
-    { ...makeSnapshot({}, 1, NOW + 1000) },
-    {},
-    dataset,
-    NOW + 1000
-  )
-  assert.equal(tabOne.log['2'], undefined)
+  // Explicit reward claim (`clearedAt`) records the completion with source 'claimed'.
+  const claimed = { ...makeSnapshot({}, 0, NOW), clearedAt: { '1': NOW + 1000 } }
+  const recorded = recordObservations(afterReset, claimed, {}, dataset, NOW + 1000)
+  assert.equal(recorded.changed, true)
+  assert.equal(recorded.log['1']?.source, 'claimed')
+  assert.equal(recorded.log['1']?.at, NOW + 1000)
 })
 
-test('disappearance is only compared between complete lists', () => {
-  const dataset = makeDataset([{ id: '1', frequency: 'single' }, { id: '2', frequency: 'single' }])
-  const first = makeSnapshot({ '1': [1], '2': [2] }, 0, NOW)
-  const partial = { ...makeSnapshot({ '1': [1] }, 0, NOW + 1000), listComplete: false }
-  const result = recordObservations(first, partial, {}, dataset, NOW + 1000)
-  assert.equal(result.changed, false)
-  assert.equal(result.log['2'], undefined)
+test('mergeActiveQuests folds pre-snapshot pendingClaims onto cached or empty snapshots', () => {
+  const cached = makeSnapshot({ '1': [3], '2': [2] }, 0, NOW)
+  const merged = mergeActiveQuests(cached, {}, { '1': NOW + 500, '9': NOW + 600 })
+  assert.ok(merged)
+  assert.equal(merged?.quests['1'], undefined)
+  assert.deepEqual(merged?.clearedAt, { '1': NOW + 500, '9': NOW + 600 })
 
-  // With two complete lists the same disappearance is real evidence.
-  const complete = makeSnapshot({ '1': [1] }, 0, NOW + 1000)
-  const recorded = recordObservations(first, complete, {}, dataset, NOW + 1000)
-  assert.equal(recorded.log['2']?.source, 'disappeared')
+  const withoutSnapshot = mergeActiveQuests(null, {}, { '9': NOW + 600 })
+  assert.ok(withoutSnapshot)
+  assert.deepEqual(withoutSnapshot?.clearedAt, { '9': NOW + 600 })
 })
 
 test('state 1 clears an old observed completion', () => {
@@ -762,10 +763,14 @@ test('runtime api_label_type resetMonth keeps yearly quest fresh across Jan 1 an
   const beforeClaim = mergeActiveQuests(makeSnapshot({ '345': [2] }, 0, nov2026), {
     '345': { detail: { api_state: 3, api_label_type: 110 }, time: nov2026 },
   })
-  const afterClaim = makeSnapshot({}, 0, nov2026 + 1000)
+  const afterClaim = {
+    ...makeSnapshot({}, 0, nov2026),
+    clearedAt: { '345': nov2026 + 1000 },
+  }
   const recorded = recordObservations(beforeClaim, afterClaim, {}, dataset, nov2026 + 1000)
   assert.equal(recorded.log['345']?.resetMonth, 10)
   assert.equal(recorded.log['345']?.period, '2026-M10')
+  assert.equal(recorded.log['345']?.source, 'claimed')
 
   const stillFresh = computeStatuses(graph, { observed: recorded.log, now: jan2027 })
   assert.equal(stillFresh.get('345')?.status, 'completed')
@@ -1236,9 +1241,15 @@ test('recordObservations clears inferred log when quest appears active or unlock
   assert.equal(activeResult.log['1'], undefined)
   assert.equal(activeResult.log['2']?.source, 'inferred')
 
-  const upgraded = recordObservations(null, makeSnapshot({ '2': [3] }, 0, NOW), activeResult.log, dataset, NOW)
+  const upgraded = recordObservations(
+    null,
+    { ...makeSnapshot({}, 0, NOW), clearedAt: { '2': NOW } },
+    activeResult.log,
+    dataset,
+    NOW
+  )
   assert.equal(upgraded.changed, true)
-  assert.equal(upgraded.log['2']?.source, 'questlist')
+  assert.equal(upgraded.log['2']?.source, 'claimed')
 
   // An expired state 1 entry from an earlier cycle does not clear a current-period record.
   const { dataset: dailyDataset } = makeGraph([{ id: '10', frequency: 'daily' }])

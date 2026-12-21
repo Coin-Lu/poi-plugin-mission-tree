@@ -305,7 +305,9 @@ export function computeStatuses(
         const reason =
           record.source === 'inferred'
             ? '曾通过图推断确认该任务已完成'
-            : `曾观察到该任务完成（${record.source === 'disappeared' ? '从任务列表消失' : '任务列表状态'}）`
+            : record.source === 'claimed'
+              ? '已通过领奖接口确认该任务完成'
+              : `曾观察到该任务完成（${record.source === 'disappeared' ? '从任务列表消失' : '任务列表状态'}）`
         mergeUnlockRecord(
           setA,
           id,
@@ -685,11 +687,28 @@ export function summarizeStatuses(statuses: Map<string, StatusInfo>): StatusSumm
 
 export function mergeActiveQuests(
   snapshot: QuestSnapshot | null | undefined,
-  activeQuests: Record<string, PoiActiveQuest> | null | undefined
+  activeQuests: Record<string, PoiActiveQuest> | null | undefined,
+  pendingClaims?: Record<string, number> | null
 ): QuestSnapshot | null {
   const entries = activeQuests || {}
-  if (!snapshot && Object.keys(entries).length === 0) return null
+  const claims = pendingClaims || {}
+  const hasClaims = Object.keys(claims).length > 0
+  if (!snapshot && Object.keys(entries).length === 0 && !hasClaims) return null
   const quests: Record<string, QuestListEntry> = { ...(snapshot?.quests || {}) }
+  const clearedAt: Record<string, number> = { ...(snapshot?.clearedAt || {}) }
+  let responseIds = snapshot?.responseIds || []
+  for (const [id, claimedAt] of Object.entries(claims)) {
+    if (typeof claimedAt !== 'number' || !Number.isFinite(claimedAt)) continue
+    if (clearedAt[id] === undefined || claimedAt > clearedAt[id]) {
+      clearedAt[id] = claimedAt
+    }
+    if (quests[id] && quests[id].updatedAt <= claimedAt) {
+      delete quests[id]
+      if (responseIds.includes(id)) {
+        responseIds = responseIds.filter((responseId) => responseId !== id)
+      }
+    }
+  }
   // POI stamps `time: Date.now()` on every response that lists an accepted
   // quest, so it says when the quest was last seen, not when its state began.
   // Only a state change may move `updatedAt`, otherwise a daily quest finished
@@ -719,13 +738,13 @@ export function mergeActiveQuests(
     tabId: snapshot?.tabId ?? null,
     at,
     quests,
-    responseIds: snapshot?.responseIds || [],
+    responseIds,
     execCount: snapshot?.execCount ?? null,
     total: snapshot?.total ?? null,
     listComplete: snapshot?.listComplete === true,
     // The list is unchanged apart from the locally claimed rewards, so the
     // pending-claim markers must survive the merge.
-    ...(snapshot?.clearedAt ? { clearedAt: snapshot.clearedAt } : {}),
+    ...(Object.keys(clearedAt).length ? { clearedAt } : {}),
   }
 }
 
@@ -769,8 +788,18 @@ export function recordObservations(
     changed = true
   }
 
+  // Only explicit reward claims (`api_req_quest/clearitemget` -> `clearedAt`)
+  // are authoritative completion observations. Reward-pending entries (state 3)
+  // and list disappearances are not recorded as direct completions.
+  if (next.clearedAt) {
+    for (const [id, claimedAt] of Object.entries(next.clearedAt)) {
+      if (typeof claimedAt === 'number' && Number.isFinite(claimedAt)) {
+        put(id, claimedAt, 'claimed')
+      }
+    }
+  }
+
   for (const [id, entry] of Object.entries(next.quests)) {
-    if (entry.state === 3) put(id, entry.updatedAt || next.at || now, 'questlist')
     if ((entry.state === 1 || entry.state === 2) && log[id]) {
       const node = dataset.nodes.get(id)
       const at = entry.updatedAt || next.at || now
@@ -782,26 +811,6 @@ export function recordObservations(
         delete log[id]
         changed = true
       }
-    }
-  }
-
-  // Only compare two consecutive complete all-quests responses. A quest
-  // disappearing from the complete list between such responses is evidence of
-  // completion for daily/weekly/etc. quests, but never the sole basis for
-  // "locked". A partial list would make quests on other pages look finished.
-  if (previous && next && previous.listComplete && next.listComplete && previous.tabId === 0 && next.tabId === 0) {
-    const nextIds = new Set(next.responseIds)
-    const previousIds = new Set(previous.responseIds)
-    for (const id of previousIds) {
-      if (nextIds.has(id)) continue
-      const before = previous.quests[id]
-      if (!before || (before.state !== 2 && before.state !== 3)) continue
-      const after = next.quests[id]
-      if (after && after.state === 1) continue
-      // A claim drops the quest from the snapshot before the server sends a
-      // new list; stamp the observation with the claim time, not the stale
-      // generation time of the list it disappeared from.
-      put(id, next.clearedAt?.[id] ?? next.at ?? now, 'disappeared')
     }
   }
 
