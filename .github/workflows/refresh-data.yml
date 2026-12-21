@@ -31,6 +31,8 @@ jobs:
           node-version: 24
 
       - name: Build static data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run build:data
 
       - name: Check for data changes
