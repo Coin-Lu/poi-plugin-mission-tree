@@ -141,6 +141,71 @@ export function cloneListFilter(): FilterState {
   }
 }
 
+/** Build a selection where only `value` is enabled. */
+export function exclusiveSelection<K extends string>(
+  keys: readonly K[],
+  value: K
+): Record<K, boolean> {
+  const result = {} as Record<K, boolean>
+  for (const key of keys) result[key] = value === key
+  return result
+}
+
+/** IDs that belong to the current scope, before any narrowing filter. */
+export function scopeCandidateIds(graph: QuestGraph, filter: FilterState): Set<string> {
+  if (filter.scope.kind === 'chain' && graph.nodes.has(filter.scope.targetId)) {
+    const target = filter.scope.targetId
+    const candidates = new Set<string>([target])
+    if (filter.scope.pre) {
+      for (const id of getAncestors(graph, target)) candidates.add(id)
+    }
+    if (filter.scope.post) {
+      for (const id of getDescendants(graph, target)) candidates.add(id)
+    }
+    return candidates
+  }
+  return new Set(graph.nodes.keys())
+}
+
+/**
+ * Graph-view visibility: only the chain scope hides nodes. Status, frequency,
+ * category and reward filters highlight their matches instead of hiding the
+ * rest of the graph.
+ */
+export function scopeGraph(graph: QuestGraph, filter: FilterState): VisibleGraph {
+  const ids = scopeCandidateIds(graph, filter)
+  const edges = filter.showEdges
+    ? graph.edges.filter((edge) => ids.has(edge.from) && ids.has(edge.to))
+    : []
+  return {
+    ids,
+    edges,
+    total: graph.nodes.size,
+    hidden: graph.nodes.size - ids.size,
+  }
+}
+
+/** Whether any narrowing filter (excluding search) is active. */
+export function hasNarrowingFilter(filter: FilterState): boolean {
+  return (
+    ALL_STATUSES.some((status) => !filter.statuses[status]) ||
+    ALL_FREQUENCIES.some((frequency) => !filter.frequencies[frequency]) ||
+    ALL_CATEGORIES.some((category) => !filter.categories[category]) ||
+    filter.reward !== null
+  )
+}
+
+/** IDs that pass the narrowing filters, used to highlight graph nodes. */
+export function filterMatchIds(
+  graph: QuestGraph,
+  statuses: Map<string, StatusInfo>,
+  filter: FilterState,
+  candidates: ReadonlySet<string>,
+  rewardQuestIds?: ReadonlySet<string> | null
+): Set<string> {
+  return filterCandidates(graph, statuses, filter, candidates, rewardQuestIds).ids
+}
+
 export function matchesText(
   id: string,
   wikiId: string,
@@ -205,20 +270,7 @@ export function filterGraph(
   filter: FilterState,
   rewardQuestIds?: ReadonlySet<string> | null
 ): VisibleGraph {
-  let candidates: Set<string>
-  if (filter.scope.kind === 'chain' && graph.nodes.has(filter.scope.targetId)) {
-    const target = filter.scope.targetId
-    candidates = new Set<string>([target])
-    if (filter.scope.pre) {
-      for (const id of getAncestors(graph, target)) candidates.add(id)
-    }
-    if (filter.scope.post) {
-      for (const id of getDescendants(graph, target)) candidates.add(id)
-    }
-  } else {
-    candidates = new Set(graph.nodes.keys())
-  }
-
+  const candidates = scopeCandidateIds(graph, filter)
   return filterCandidates(graph, statuses, filter, candidates, rewardQuestIds)
 }
 

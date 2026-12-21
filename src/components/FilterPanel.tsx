@@ -7,7 +7,7 @@ import {
   CATEGORY_META,
   categoryIcon,
 } from '../core/category.ts'
-import { ALL_FREQUENCIES, ALL_STATUSES } from '../core/filter.ts'
+import { ALL_FREQUENCIES, ALL_STATUSES, exclusiveSelection } from '../core/filter.ts'
 import { FREQUENCY_META, STATUS_META } from '../core/statusMeta.ts'
 import { equipCategoryLabel } from '../core/equipTypes.ts'
 import {
@@ -97,6 +97,15 @@ export function FilterPanel(props: FilterPanelProps): React.ReactElement {
   }
   const toggleCategory = (category: QuestCategory): void => {
     onUpdate({ categories: { ...filter.categories, [category]: !filter.categories[category] } })
+  }
+  const onlyStatus = (status: QuestStatus): void => {
+    onUpdate({ statuses: exclusiveSelection(ALL_STATUSES, status) })
+  }
+  const onlyFrequency = (frequency: Frequency): void => {
+    onUpdate({ frequencies: exclusiveSelection(ALL_FREQUENCIES, frequency) })
+  }
+  const onlyCategory = (category: QuestCategory): void => {
+    onUpdate({ categories: exclusiveSelection(ALL_CATEGORIES, category) })
   }
   const setAllStatuses = (value: boolean): void => {
     onUpdate({ statuses: allValues(ALL_STATUSES, value) })
@@ -189,8 +198,9 @@ export function FilterPanel(props: FilterPanelProps): React.ReactElement {
             return {
               id: status,
               active: filter.statuses[status],
-              title: meta.description,
+              title: `${meta.description}（右键仅选此项）`,
               onClick: () => toggleStatus(status),
+              onExclusive: () => onlyStatus(status),
               label: (
                 <>
                   <span className="mt-filter-seg-dot" style={{ background: meta.color }} />
@@ -217,8 +227,9 @@ export function FilterPanel(props: FilterPanelProps): React.ReactElement {
           options={ALL_FREQUENCIES.map((frequency) => ({
             id: frequency,
             active: filter.frequencies[frequency],
-            title: FREQUENCY_META[frequency].label,
+            title: `${FREQUENCY_META[frequency].label}（右键仅选此项）`,
             onClick: () => toggleFrequency(frequency),
+            onExclusive: () => onlyFrequency(frequency),
             label: FREQUENCY_META[frequency].short,
           }))}
         />
@@ -241,8 +252,9 @@ export function FilterPanel(props: FilterPanelProps): React.ReactElement {
             return {
               id: category,
               active: filter.categories[category],
-              title: `${meta.label}（${categoryCounts[category] || 0}）`,
+              title: `${meta.label}（${categoryCounts[category] || 0}）（右键仅选此项）`,
               onClick: () => toggleCategory(category),
+              onExclusive: () => onlyCategory(category),
               label: (
                 <>
                   {icon ? (
