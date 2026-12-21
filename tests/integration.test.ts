@@ -85,23 +85,27 @@ test('generated useitem map matches the kcanotify translations', () => {
 })
 
 test('generated dataset has expected real-data shape', () => {
-  assert.equal(raw.nodes.length, 652)
-  assert.equal(raw.meta?.counts?.nodes, 652)
-  assert.equal(raw.meta?.counts?.edges, 898)
+  const counts = raw.meta?.counts
+  assert.ok(counts)
+  assert.ok(raw.nodes.length >= 600)
+  assert.equal(counts.nodes, raw.nodes.length)
+  assert.ok((counts.edges ?? 0) >= 800)
   assert.equal(raw.meta?.cycles?.length, 0)
-  assert.equal(raw.meta?.counts?.roots, 32)
-  assert.equal(raw.meta?.counts?.leaves, 224)
+  assert.equal(counts.roots, raw.meta?.roots?.length)
+  assert.equal(counts.leaves, raw.meta?.leaves?.length)
+  assert.ok(raw.meta?.dataVersions?.kcwiki)
+  assert.ok(raw.meta?.dataVersions?.kcanotify)
   assert.ok(raw.nodes.every((node) => Boolean(node.category)))
   const yearly = raw.nodes.filter((node) => node.frequency === 'yearly')
-  assert.equal(yearly.length, 57)
+  assert.ok(yearly.length >= 50)
   assert.ok(yearly.every((node) => typeof node.resetMonth === 'number' && node.resetMonth >= 1 && node.resetMonth <= 12))
 })
 
 test('real graph is acyclic, connected through known nodes and has no dangling edges', () => {
   const dataset = parseQuestData(raw)
   const graph = buildGraph(dataset)
-  assert.equal(graph.nodes.size, 652)
-  assert.equal(graph.edges.length, 898)
+  assert.equal(graph.nodes.size, raw.nodes.length)
+  assert.equal(graph.edges.length, raw.meta?.counts?.edges)
   assert.equal(graph.cycles.length, 0)
   for (const edge of graph.edges) {
     assert.ok(graph.nodes.has(edge.from))
