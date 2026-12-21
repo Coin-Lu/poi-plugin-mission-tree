@@ -17,6 +17,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync } from 'node:zlib'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -164,6 +165,17 @@ function buildCodeMap(kcwiki, kcanotify) {
     if (!codeToId.has(bare)) codeToId.set(bare, String(id))
   }
   return codeToId
+}
+
+function stripGeneratedAt(value) {
+  if (Array.isArray(value)) return value.map(stripGeneratedAt)
+  if (!value || typeof value !== 'object') return value
+  const result = {}
+  for (const [key, child] of Object.entries(value)) {
+    if (key === 'generatedAt') continue
+    result[key] = stripGeneratedAt(child)
+  }
+  return result
 }
 
 function detectCycles(nodes, edges) {
@@ -393,9 +405,10 @@ async function main() {
     return acc
   }, {})
 
+  const generatedAt = new Date().toISOString()
   const meta = {
     schemaVersion: 1,
-    generatedAt: new Date().toISOString(),
+    generatedAt,
     dataVersions: {
       kcwiki: kcwikiVersion,
       kcanotify: kcanotifyVersion,
@@ -458,18 +471,50 @@ async function main() {
       Object.entries(useItems).sort(([a], [b]) => Number(a) - Number(b))
     ),
   }
-  fs.mkdirSync(path.join(projectRoot, 'data'), { recursive: true })
-  fs.writeFileSync(path.join(projectRoot, 'data', 'quests.json'), JSON.stringify(payload) + '\n')
+  const outputs = [
+    ['quests.json', payload],
+    ['meta.json', meta],
+    ['equip-types.json', equipPayload],
+    ['useitems.json', useItemPayload],
+  ]
+  const dataDir = path.join(projectRoot, 'data')
+  // Reuse the previous timestamp when only `generatedAt` would change, so
+  // scheduled refreshes do not create empty commits.
+  let outputGeneratedAt = generatedAt
+  try {
+    const unchanged = outputs.every(([name, doc]) => {
+      const previousPath = path.join(dataDir, name)
+      if (!fs.existsSync(previousPath)) return false
+      const previous = JSON.parse(fs.readFileSync(previousPath, 'utf8'))
+      return isDeepStrictEqual(stripGeneratedAt(previous), stripGeneratedAt(doc))
+    })
+    const previousMeta = JSON.parse(fs.readFileSync(path.join(dataDir, 'meta.json'), 'utf8'))
+    if (unchanged && typeof previousMeta.generatedAt === 'string' && previousMeta.generatedAt) {
+      outputGeneratedAt = previousMeta.generatedAt
+    }
+  } catch {
+    // Missing or invalid existing data is replaced with a fresh build.
+  }
+  meta.generatedAt = outputGeneratedAt
+  payload.generatedAt = outputGeneratedAt
+  equipPayload.generatedAt = outputGeneratedAt
+  useItemPayload.generatedAt = outputGeneratedAt
+
+  fs.mkdirSync(dataDir, { recursive: true })
   fs.writeFileSync(
-    path.join(projectRoot, 'data', 'meta.json'),
+    path.join(dataDir, 'quests.json'),
+    JSON.stringify(payload) + '\n'
+  )
+  fs.writeFileSync(
+    path.join(dataDir, 'meta.json'),
     JSON.stringify(meta, null, 2) + '\n'
   )
   fs.writeFileSync(
-    path.join(projectRoot, 'data', 'equip-types.json'),
+    path.join(dataDir, 'equip-types.json'),
     JSON.stringify(equipPayload) + '\n'
   )
   fs.writeFileSync(
-    path.join(projectRoot, 'data', 'useitems.json'),
+    path.join(dataDir, 'useitems.json'),
     JSON.stringify(useItemPayload) + '\n'
   )
   console.log(
