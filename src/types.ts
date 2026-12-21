@@ -185,6 +185,7 @@ export type QuestLogEventSource =
   | 'claimed'
   | 'manual'
   | 'list-absent'
+  | 'inferred'
 
 export interface QuestLogEvent {
   /** Stable id used for rendering and de-duplicating stored records. */

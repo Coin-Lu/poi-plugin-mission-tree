@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { QuestDataset, QuestLogEvent, QuestSnapshot } from '../types.ts'
+import type { ObservedLog, QuestDataset, QuestLogEvent, QuestSnapshot } from '../types.ts'
 import {
   clearQuestLogStorage,
   loadQuestLog,
+  recordInferredQuestLog,
   recordManualQuestCompletion,
   recordQuestLog,
   saveQuestLog,
@@ -18,9 +19,14 @@ export interface QuestLogHook {
  * Append appearance/completion/disappearance events as snapshots arrive and
  * persist the history separately from the inference-focused ObservedLog.
  */
-export function useQuestLog(snapshot: QuestSnapshot | null, dataset: QuestDataset): QuestLogHook {
+export function useQuestLog(
+  snapshot: QuestSnapshot | null,
+  dataset: QuestDataset,
+  observed?: ObservedLog
+): QuestLogHook {
   const [events, setEvents] = useState<QuestLogEvent[]>(() => loadQuestLog())
   const previous = useRef<QuestSnapshot | null>(null)
+  const previousObserved = useRef<ObservedLog | undefined>(observed)
 
   useEffect(() => {
     if (events.length) saveQuestLog(events)
@@ -37,6 +43,16 @@ export function useQuestLog(snapshot: QuestSnapshot | null, dataset: QuestDatase
       return result.changed ? result.events : current
     })
   }, [snapshot, dataset])
+
+  useEffect(() => {
+    if (!observed || previousObserved.current === observed) return
+    const before = previousObserved.current
+    previousObserved.current = observed
+    setEvents((current) => {
+      const result = recordInferredQuestLog(before, observed, current, dataset)
+      return result.changed ? result.events : current
+    })
+  }, [observed, dataset])
 
   const addManualCompletion = useCallback(
     (questId: string, at: number = Date.now()) => {

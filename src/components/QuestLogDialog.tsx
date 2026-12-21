@@ -33,6 +33,7 @@ const SOURCE_LABELS: Record<QuestLogEventSource, string> = {
   claimed: '领取奖励',
   manual: '手动标记',
   'list-absent': '列表消失',
+  inferred: '图推断',
 }
 
 const PAGE_SIZES = [10, 20, 50] as const

@@ -102,7 +102,7 @@ export function App(): React.ReactElement {
     events: questLogEvents,
     addManualCompletion,
     clearQuestLog,
-  } = useQuestLog(snapshot, DATASET)
+  } = useQuestLog(snapshot, DATASET, observed)
 
   const {
     overrides: statusOverrides,
