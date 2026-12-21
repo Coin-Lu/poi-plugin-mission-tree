@@ -463,3 +463,37 @@ test('recordInferredQuestLog records newly inferred completions and deduplicates
   assert.equal(sanitized.length, second.events.length)
   assert.equal(sanitized[0].source, 'inferred')
 })
+
+test('all log events preserve original quest title even if static data later removes the quest', () => {
+  const dataset = makeDataset([
+    { id: '866', frequency: 'single', title: '秋刀鱼限定任务' },
+    { id: '867', frequency: 'single', title: '秋刀鱼演习任务' },
+  ])
+  const snapshot = makeSnapshot({ '866': [1] }, 0, NOW)
+  const appeared = recordQuestLog(null, snapshot, [], dataset, NOW)
+  assert.equal(appeared.events[0].title, '秋刀鱼限定任务')
+
+  const claimedAt = NOW + 1000
+  const claimed = { ...makeSnapshot({}, 0, NOW), clearedAt: { '866': claimedAt } }
+  const afterClaim = recordQuestLog(snapshot, claimed, appeared.events, dataset, claimedAt)
+  assert.equal(afterClaim.events[1].title, '秋刀鱼限定任务')
+
+  const vanished = recordQuestLog(snapshot, makeSnapshot({}, 0, NOW + 2000), appeared.events, dataset, NOW + 2000)
+  assert.equal(vanished.events[1].title, '秋刀鱼限定任务')
+
+  const manual = recordManualQuestCompletion([], '866', dataset, NOW + 3000)
+  assert.equal(manual.events[0].title, '秋刀鱼限定任务')
+
+  const inferred = recordInferredQuestLog(
+    {},
+    { '867': { at: NOW + 4000, period: 'permanent', source: 'inferred' } },
+    [],
+    dataset
+  )
+  assert.equal(inferred.events[0].title, '秋刀鱼演习任务')
+
+  // After the time-limited quests are removed from static data, search still matches saved titles.
+  const emptyNodes = new Map()
+  assert.equal(filterQuestLog(afterClaim.events, emptyNodes, { search: '秋刀鱼限定' }).length, 2)
+  assert.equal(filterQuestLog(inferred.events, emptyNodes, { search: '秋刀鱼演习' }).length, 1)
+})
