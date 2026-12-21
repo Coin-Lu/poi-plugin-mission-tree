@@ -35,10 +35,20 @@ const KCANOTIFY_ITEMS_EN_URL = `${KCANOTIFY_RAW_URL}/files/items-en.json`
 const KCANOTIFY_USEITEMS_SCN_URL = `${KCANOTIFY_RAW_URL}/files/useitems-scn.json`
 const KCANOTIFY_USEITEMS_EN_URL = `${KCANOTIFY_RAW_URL}/files/useitems-en.json`
 
+const GITHUB_TOKEN = (process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim()
+
+function requestHeaders(url) {
+  const headers = { 'user-agent': 'poi-plugin-mission-tree-data-builder' }
+  // Authenticate GitHub API requests when a token is available to avoid the
+  // shared-runner unauthenticated rate limit in CI.
+  if (GITHUB_TOKEN && url.startsWith('https://api.github.com/')) {
+    headers.authorization = `Bearer ${GITHUB_TOKEN}`
+  }
+  return headers
+}
+
 async function fetchText(url) {
-  const response = await fetch(url, {
-    headers: { 'user-agent': 'poi-plugin-mission-tree-data-builder' },
-  })
+  const response = await fetch(url, { headers: requestHeaders(url) })
   if (!response.ok) {
     throw new Error(`Fetch failed: ${url} (${response.status} ${response.statusText})`)
   }
@@ -50,9 +60,7 @@ async function fetchJson(url) {
 }
 
 async function fetchGzipJson(url) {
-  const response = await fetch(url, {
-    headers: { 'user-agent': 'poi-plugin-mission-tree-data-builder' },
-  })
+  const response = await fetch(url, { headers: requestHeaders(url) })
   if (!response.ok) {
     throw new Error(`Fetch failed: ${url} (${response.status} ${response.statusText})`)
   }
