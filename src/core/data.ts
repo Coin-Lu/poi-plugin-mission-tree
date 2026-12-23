@@ -11,6 +11,7 @@ import type {
 } from '../types.ts'
 import { categoryFromApi, inferCategory, normalizeCategory } from './category.ts'
 import { validResetMonth } from './period.ts'
+import { normalizeQuestRewards } from './tsunkit.ts'
 
 const FREQUENCIES: Frequency[] = ['daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'single', 'other']
 const STATUSES: QuestStatus[] = ['completed', 'unlocked', 'active', 'locked', 'unknown']
@@ -57,6 +58,10 @@ function normalizeNode(raw: unknown): QuestNodeData | null {
   }
   if (value.memo) node.memo = String(value.memo)
   if (value.rewards) node.rewards = String(value.rewards)
+  if (value.rewardDetails !== undefined) {
+    const rewardDetails = normalizeQuestRewards(value.rewardDetails)
+    if (rewardDetails) node.rewardDetails = rewardDetails
+  }
   if (frequency === 'yearly') {
     const resetMonth = validResetMonth(value.resetMonth)
     if (resetMonth) node.resetMonth = resetMonth

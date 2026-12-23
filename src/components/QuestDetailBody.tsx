@@ -40,6 +40,9 @@ export function QuestDetailBody(props: QuestDetailBodyProps): React.ReactElement
   const [logOpen, setLogOpen] = useState(false)
   const manualStatus = manualStatuses[node.id]
   const tsunkitQuest = getTsunKitQuest(tsunkit, node.id)
+  const importedRewards = tsunkitQuest?.rewards
+  const rewardDetails = importedRewards ?? node.rewardDetails
+  const rewardSource = importedRewards ? 'tsunkit' : node.rewardDetails ? 'static' : null
 
   return (
     <div className="mt-quest-detail-body">
@@ -82,15 +85,11 @@ export function QuestDetailBody(props: QuestDetailBodyProps): React.ReactElement
           <h3>奖励</h3>
           <HelpTip
             label="奖励数据说明"
-            lines={rewardHelpLines(
-              Boolean(tsunkitQuest?.rewards),
-              tsunkit?.modified,
-              Boolean(tsunkit)
-            )}
+            lines={rewardHelpLines(rewardSource, tsunkit?.modified, Boolean(tsunkit))}
           />
         </div>
-        {tsunkitQuest?.rewards ? (
-          <RewardList rewards={tsunkitQuest.rewards} equipTypes={equipTypes} useItems={useItems} />
+        {rewardDetails ? (
+          <RewardList rewards={rewardDetails} equipTypes={equipTypes} useItems={useItems} />
         ) : (
           <div className="mt-detail-plain-text">
             {node.rewards ? (

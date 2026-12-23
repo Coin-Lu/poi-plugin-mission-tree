@@ -157,6 +157,7 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
     progressByQuest: progress,
     trackedIds: trackedSet,
     tsunkit,
+    rewardSource,
     onToggleTracking,
   } = useQuestWorkspace()
   const graphRef = useRef<GraphViewHandle>(null)
@@ -173,18 +174,18 @@ export function TrackingView(props: TrackingViewProps): React.ReactElement {
   const rewardQuestIds = useMemo(
     () =>
       filter.reward
-        ? matchingRewardQuestIds(tsunkit, filter.reward, graph.nodes.keys())
+        ? matchingRewardQuestIds(rewardSource, filter.reward, graph.nodes.keys())
         : null,
-    [tsunkit, filter.reward, graph]
+    [rewardSource, filter.reward, graph]
   )
   const visible = useMemo(
     () => filterTrackedGraph(graph, statuses, chainIds, filter, rewardQuestIds),
     [graph, statuses, chainIds, filter, rewardQuestIds]
   )
   useEffect(() => {
-    if (tsunkit || !filter.reward) return
+    if (rewardSource || !filter.reward) return
     setFilter((current) => (current.reward ? { ...current, reward: null } : current))
-  }, [tsunkit, filter.reward])
+  }, [rewardSource, filter.reward])
   const fitIds = useMemo(() => {
     const active = incompleteIds(visible.ids, statuses)
     return active.size > 0 ? active : visible.ids

@@ -303,13 +303,13 @@ export function rewardFilterStatus(
   if (!tsunkit) {
     return {
       available: false,
-      reason: '未导入 TsunKit 详细奖励数据，奖励筛选不可用；当前仅能按静态奖励文本搜索。',
+      reason: '没有可用的详细奖励数据，奖励筛选不可用；当前仅能按静态奖励文本搜索。',
     }
   }
   if (!catalog.items.length) {
     return {
       available: false,
-      reason: '已导入的 TsunKit 数据中没有匹配当前任务的奖励，无法按奖励筛选。',
+      reason: '任务数据中没有匹配当前任务的奖励，无法按奖励筛选。',
     }
   }
   return { available: true }
