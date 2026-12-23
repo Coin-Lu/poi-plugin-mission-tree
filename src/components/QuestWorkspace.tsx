@@ -16,6 +16,7 @@ export interface QuestWorkspaceValue {
   manualStatuses: Record<string, QuestStatus>
   progressByQuest: Record<string, QuestProgress>
   tsunkit: TsunKitImport | null
+  rewardSource: TsunKitImport | null
   equipTypes: Readonly<Record<string, EquipmentTypeInfo>>
   useItems: Readonly<Record<string, UseItemInfo>>
   trackedIds: ReadonlySet<string>
@@ -36,6 +37,7 @@ export function QuestWorkspaceProvider(
     manualStatuses,
     progressByQuest,
     tsunkit,
+    rewardSource,
     equipTypes,
     useItems,
     trackedIds,
@@ -52,6 +54,7 @@ export function QuestWorkspaceProvider(
       manualStatuses,
       progressByQuest,
       tsunkit,
+      rewardSource,
       equipTypes,
       useItems,
       trackedIds,
@@ -66,6 +69,7 @@ export function QuestWorkspaceProvider(
       manualStatuses,
       progressByQuest,
       tsunkit,
+      rewardSource,
       equipTypes,
       useItems,
       trackedIds,

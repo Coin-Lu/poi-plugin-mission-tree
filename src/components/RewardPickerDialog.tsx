@@ -154,7 +154,7 @@ export function RewardPickerDialog(props: RewardPickerDialogProps): React.ReactE
             <NonIdealState
               icon="filter-remove"
               title="没有可筛选的奖励"
-              description="当前导入的 TsunKit 数据中没有匹配任务的奖励。"
+              description="当前任务数据中没有匹配任务的奖励。"
             />
           </div>
         )}

@@ -1,12 +1,14 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T21:32:43.490Z",
+  "generatedAt": "2026-12-22T23:42:25.627Z",
   "dataVersions": {
     "kcwiki": "6efdd26ede20ca007c87d7e2e79d35828923add8",
+    "woshiluo": "f9530e97705142539141983021393ad114051844",
     "kcanotify": "2026112501"
   },
   "dataSources": {
     "kcwiki": "https://raw.githubusercontent.com/kcwikizh/kcQuests/6efdd26ede20ca007c87d7e2e79d35828923add8/quests-scn.json",
+    "woshiluo": "https://raw.githubusercontent.com/woshiluo/kcQuests/f9530e97705142539141983021393ad114051844/quests-scn.json",
     "kcanotify": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/quests-scn.json",
     "kcanotifyApiStart2": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/api_start2",
     "kcanotifyItemsScn": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/items-scn.json",
@@ -21,6 +23,7 @@
     "leaves": 224,
     "withDescription": 652,
     "withRewards": 652,
+    "withRewardDetails": 641,
     "unresolvedQuests": 7,
     "equipment": 585,
     "useitems": 69

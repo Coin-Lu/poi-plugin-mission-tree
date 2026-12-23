@@ -23,7 +23,8 @@ function formatDate(value?: string): string {
 }
 
 const DATA_SOURCE_ROLES: Record<string, string> = {
-  'kcwikizh/kcQuests': '任务基础数据',
+  'kcwikizh/kcQuests': '任务基础数据上游',
+  'woshiluo/kcQuests': '任务基础数据、结构化奖励（构建来源）',
   'antest1/kcanotify-gamedata': '任务兜底数据、装备与道具主数据、名称翻译',
 }
 
@@ -99,6 +100,7 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const observedEntries = Object.values(observed)
   const inferredCount = observedEntries.filter((record) => record.source === 'inferred').length
+  const builtinRewardCount = dataset.quests.filter((quest) => quest.rewardDetails).length
 
   const importFile = async (file: File | undefined): Promise<void> => {
     if (!file) return
@@ -140,8 +142,12 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
             <dl className="mt-kv">
               <dt>基础关系</dt>
               <dd>{dataset.quests.reduce((sum, quest) => sum + quest.prerequisites.length, 0)}</dd>
-              <dt>Kcwiki 指纹</dt>
+              <dt>结构化奖励</dt>
+              <dd>{builtinRewardCount}</dd>
+              <dt>Kcwiki 版本</dt>
               <dd>{meta.dataVersions?.kcwiki || '未知'}</dd>
+              <dt>Woshiluo 版本</dt>
+              <dd>{meta.dataVersions?.woshiluo || '未知'}</dd>
               <dt>Kcanotify 数据版本</dt>
               <dd>{meta.dataVersions?.kcanotify || '未知'}</dd>
               <dt>生成时间</dt>
@@ -197,9 +203,9 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
           <section className="mt-modal-section-wide">
             <h3>TsunKit 详细奖励（可选）</h3>
             <p className="mt-muted mt-small">
-              导入 TsunKit 导出的任务 JSON 后，可在任务详情和卡片展开区查看资源、道具、装备与任选奖励，
-              并可使用按奖励筛选任务。数据只保存在本机，不会上传，也不修改任务前置关系。图标会从 tsunkit.net
-              公开资源接口加载。
+              静态数据已内置从 kcQuests 解析出的结构化奖励；导入 TsunKit 导出的任务 JSON 后，
+              可按任务覆盖或补充资源、道具、装备与任选奖励及前置差异数据。导入数据只保存在本机，
+              不会上传，也不修改任务前置关系。图标会从 tsunkit.net 公开资源接口加载。
             </p>
             {tsunkit ? (
               <div className="mt-info">
@@ -210,7 +216,9 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
                 <div className="mt-muted mt-small">文件：{tsunkit.fileName}</div>
               </div>
             ) : (
-              <div className="mt-muted mt-small">尚未导入 TsunKit 数据，当前只显示静态奖励文本。</div>
+              <div className="mt-muted mt-small">
+                尚未导入 TsunKit 数据，当前显示任务数据内置的结构化奖励或静态奖励文本。
+              </div>
             )}
             {importError ? <div className="mt-warning">{importError}</div> : null}
             <div className="mt-button-row">

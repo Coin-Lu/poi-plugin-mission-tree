@@ -1,4 +1,5 @@
 import type {
+  QuestDataset,
   TsunKitImport,
   TsunKitQuest,
   TsunKitRewardCategory,
@@ -55,8 +56,16 @@ function normalizeItem(value: unknown): TsunKitRewardItem | null {
   if (nameEn) item.nameEn = nameEn
   const amount = asFiniteNumber(value.amount)
   if (amount !== undefined) item.amount = Math.max(0, amount)
-  const stars = asFiniteNumber(value.stars)
-  if (stars !== undefined) item.stars = Math.max(0, stars)
+  if (value.stars === 'max') {
+    item.stars = 'max'
+  } else {
+    const stars = asFiniteNumber(value.stars)
+    if (stars !== undefined) item.stars = Math.max(0, stars)
+  }
+  const bonus = String(value.bonus ?? '').trim()
+  if (bonus) item.bonus = bonus
+  const note = String(value.note ?? '').trim()
+  if (note) item.note = note
   return item
 }
 
@@ -72,6 +81,14 @@ function normalizeOther(value: unknown): TsunKitRewardEntry[] {
   const result: TsunKitRewardEntry[] = []
   for (const entry of value.slice(0, MAX_REWARD_ENTRIES)) {
     if (!isRecord(entry)) continue
+    if (entry.kind === 'choice' && Array.isArray(entry.items)) {
+      const items = entry.items
+        .slice(0, MAX_REWARD_ENTRIES)
+        .map(normalizeItem)
+        .filter((item): item is TsunKitRewardItem => item !== null)
+      if (items.length) result.push({ kind: 'choice', items })
+      continue
+    }
     if (Array.isArray(entry.choices)) {
       const items = entry.choices
         .slice(0, MAX_REWARD_ENTRIES)
@@ -80,13 +97,18 @@ function normalizeOther(value: unknown): TsunKitRewardEntry[] {
       if (items.length) result.push({ kind: 'choice', items })
       continue
     }
+    if (entry.kind === 'grant' && isRecord(entry.item)) {
+      const item = normalizeItem(entry.item)
+      if (item) result.push({ kind: 'grant', item })
+      continue
+    }
     const item = normalizeItem(entry)
     if (item) result.push({ kind: 'grant', item })
   }
   return result
 }
 
-function normalizeRewards(value: unknown): TsunKitRewards | undefined {
+export function normalizeQuestRewards(value: unknown): TsunKitRewards | undefined {
   if (!isRecord(value)) return undefined
   const resources = normalizeResources(value.resources)
   const other = normalizeOther(value.other)
@@ -100,7 +122,7 @@ function normalizeRewards(value: unknown): TsunKitRewards | undefined {
 function normalizeQuest(value: unknown): TsunKitQuest | null {
   if (!isRecord(value)) return null
   const hasPrereqs = Array.isArray(value.prereqs)
-  const rewards = normalizeRewards(value.rewards)
+  const rewards = normalizeQuestRewards(value.rewards)
   if (!hasPrereqs && !rewards) return null
   return {
     prereqs: hasPrereqs
@@ -241,4 +263,46 @@ export function countMatchedTsunKitQuests(data: TsunKitImport | null, ids: Itera
   let count = 0
   for (const id of ids) if (data.quests[id]) count += 1
   return count
+}
+
+/**
+ * Combine structured rewards bundled in the static dataset with an optional
+ * user-imported TsunKit snapshot. Imported rewards override bundled rewards per
+ * quest; imported prerequisites stay paired with the imported quest so
+ * provenance diffs keep working.
+ */
+export function buildRewardSource(
+  dataset: QuestDataset | null | undefined,
+  imported: TsunKitImport | null
+): TsunKitImport | null {
+  const quests: Record<string, TsunKitQuest> = {}
+  let total = 0
+  if (dataset) {
+    for (const node of dataset.quests) {
+      const importedQuest = imported?.quests[node.id]
+      const rewards = importedQuest?.rewards ?? node.rewardDetails
+      if (!rewards && !importedQuest) continue
+      quests[node.id] = {
+        prereqs: importedQuest?.prereqs ?? node.prerequisites,
+        ...(rewards ? { rewards } : {}),
+      }
+      total += 1
+    }
+  }
+  if (imported) {
+    for (const [id, quest] of Object.entries(imported.quests)) {
+      if (quests[id]) continue
+      quests[id] = quest
+      total += 1
+    }
+  }
+  if (!total) return null
+  return {
+    schemaVersion: 1,
+    modified: imported?.modified ?? dataset?.meta.generatedAt ?? null,
+    importedAt: imported?.importedAt ?? 0,
+    fileName: imported ? imported.fileName : 'quests.json',
+    total,
+    quests,
+  }
 }

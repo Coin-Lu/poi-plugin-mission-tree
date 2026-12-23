@@ -47,7 +47,7 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
     initialTargetId,
     initialChainMode = 'upstream',
   } = props
-  const { graph, statuses, trackedIds, tsunkit } = useQuestWorkspace()
+  const { graph, statuses, trackedIds, tsunkit, rewardSource } = useQuestWorkspace()
   const graphRef = useRef<GraphViewHandle>(null)
   const [layoutVersion, setLayoutVersion] = useState(0)
   const [filter, setFilter] = useState<FilterState>(() => {
@@ -73,9 +73,9 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
   const rewardQuestIds = useMemo(
     () =>
       filter.reward
-        ? matchingRewardQuestIds(tsunkit, filter.reward, graph.nodes.keys())
+        ? matchingRewardQuestIds(rewardSource, filter.reward, graph.nodes.keys())
         : null,
-    [tsunkit, filter.reward, graph]
+    [rewardSource, filter.reward, graph]
   )
   // Only the chain scope hides nodes. Narrowing filters are rendered as
   // highlights through the same path as search matches.
@@ -93,9 +93,9 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
     return ids
   }, [searchMatches, filterMatches])
   useEffect(() => {
-    if (tsunkit || !filter.reward) return
+    if (rewardSource || !filter.reward) return
     setFilter((current) => (current.reward ? { ...current, reward: null } : current))
-  }, [tsunkit, filter.reward])
+  }, [rewardSource, filter.reward])
   // Only matches the current filters leave visible are worth stepping through:
   // centering on a node that is not rendered would just move the canvas.
   const matchIds = useMemo(

@@ -28,13 +28,16 @@ export function rewardCategoryLabel(category: TsunKitRewardCategory): string {
   return TSUNKIT_REWARD_CATEGORY_LABELS[category] || TSUNKIT_REWARD_CATEGORY_LABELS.unknown
 }
 
+export type DetailedRewardSource = 'tsunkit' | 'static' | null
+
 export function rewardHelpLines(
-  hasDetailedRewards: boolean,
+  source: DetailedRewardSource,
   modified: string | null | undefined,
   hasTsunKit: boolean
 ): string[] {
   const date = modified ? [`数据日期：${modified.slice(0, 10)}`] : []
-  if (hasDetailedRewards) return ['奖励来源：TsunKit', ...date]
+  if (source === 'tsunkit') return ['奖励来源：TsunKit', ...date]
+  if (source === 'static') return ['奖励来源：本地任务数据']
   if (hasTsunKit) return ['TsunKit 未收录此任务的详细奖励。', ...date]
   return ['奖励来源：本地任务数据']
 }

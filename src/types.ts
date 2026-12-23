@@ -33,7 +33,9 @@ export interface TsunKitRewardItem {
   name: string
   nameEn?: string
   amount?: number
-  stars?: number
+  stars?: number | 'max'
+  bonus?: string
+  note?: string
 }
 
 export interface TsunKitRewardChoice {
@@ -93,6 +95,8 @@ export interface QuestNodeData {
   description: string
   memo?: string
   rewards?: string
+  /** Structured rewards bundled from the configured kcQuests data source. */
+  rewardDetails?: TsunKitRewards
   frequency: Frequency
   /** Reset month (1-12) for yearly quests when known. */
   resetMonth?: number

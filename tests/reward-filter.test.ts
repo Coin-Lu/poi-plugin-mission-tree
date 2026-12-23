@@ -134,7 +134,7 @@ test('reward filter reports a warning without an imported TsunKit source', () =>
   const emptyCatalog = buildRewardCatalog(null, EQUIP_TYPES, KNOWN_IDS)
   const missing = rewardFilterStatus(null, emptyCatalog)
   assert.equal(missing.available, false)
-  assert.match(missing.reason || '', /TsunKit/)
+  assert.match(missing.reason || '', /没有可用的详细奖励数据/)
 
   const noRewards: TsunKitImport = {
     ...TSUNKIT,

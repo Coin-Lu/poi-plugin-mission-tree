@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  buildRewardSource,
   clearTsunKitImport,
   countMatchedTsunKitQuests,
   getTsunKitQuest,
@@ -13,6 +14,7 @@ import {
   TSUNKIT_JSON_URL,
   TSUNKIT_MAX_FILE_BYTES,
 } from '../src/core/tsunkit.ts'
+import { parseQuestData } from '../src/core/data.ts'
 
 const API_PAYLOAD = {
   result: {
@@ -146,6 +148,95 @@ test('countMatchedTsunKitQuests only counts known static ids', () => {
   const data = parseTsunKitJson(JSON.stringify(API_PAYLOAD), 'tsunkit.json')
   assert.equal(countMatchedTsunKitQuests(data, ['101', '999']), 1)
   assert.equal(countMatchedTsunKitQuests(null, ['101']), 0)
+})
+
+test('buildRewardSource exposes bundled rewards and lets imported rewards override them', () => {
+  const dataset = parseQuestData({
+    schemaVersion: 1,
+    generatedAt: '2026-01-01T00:00:00.000Z',
+    nodes: [
+      {
+        id: '101',
+        gameId: 101,
+        wikiId: 'A1',
+        title: '编成',
+        description: '',
+        frequency: 'single',
+        category: 'composition',
+        prerequisites: [],
+        source: 'kcwiki',
+        confidence: 'high',
+        rewardDetails: {
+          resources: [10, 0, 0, 0],
+          other: [
+            {
+              kind: 'grant',
+              item: {
+                category: 'equipment',
+                id: 16,
+                name: '九七式舰攻',
+                stars: 'max',
+                bonus: '+2',
+                note: '备注',
+              },
+            },
+          ],
+        },
+      },
+      {
+        id: '102',
+        gameId: 102,
+        wikiId: 'A2',
+        title: '驱逐队',
+        description: '',
+        frequency: 'single',
+        category: 'composition',
+        prerequisites: ['101'],
+        source: 'kcwiki',
+        confidence: 'high',
+        rewardDetails: {
+          other: [{ kind: 'grant', item: { category: 'inventory', id: 3, name: '开发资材' } }],
+        },
+      },
+    ],
+    meta: { schemaVersion: 1, generatedAt: '2026-01-01T00:00:00.000Z' },
+  })
+  assert.equal(buildRewardSource(null, null), null)
+
+  const bundled = buildRewardSource(dataset, null)
+  assert.ok(bundled)
+  assert.equal(bundled.total, 2)
+  assert.deepEqual(bundled.quests['101']?.rewards?.resources, [10, 0, 0, 0])
+  const bundledItem = bundled.quests['101']?.rewards?.other?.[0]
+  assert.equal(bundledItem?.kind, 'grant')
+  if (bundledItem?.kind === 'grant') {
+    assert.equal(bundledItem.item.stars, 'max')
+    assert.equal(bundledItem.item.bonus, '+2')
+    assert.equal(bundledItem.item.note, '备注')
+  }
+
+  const imported = parseTsunKitJson(
+    JSON.stringify({
+      result: {
+        modified: '2026-11-26T03:45:36.898Z',
+        quests: {
+          '101': {
+            prereqs: ['102'],
+            rewards: { other: [{ category: 'inventory', id: 3, name: '开发资材', amount: 8 }] },
+          },
+          '102': { prereqs: ['101'] },
+        },
+      },
+    }),
+    'import.json'
+  )
+  const merged = buildRewardSource(dataset, imported)
+  assert.ok(merged)
+  assert.equal(merged.modified, '2026-11-26T03:45:36.898Z')
+  assert.deepEqual(merged.quests['101']?.prereqs, ['102'])
+  assert.equal(merged.quests['101']?.rewards?.resources, undefined)
+  assert.equal(merged.quests['102']?.rewards?.other?.[0]?.kind, 'grant')
+  assert.deepEqual(merged.quests['102']?.rewards, dataset.nodes.get('102')?.rewardDetails)
 })
 
 test('import storage round-trips and tolerates corrupt data', () => {

@@ -61,16 +61,26 @@ function RewardItem(props: {
       : item.category === 'inventory'
         ? useItemNameEn(useItemInfo, item.nameEn)
         : item.nameEn
-  const title = [rewardCategoryLabel(item.category), nameEn].filter(Boolean).join(' · ')
+  const meta = [
+    item.amount !== undefined ? `×${item.amount}` : '',
+    item.stars !== undefined && item.stars !== 0
+      ? item.stars === 'max'
+        ? '★max'
+        : `★${item.stars}`
+      : '',
+    item.bonus || '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+  const title = [rewardCategoryLabel(item.category), nameEn, item.note]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <span className="mt-reward-item" title={title}>
       <RewardIcon item={item} />
       <span className="mt-reward-text">
         <span className="mt-reward-name">{name}</span>
-        <span className="mt-reward-meta">
-          {item.amount !== undefined ? `×${item.amount}` : ''}
-          {item.stars ? ` ★${item.stars}` : ''}
-        </span>
+        <span className="mt-reward-meta">{meta}</span>
       </span>
     </span>
   )

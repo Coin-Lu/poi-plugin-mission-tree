@@ -3,9 +3,10 @@
  * Build the static quest dataset directly from the upstream data projects.
  *
  * Primary source:
- *   https://github.com/kcwikizh/kcQuests (Simplified Chinese quest data)
+ *   https://github.com/woshiluo/kcQuests (Simplified Chinese quest data with
+ *   structured rewards; refreshed periodically from kcwiki)
  *   https://github.com/antest1/kcanotify-gamedata (fallback for quests missing
- *   from kcwiki; equipment types and localized names)
+ *   from kcQuests; equipment types and localized names)
  *
  * Usage:
  *   node scripts/build-data.mjs
@@ -25,6 +26,8 @@ const projectRoot = path.resolve(__dirname, '..')
 
 const KCWIKI_BRANCH_URL = 'https://api.github.com/repos/kcwikizh/kcQuests/branches/main'
 const KCWIKI_RAW_URL = 'https://raw.githubusercontent.com/kcwikizh/kcQuests'
+const KCQUESTS_FORK_BRANCH_URL = 'https://api.github.com/repos/woshiluo/kcQuests/branches/main'
+const KCQUESTS_FORK_RAW_URL = 'https://raw.githubusercontent.com/woshiluo/kcQuests'
 const KCANOTIFY_RAW_URL =
   'https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master'
 const KCANOTIFY_INFO_URL = `${KCANOTIFY_RAW_URL}/KCAINFO`
@@ -106,6 +109,133 @@ function parseQuestCode(value) {
 
 function uniqueStrings(values) {
   return [...new Set(values.map(String).filter(Boolean))]
+}
+
+// Reward item ids follow the game's useitem ids, matching TsunKit's icon ids.
+const RESOURCE_ITEM_IDS = new Map([
+  ['燃料', 31],
+  ['弹药', 32],
+  ['钢材', 33],
+  ['铝土', 34],
+])
+
+function normalizeRewardItemName(value) {
+  return String(value || '')
+    .replace(/[\s（）()【】「」]/g, '')
+    .replace(/^给粮舰/, '')
+    .toLowerCase()
+}
+
+function buildUseItemIdLookup(useItems) {
+  const lookup = new Map()
+  for (const [id, info] of Object.entries(useItems)) {
+    const itemId = Number(id)
+    if (!Number.isInteger(itemId) || itemId <= 0) continue
+    for (const name of [info?.name, info?.nameEn]) {
+      const trimmed = String(name || '').trim()
+      if (!trimmed) continue
+      lookup.set(trimmed.toLowerCase(), itemId)
+      const normalized = normalizeRewardItemName(trimmed)
+      if (normalized) lookup.set(normalized, itemId)
+    }
+  }
+  return lookup
+}
+
+function lookupUseItemId(name, lookup) {
+  const trimmed = String(name || '').trim().toLowerCase()
+  if (!trimmed) return undefined
+  return lookup.get(trimmed) ?? lookup.get(normalizeRewardItemName(name))
+}
+
+function positiveInteger(value) {
+  const number = Number(value)
+  return Number.isInteger(number) && number > 0 ? number : undefined
+}
+
+function convertRewardItem(rawItem, context) {
+  if (!rawItem || typeof rawItem !== 'object') return null
+  const kind = String(rawItem.kind || '').toLowerCase()
+  const rawName = String(rawItem.name ?? '').trim()
+  let category = 'unknown'
+  let itemId
+  let name = rawName
+  if (kind === 'equipment') {
+    category = 'equipment'
+    itemId = positiveInteger(rawItem.equip_id)
+    if (!name && itemId) name = String(context.equipmentTypes[String(itemId)]?.name || '')
+  } else if (kind === 'ship') {
+    category = 'ship'
+  } else if (kind === 'furniture') {
+    category = 'furniture'
+  } else if (kind === 'resource') {
+    category = 'inventory'
+    itemId = RESOURCE_ITEM_IDS.get(rawName) ?? lookupUseItemId(rawName, context.useItemLookup)
+  } else if (kind === 'item') {
+    if (rawName === '战果') {
+      category = 'senka'
+    } else {
+      category = 'inventory'
+      itemId = lookupUseItemId(rawName, context.useItemLookup)
+    }
+  } else {
+    if (rawName === '战果') category = 'senka'
+    else if (/(?:开启|开放|功能)/.test(rawName)) category = 'feature'
+    itemId = lookupUseItemId(rawName, context.useItemLookup)
+  }
+  if (!name) return null
+  const item = { category, name }
+  if (itemId) item.id = itemId
+  const count = Number(rawItem.count)
+  if (Number.isFinite(count) && count > 1) item.amount = count
+  if (rawItem.improvement === 'max') {
+    item.stars = 'max'
+  } else if (rawItem.improvement !== undefined && rawItem.improvement !== null) {
+    const stars = Number(rawItem.improvement)
+    if (Number.isFinite(stars) && stars >= 0) item.stars = stars
+  }
+  if (typeof rawItem.bonus === 'string' && rawItem.bonus.trim()) {
+    item.bonus = rawItem.bonus.trim()
+  }
+  if (typeof rawItem.note === 'string' && rawItem.note.trim()) {
+    item.note = rawItem.note.trim()
+  }
+  return item
+}
+
+// Convert the kcQuests fork's structured reward payload into the same shape
+// TsunKit imports use, so the UI and reward filter can consume one format.
+function convertStructuredRewards(rawRewards, context) {
+  if (!rawRewards || typeof rawRewards !== 'object') return null
+  const rawResources = rawRewards.resources || {}
+  const resources = ['fuel', 'ammo', 'steel', 'bauxite'].map((key) => {
+    const value = Number(rawResources[key])
+    return Number.isFinite(value) && value > 0 ? value : 0
+  })
+  const rawItems = Array.isArray(rawRewards.items) ? rawRewards.items : []
+  const other = []
+  const choiceGroups = new Map()
+  for (const rawItem of rawItems) {
+    const item = convertRewardItem(rawItem, context)
+    if (!item) continue
+    const choose = Number(rawItem.choose)
+    if (Number.isFinite(choose) && choose > 1) {
+      const group = Number.isInteger(Number(rawItem.group)) ? Number(rawItem.group) : 0
+      let entry = choiceGroups.get(group)
+      if (!entry) {
+        entry = { kind: 'choice', items: [] }
+        choiceGroups.set(group, entry)
+        other.push(entry)
+      }
+      entry.items.push(item)
+    } else {
+      other.push({ kind: 'grant', item })
+    }
+  }
+  const rewards = {}
+  if (resources.some((value) => value > 0)) rewards.resources = resources
+  if (other.length) rewards.other = other
+  return rewards.resources || rewards.other ? rewards : null
 }
 
 function parseYearlyMonth(text, pattern) {
@@ -213,10 +343,14 @@ async function main() {
   const kcwikiVersion = String(kcwikiBranch?.commit?.sha || '')
   if (!kcwikiVersion) throw new Error('kcwiki branch response has no commit SHA')
 
+  const kcQuestsForkBranch = await fetchJson(KCQUESTS_FORK_BRANCH_URL)
+  const kcQuestsForkVersion = String(kcQuestsForkBranch?.commit?.sha || '')
+  if (!kcQuestsForkVersion) throw new Error('kcQuests fork branch response has no commit SHA')
+
   const kcanotifyInfo = await fetchJson(KCANOTIFY_INFO_URL)
   const kcanotifyVersion = String(kcanotifyInfo?.kcadata_version || 'unknown')
 
-  const kcwiki = await fetchJson(`${KCWIKI_RAW_URL}/${kcwikiVersion}/quests-scn.json`)
+  const kcwiki = await fetchJson(`${KCQUESTS_FORK_RAW_URL}/${kcQuestsForkVersion}/quests-scn.json`)
   const kcanotify = await fetchJson(KCANOTIFY_DATA_URL)
   const kcanotifyStart2 = await fetchGzipJson(KCANOTIFY_API_START2_URL)
   const equipNamesScn = await fetchJson(KCANOTIFY_ITEMS_SCN_URL)
@@ -274,6 +408,8 @@ async function main() {
   if (!Object.keys(useItems).length) {
     throw new Error('kcanotify api_start2 has no usable useitem entries')
   }
+  const useItemLookup = buildUseItemIdLookup(useItems)
+  const rewardContext = { equipmentTypes, useItemLookup }
 
   const ids = new Set([...Object.keys(kcwiki), ...Object.keys(kcanotify)])
   const codeToId = buildCodeMap(kcwiki, kcanotify)
@@ -329,10 +465,17 @@ async function main() {
       source,
       confidence,
     }
-    // kcwiki stores the reward text in `memo`; kcanotify uses `rewards`.
-    const rewards = primary.rewards || primary.memo
+    // kcQuests keeps the reward text in `memo` and adds structured `rewards`;
+    // kcanotify only provides the legacy reward string.
+    const rewardText =
+      typeof primary.rewards === 'string' ? primary.rewards : String(primary.memo || '')
+    const rewardDetails =
+      wiki && wiki.rewards && typeof wiki.rewards === 'object'
+        ? convertStructuredRewards(wiki.rewards, rewardContext)
+        : null
     if (primary.memo2) node.memo = String(primary.memo2)
-    if (rewards) node.rewards = String(rewards)
+    if (rewardText) node.rewards = rewardText
+    if (rewardDetails) node.rewardDetails = rewardDetails
     if (frequency === 'yearly') {
       const yearly = resolveYearlyResetMonth(node.memo, node.rewards)
       if (yearly.resetMonth) node.resetMonth = yearly.resetMonth
@@ -419,10 +562,12 @@ async function main() {
     generatedAt,
     dataVersions: {
       kcwiki: kcwikiVersion,
+      woshiluo: kcQuestsForkVersion,
       kcanotify: kcanotifyVersion,
     },
     dataSources: {
       kcwiki: `${KCWIKI_RAW_URL}/${kcwikiVersion}/quests-scn.json`,
+      woshiluo: `${KCQUESTS_FORK_RAW_URL}/${kcQuestsForkVersion}/quests-scn.json`,
       kcanotify: KCANOTIFY_DATA_URL,
       kcanotifyApiStart2: KCANOTIFY_API_START2_URL,
       kcanotifyItemsScn: KCANOTIFY_ITEMS_SCN_URL,
@@ -437,6 +582,7 @@ async function main() {
       leaves: leaves.length,
       withDescription: nodes.filter((node) => node.description).length,
       withRewards: nodes.filter((node) => node.rewards).length,
+      withRewardDetails: nodes.filter((node) => node.rewardDetails).length,
       unresolvedQuests: unresolvedRecords.length,
       equipment: Object.keys(equipmentTypes).length,
       useitems: Object.keys(useItems).length,

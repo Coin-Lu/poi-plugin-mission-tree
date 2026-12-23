@@ -42,7 +42,7 @@ import {
 import { useQuestSnapshot } from './hooks/useQuestSnapshot.ts'
 import { usePluginStorage } from './hooks/usePluginStorage.ts'
 import { useQuestLog } from './hooks/useQuestLog.ts'
-import { countMatchedTsunKitQuests } from './core/tsunkit.ts'
+import { buildRewardSource, countMatchedTsunKitQuests } from './core/tsunkit.ts'
 import { matchingRewardQuestIds } from './core/rewardFilter.ts'
 import { HoverPreviewProvider } from './components/HoverPreview.tsx'
 import { QuestWorkspaceProvider } from './components/QuestWorkspace.tsx'
@@ -134,6 +134,7 @@ export function App(): React.ReactElement {
     () => countMatchedTsunKitQuests(tsunkit, DATASET.nodes.keys()),
     [tsunkit]
   )
+  const rewardSource = useMemo(() => buildRewardSource(DATASET, tsunkit), [tsunkit])
 
   const graph = useMemo(() => buildGraph(DATASET, effectiveSnapshot), [effectiveSnapshot])
   const statuses = useMemo(
@@ -165,9 +166,9 @@ export function App(): React.ReactElement {
   const listRewardQuestIds = useMemo(
     () =>
       listFilter.reward
-        ? matchingRewardQuestIds(tsunkit, listFilter.reward, DATASET.nodes.keys())
+        ? matchingRewardQuestIds(rewardSource, listFilter.reward, DATASET.nodes.keys())
         : null,
-    [tsunkit, listFilter.reward]
+    [rewardSource, listFilter.reward]
   )
   const listQuests = useMemo(
     () => filterListQuests(graph, statuses, listFilter, listRewardQuestIds),
@@ -186,9 +187,9 @@ export function App(): React.ReactElement {
         : '输入任务编号、Wiki 编号、名称或奖励进行搜索'
 
   useEffect(() => {
-    if (tsunkit) return
+    if (rewardSource) return
     setListFilter((current) => (current.reward ? { ...current, reward: null } : current))
-  }, [tsunkit])
+  }, [rewardSource])
 
   const handleFilterChange = useCallback((next: FilterState) => {
     setListFilter(next)
@@ -340,6 +341,7 @@ export function App(): React.ReactElement {
       manualStatuses={manualStatuses}
       progressByQuest={questProgress}
       tsunkit={tsunkit}
+      rewardSource={rewardSource}
       equipTypes={EQUIP_TYPES}
       useItems={USE_ITEMS}
       trackedIds={trackedSet}

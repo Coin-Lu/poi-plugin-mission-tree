@@ -34,6 +34,7 @@ test('data builder reads upstream sources without quest-info-2', () => {
   assert.equal(script.includes('poi-plugin-quest-info-2'), false)
   assert.equal(script.includes('QUEST_INFO_DIR'), false)
   assert.equal(raw.meta?.dataSources?.kcwiki?.startsWith('https://raw.githubusercontent.com/kcwikizh/kcQuests/'), true)
+  assert.equal(raw.meta?.dataSources?.woshiluo?.startsWith('https://raw.githubusercontent.com/woshiluo/kcQuests/'), true)
   assert.equal(raw.meta?.dataSources?.kcanotify?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
   assert.equal(raw.meta?.dataSources?.kcanotifyApiStart2?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
   assert.equal(raw.meta?.dataSources?.kcanotifyItemsScn?.startsWith('https://raw.githubusercontent.com/antest1/kcanotify-gamedata/'), true)
@@ -90,10 +91,31 @@ test('generated dataset has expected real-data shape', () => {
   assert.ok(raw.nodes.length >= 600)
   assert.equal(counts.nodes, raw.nodes.length)
   assert.ok((counts.edges ?? 0) >= 800)
+  assert.ok((counts.withRewardDetails ?? 0) >= 600)
+  assert.equal(
+    counts.withRewardDetails,
+    raw.nodes.filter((node) => Boolean(node.rewardDetails)).length
+  )
+  assert.equal(
+    raw.nodes.some((node) => node.rewards?.includes('[object Object]')),
+    false
+  )
+  const sampleReward = raw.nodes.find((node) => node.id === '1001')?.rewardDetails
+  assert.deepEqual(sampleReward?.resources, [1000, 1000, 0, 0])
+  const firstChoice = sampleReward?.other?.[0]
+  assert.equal(firstChoice?.kind, 'choice')
+  if (firstChoice?.kind === 'choice') {
+    assert.equal(firstChoice.items.length, 3)
+    assert.equal(firstChoice.items[0]?.category, 'inventory')
+    assert.equal(firstChoice.items[0]?.amount, 3)
+    assert.equal(firstChoice.items[1]?.category, 'equipment')
+    assert.equal(firstChoice.items[1]?.id, 267)
+  }
   assert.equal(raw.meta?.cycles?.length, 0)
   assert.equal(counts.roots, raw.meta?.roots?.length)
   assert.equal(counts.leaves, raw.meta?.leaves?.length)
   assert.ok(raw.meta?.dataVersions?.kcwiki)
+  assert.ok(raw.meta?.dataVersions?.woshiluo)
   assert.ok(raw.meta?.dataVersions?.kcanotify)
   assert.ok(raw.nodes.every((node) => Boolean(node.category)))
   const yearly = raw.nodes.filter((node) => node.frequency === 'yearly')
