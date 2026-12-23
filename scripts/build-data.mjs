@@ -24,8 +24,7 @@ import { gunzipSync } from 'node:zlib'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const projectRoot = path.resolve(__dirname, '..')
 
-const KCWIKI_BRANCH_URL = 'https://api.github.com/repos/kcwikizh/kcQuests/branches/main'
-const KCWIKI_RAW_URL = 'https://raw.githubusercontent.com/kcwikizh/kcQuests'
+const KCWIKI_REPO_URL = 'https://github.com/kcwikizh/kcQuests'
 const KCQUESTS_FORK_BRANCH_URL = 'https://api.github.com/repos/woshiluo/kcQuests/branches/main'
 const KCQUESTS_FORK_RAW_URL = 'https://raw.githubusercontent.com/woshiluo/kcQuests'
 const KCANOTIFY_RAW_URL =
@@ -339,10 +338,6 @@ function detectCycles(nodes, edges) {
 }
 
 async function main() {
-  const kcwikiBranch = await fetchJson(KCWIKI_BRANCH_URL)
-  const kcwikiVersion = String(kcwikiBranch?.commit?.sha || '')
-  if (!kcwikiVersion) throw new Error('kcwiki branch response has no commit SHA')
-
   const kcQuestsForkBranch = await fetchJson(KCQUESTS_FORK_BRANCH_URL)
   const kcQuestsForkVersion = String(kcQuestsForkBranch?.commit?.sha || '')
   if (!kcQuestsForkVersion) throw new Error('kcQuests fork branch response has no commit SHA')
@@ -561,12 +556,11 @@ async function main() {
     schemaVersion: 1,
     generatedAt,
     dataVersions: {
-      kcwiki: kcwikiVersion,
       woshiluo: kcQuestsForkVersion,
       kcanotify: kcanotifyVersion,
     },
     dataSources: {
-      kcwiki: `${KCWIKI_RAW_URL}/${kcwikiVersion}/quests-scn.json`,
+      kcwiki: KCWIKI_REPO_URL,
       woshiluo: `${KCQUESTS_FORK_RAW_URL}/${kcQuestsForkVersion}/quests-scn.json`,
       kcanotify: KCANOTIFY_DATA_URL,
       kcanotifyApiStart2: KCANOTIFY_API_START2_URL,

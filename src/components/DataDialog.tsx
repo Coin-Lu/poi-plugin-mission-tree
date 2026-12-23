@@ -37,7 +37,7 @@ interface DataSourceRepo {
 function sourceRepo(url: string): DataSourceRepo | null {
   try {
     const parsed = new URL(url)
-    if (parsed.hostname === 'raw.githubusercontent.com') {
+    if (parsed.hostname === 'raw.githubusercontent.com' || parsed.hostname === 'github.com') {
       const [owner, repo] = parsed.pathname.split('/').filter(Boolean)
       if (owner && repo) {
         const label = `${owner}/${repo}`
@@ -144,8 +144,6 @@ export function DataDialog(props: DataDialogProps): React.ReactElement {
               <dd>{dataset.quests.reduce((sum, quest) => sum + quest.prerequisites.length, 0)}</dd>
               <dt>结构化奖励</dt>
               <dd>{builtinRewardCount}</dd>
-              <dt>Kcwiki 版本</dt>
-              <dd>{meta.dataVersions?.kcwiki || '未知'}</dd>
               <dt>Woshiluo 版本</dt>
               <dd>{meta.dataVersions?.woshiluo || '未知'}</dd>
               <dt>Kcanotify 数据版本</dt>
