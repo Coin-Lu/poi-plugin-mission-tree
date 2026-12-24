@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-23T00:28:06.700Z",
+  "generatedAt": "2026-12-24T18:57:41.973Z",
   "dataVersions": {
-    "woshiluo": "f9530e97705142539141983021393ad114051844",
+    "woshiluo": "2f6718663cabd8b01698c7a51b15c97e4c30655a",
     "kcanotify": "2026112501"
   },
   "dataSources": {
     "kcwiki": "https://github.com/kcwikizh/kcQuests",
-    "woshiluo": "https://raw.githubusercontent.com/woshiluo/kcQuests/f9530e97705142539141983021393ad114051844/quests-scn.json",
+    "woshiluo": "https://raw.githubusercontent.com/woshiluo/kcQuests/2f6718663cabd8b01698c7a51b15c97e4c30655a/quests-scn.json",
     "kcanotify": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/quests-scn.json",
     "kcanotifyApiStart2": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/api_start2",
     "kcanotifyItemsScn": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/items-scn.json",
