@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T18:57:41.973Z",
+  "generatedAt": "2026-12-26T13:27:46.728Z",
   "dataVersions": {
-    "woshiluo": "2f6718663cabd8b01698c7a51b15c97e4c30655a",
+    "woshiluo": "ec2b5a7cdde785cf3b070dda94d5e1a565f0c526",
     "kcanotify": "2026112501"
   },
   "dataSources": {
     "kcwiki": "https://github.com/kcwikizh/kcQuests",
-    "woshiluo": "https://raw.githubusercontent.com/woshiluo/kcQuests/2f6718663cabd8b01698c7a51b15c97e4c30655a/quests-scn.json",
+    "woshiluo": "https://raw.githubusercontent.com/woshiluo/kcQuests/ec2b5a7cdde785cf3b070dda94d5e1a565f0c526/quests-scn.json",
     "kcanotify": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/quests-scn.json",
     "kcanotifyApiStart2": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/api_start2",
     "kcanotifyItemsScn": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/items-scn.json",
@@ -16,19 +16,19 @@
     "kcanotifyUseitemsEn": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/useitems-en.json"
   },
   "counts": {
-    "nodes": 652,
-    "edges": 898,
-    "roots": 32,
-    "leaves": 224,
-    "withDescription": 652,
-    "withRewards": 652,
-    "withRewardDetails": 641,
+    "nodes": 657,
+    "edges": 904,
+    "roots": 34,
+    "leaves": 225,
+    "withDescription": 657,
+    "withRewards": 657,
+    "withRewardDetails": 646,
     "unresolvedQuests": 7,
     "equipment": 585,
     "useitems": 69
   },
   "frequencies": {
-    "single": 509,
+    "single": 514,
     "daily": 24,
     "weekly": 20,
     "monthly": 14,
@@ -37,7 +37,7 @@
   },
   "categories": {
     "composition": 96,
-    "sortie": 281,
+    "sortie": 286,
     "exercise": 66,
     "expedition": 43,
     "supply": 4,
@@ -50,10 +50,10 @@
     "monthly": 14,
     "quarterly": 28,
     "yearly": 57,
-    "single": 509
+    "single": 514
   },
   "sources": {
-    "kcwiki": 641,
+    "kcwiki": 646,
     "kcanotify": 11
   },
   "roots": [
@@ -73,6 +73,7 @@
     "866",
     "867",
     "868",
+    "962",
     "1017",
     "1019",
     "1045",
@@ -80,6 +81,7 @@
     "1050",
     "1051",
     "1053",
+    "1054",
     "1107",
     "1110",
     "1144",
@@ -112,7 +114,6 @@
     "286",
     "288",
     "297",
-    "314",
     "315",
     "316",
     "318",
@@ -254,6 +255,7 @@
     "948",
     "949",
     "952",
+    "965",
     "968",
     "969",
     "973",
@@ -286,6 +288,7 @@
     "1051",
     "1052",
     "1053",
+    "1054",
     "1104",
     "1107",
     "1108",
