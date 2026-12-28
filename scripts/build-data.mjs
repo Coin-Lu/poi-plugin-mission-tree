@@ -17,7 +17,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync } from 'node:zlib'
 
@@ -237,17 +237,27 @@ function convertStructuredRewards(rawRewards, context) {
   return rewards.resources || rewards.other ? rewards : null
 }
 
-function parseYearlyMonth(text, pattern) {
+const YEARLY_MONTH_PATTERNS = [
+  /年常[^\d]*(\d{1,2})月/,
+  /(\d{1,2})月年常/,
+  /每年[^\d]*(\d{1,2})月/,
+]
+
+function parseYearlyMonth(text, patterns) {
   if (!text) return undefined
-  const match = String(text).match(pattern)
-  if (!match) return undefined
-  const month = Number(match[1])
-  return Number.isInteger(month) && month >= 1 && month <= 12 ? month : undefined
+  const value = String(text)
+  for (const pattern of patterns) {
+    const match = value.match(pattern)
+    if (!match) continue
+    const month = Number(match[1])
+    if (Number.isInteger(month) && month >= 1 && month <= 12) return month
+  }
+  return undefined
 }
 
-function resolveYearlyResetMonth(memo, rewards) {
-  const fromMemo = parseYearlyMonth(memo, /年常[^\d]*(\d{1,2})月/)
-  const fromRewards = parseYearlyMonth(rewards, /(?:每年|年常[^\d]*)(\d{1,2})月/)
+export function resolveYearlyResetMonth(memo, rewards) {
+  const fromMemo = parseYearlyMonth(memo, YEARLY_MONTH_PATTERNS)
+  const fromRewards = parseYearlyMonth(rewards, YEARLY_MONTH_PATTERNS)
   return {
     resetMonth: fromMemo ?? fromRewards,
     conflict: Boolean(fromMemo && fromRewards && fromMemo !== fromRewards),
@@ -670,7 +680,9 @@ async function main() {
   )
 }
 
-main().catch((error) => {
-  console.error(error)
-  process.exitCode = 1
-})
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((error) => {
+    console.error(error)
+    process.exitCode = 1
+  })
+}
