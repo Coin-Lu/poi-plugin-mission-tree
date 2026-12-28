@@ -81,7 +81,7 @@ test('reward catalog groups equipment by simplified game category and groups oth
   const catalog = buildRewardCatalog(TSUNKIT, EQUIP_TYPES, KNOWN_IDS)
   assert.deepEqual(
     catalog.groups.map((group) => group.label),
-    ['舰上轰炸机・攻击机', '对潜装备', '其他', '道具', '家具', '舰船', '战果']
+    ['舰上轰炸机・攻击机', '对潜装备', '其他装备', '道具', '家具', '舰船', '战果']
   )
   const aircraft = catalog.byKey.get('equipment:16')
   assert.ok(aircraft)

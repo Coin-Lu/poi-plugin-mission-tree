@@ -19,7 +19,7 @@ export const EQUIP_CATEGORY_LABELS: Readonly<Record<number, string>> = {
   11: '要员・物资',
   12: '陆上机',
   13: '装甲・机关',
-  14: '其他',
+  14: '其他装备',
 }
 
 interface EquipFilterCategory {

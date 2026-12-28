@@ -77,6 +77,6 @@ test('simplified categories mirror the game filter categories and overrides', ()
   assert.equal(equipFilterCategoryId(3, 3, 281), 4)
 
   assert.equal(equipmentCategoryId(undefined, 9999), 14)
-  assert.equal(equipCategoryLabel(undefined), '其他')
-  assert.equal(equipCategoryLabel(9999), '其他')
+  assert.equal(equipCategoryLabel(undefined), '其他装备')
+  assert.equal(equipCategoryLabel(9999), '其他装备')
 })
