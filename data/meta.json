@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T13:27:46.728Z",
+  "generatedAt": "2026-12-28T06:59:05.146Z",
   "dataVersions": {
     "woshiluo": "ec2b5a7cdde785cf3b070dda94d5e1a565f0c526",
-    "kcanotify": "2026112501"
+    "kcanotify": "2026122801"
   },
   "dataSources": {
     "kcwiki": "https://github.com/kcwikizh/kcQuests",
@@ -16,19 +16,19 @@
     "kcanotifyUseitemsEn": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/useitems-en.json"
   },
   "counts": {
-    "nodes": 657,
+    "nodes": 655,
     "edges": 904,
-    "roots": 34,
-    "leaves": 225,
-    "withDescription": 657,
-    "withRewards": 657,
+    "roots": 32,
+    "leaves": 223,
+    "withDescription": 655,
+    "withRewards": 655,
     "withRewardDetails": 646,
     "unresolvedQuests": 7,
     "equipment": 585,
     "useitems": 69
   },
   "frequencies": {
-    "single": 514,
+    "single": 512,
     "daily": 24,
     "weekly": 20,
     "monthly": 14,
@@ -37,11 +37,11 @@
   },
   "categories": {
     "composition": 96,
-    "sortie": 286,
-    "exercise": 66,
+    "sortie": 284,
+    "exercise": 64,
     "expedition": 43,
     "supply": 4,
-    "arsenal": 151,
+    "arsenal": 153,
     "modernization": 11
   },
   "categoryLists": {
@@ -50,11 +50,11 @@
     "monthly": 14,
     "quarterly": 28,
     "yearly": 57,
-    "single": 514
+    "single": 512
   },
   "sources": {
     "kcwiki": 646,
-    "kcanotify": 11
+    "kcanotify": 9
   },
   "roots": [
     "101",
@@ -62,20 +62,16 @@
     "301",
     "348",
     "353",
-    "369",
-    "381",
-    "386",
+    "361",
     "438",
     "601",
     "640",
     "701",
     "714",
-    "866",
-    "867",
-    "868",
     "962",
     "1017",
     "1019",
+    "1024",
     "1045",
     "1047",
     "1050",
@@ -83,14 +79,16 @@
     "1053",
     "1054",
     "1107",
-    "1110",
-    "1144",
+    "1121",
+    "1146",
+    "1147",
     "1148",
     "1151",
     "1152",
     "1158",
     "1164",
-    "1170"
+    "1170",
+    "1173"
   ],
   "leaves": [
     "140",
@@ -134,13 +132,11 @@
     "353",
     "354",
     "355",
+    "361",
     "362",
     "364",
     "366",
-    "369",
     "376",
-    "381",
-    "386",
     "404",
     "409",
     "411",
@@ -220,9 +216,6 @@
     "862",
     "863",
     "865",
-    "866",
-    "867",
-    "868",
     "872",
     "874",
     "877",
@@ -278,6 +271,7 @@
     "1016",
     "1019",
     "1021",
+    "1024",
     "1025",
     "1029",
     "1033",
@@ -293,9 +287,9 @@
     "1107",
     "1108",
     "1109",
-    "1110",
     "1113",
     "1120",
+    "1121",
     "1123",
     "1128",
     "1129",
@@ -309,15 +303,17 @@
     "1141",
     "1142",
     "1143",
-    "1144",
     "1145",
+    "1146",
+    "1147",
     "1148",
     "1151",
     "1154",
     "1163",
     "1167",
     "1170",
-    "1172"
+    "1172",
+    "1173"
   ],
   "cycles": [],
   "unresolved": [
