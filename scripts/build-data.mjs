@@ -17,9 +17,10 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
 import { gunzipSync } from 'node:zlib'
+import { resolveYearlyResetMonth } from './yearly-reset.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const projectRoot = path.resolve(__dirname, '..')
@@ -237,34 +238,6 @@ function convertStructuredRewards(rawRewards, context) {
   return rewards.resources || rewards.other ? rewards : null
 }
 
-const YEARLY_MONTH_PATTERNS = [
-  /年常[^\d]*(\d{1,2})月/,
-  /(\d{1,2})月年常/,
-  /每年[^\d]*(\d{1,2})月/,
-]
-
-function parseYearlyMonth(text, patterns) {
-  if (!text) return undefined
-  const value = String(text)
-  for (const pattern of patterns) {
-    const match = value.match(pattern)
-    if (!match) continue
-    const month = Number(match[1])
-    if (Number.isInteger(month) && month >= 1 && month <= 12) return month
-  }
-  return undefined
-}
-
-export function resolveYearlyResetMonth(memo, rewards) {
-  const fromMemo = parseYearlyMonth(memo, YEARLY_MONTH_PATTERNS)
-  const fromRewards = parseYearlyMonth(rewards, YEARLY_MONTH_PATTERNS)
-  return {
-    resetMonth: fromMemo ?? fromRewards,
-    conflict: Boolean(fromMemo && fromRewards && fromMemo !== fromRewards),
-    fromMemo,
-    fromRewards,
-  }
-}
 
 function buildFrequencyLists(kcwiki, ids) {
   const lists = {
@@ -680,9 +653,7 @@ async function main() {
   )
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((error) => {
-    console.error(error)
-    process.exitCode = 1
-  })
-}
+main().catch((error) => {
+  console.error(error)
+  process.exitCode = 1
+})

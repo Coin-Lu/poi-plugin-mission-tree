@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-// @ts-expect-error build-data is a plain Node ESM script without declarations
-import { resolveYearlyResetMonth } from '../scripts/build-data.mjs'
+// @ts-expect-error yearly-reset is a plain Node ESM helper without declarations
+import { resolveYearlyResetMonth } from '../scripts/yearly-reset.mjs'
 
 test('resolveYearlyResetMonth parses month before 年常 in memo', () => {
   assert.deepEqual(
