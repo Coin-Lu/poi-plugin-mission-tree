@@ -13,7 +13,6 @@ interface ToolbarSharedProps {
   trackingCount: number
   onFilterChange: (next: FilterState) => void
   onOpenList: () => void
-  onOpenTracking: () => void
   onOpenGraph: () => void
   onOpenData: () => void
 }
@@ -35,9 +34,6 @@ export type ToolbarProps =
       onStepMatch?: (delta: number) => void
       searchPlaceholder?: string
     })
-  | (ToolbarSharedProps & {
-      mode: 'tracking'
-    })
 
 export function Toolbar(props: ToolbarProps): React.ReactElement {
   const { mode, filter, summary, categoryCounts } = props
@@ -56,7 +52,7 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
   const clearQuery = (): void => {
     if (props.mode === 'list') {
       props.onQueryChange('')
-    } else if (props.mode === 'graph') {
+    } else {
       setQuery('')
       props.onClearSearch()
     }
@@ -66,7 +62,7 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
     props.onFilterChange({ ...filter, ...patch })
   }
   const search = (): void => {
-    if (props.mode !== 'tracking') props.onSearch(shownQuery)
+    props.onSearch(shownQuery)
   }
 
   const resetFilters = (): void => {
@@ -86,6 +82,7 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
   }
 
   const allScope = filter.scope.kind === 'all'
+  const trackingScope = filter.scope.kind === 'tracking'
   const chainPre = filter.scope.kind === 'chain' && filter.scope.pre
   const chainPost = filter.scope.kind === 'chain' && filter.scope.post
 
@@ -96,43 +93,39 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
           <img className="mt-brand-logo" src={BRAND_LOGO} alt="" width={30} height={30} />
         </div>
 
-        {props.mode !== 'tracking' ? (
-          <div className="mt-search">
-            <InputGroup
-              className="mt-search-input"
-              value={shownQuery}
-              onChange={(event) => changeQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') search()
-              }}
-              rightElement={
-                hasQuery ? (
-                  <Button
-                    className="mt-search-clear"
-                    variant="minimal"
-                    size="small"
-                    icon="cross"
-                    aria-label="清空搜索"
-                    title="清空搜索"
-                    onClick={clearQuery}
-                  />
-                ) : undefined
-              }
-              placeholder={props.searchPlaceholder || '任务编号 / Wiki 编号 / 名称 / 奖励'}
-              aria-label="搜索任务"
-            />
-            <Button intent="primary" onClick={search} text="搜索" />
-          </div>
-        ) : null}
+        <div className="mt-search">
+          <InputGroup
+            className="mt-search-input"
+            value={shownQuery}
+            onChange={(event) => changeQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') search()
+            }}
+            rightElement={
+              hasQuery ? (
+                <Button
+                  className="mt-search-clear"
+                  variant="minimal"
+                  size="small"
+                  icon="cross"
+                  aria-label="清空搜索"
+                  title="清空搜索"
+                  onClick={clearQuery}
+                />
+              ) : undefined
+            }
+            placeholder={props.searchPlaceholder || '任务编号 / Wiki 编号 / 名称 / 奖励'}
+            aria-label="搜索任务"
+          />
+          <Button intent="primary" onClick={search} text="搜索" />
+        </div>
 
-        {mode === 'tracking' ? <span className="mt-spacer" /> : null}
         <Tabs
           className="mt-view-tabs"
           selectedTabId={mode}
           onChange={(id) => {
             if (typeof id !== 'string' || id === mode) return
             if (id === 'list') props.onOpenList()
-            else if (id === 'tracking') props.onOpenTracking()
             else if (id === 'graph') props.onOpenGraph()
           }}
           large
@@ -141,10 +134,9 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
         >
           <Tab id="list" title="任务列表" />
           <Tab
-            id="tracking"
-            title={props.trackingCount ? `追踪 ${props.trackingCount}` : '追踪'}
+            id="graph"
+            title={props.trackingCount ? `任务树 ${props.trackingCount}` : '任务树'}
           />
-          <Tab id="graph" title="任务树" />
         </Tabs>
         <Button
           active={filterOpen}
@@ -162,14 +154,20 @@ export function Toolbar(props: ToolbarProps): React.ReactElement {
       {props.mode === 'graph' ? (
         <div className="mt-toolbar-row mt-toolbar-scope">
           <div className="mt-mode-switch">
-            <Button
-              active={allScope}
-              variant="outlined"
-              size="small"
-              aria-pressed={allScope}
-              onClick={() => update({ scope: { kind: 'all' } })}
-              text="全图"
-            />
+            <ButtonGroup variant="outlined" size="small" aria-label="视图范围">
+              <Button
+                active={allScope}
+                aria-pressed={allScope}
+                onClick={() => update({ scope: { kind: 'all' } })}
+                text="全图"
+              />
+              <Button
+                active={trackingScope}
+                aria-pressed={trackingScope}
+                onClick={() => update({ scope: { kind: 'tracking' } })}
+                text={props.trackingCount ? `追踪 ${props.trackingCount}` : '追踪'}
+              />
+            </ButtonGroup>
             <ButtonGroup variant="outlined" size="small" aria-label="任务链范围">
               <Button
                 active={chainPre}

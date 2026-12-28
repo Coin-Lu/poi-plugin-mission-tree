@@ -7,7 +7,7 @@ export function scopeViewTransition(
   previous: FilterScope['kind'],
   next: FilterScope['kind']
 ): ScopeViewTransition {
-  if (previous === 'all' && next === 'chain') return 'capture'
-  if (previous === 'chain' && next === 'all') return 'restore'
+  if (previous === 'all' && next !== 'all') return 'capture'
+  if (previous !== 'all' && next === 'all') return 'restore'
   return 'none'
 }

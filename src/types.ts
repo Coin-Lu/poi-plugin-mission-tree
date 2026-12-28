@@ -299,6 +299,7 @@ export interface StatusSummary {
 
 export type FilterScope =
   | { kind: 'all' }
+  | { kind: 'tracking' }
   | {
       kind: 'chain'
       targetId: string

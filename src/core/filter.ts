@@ -55,6 +55,7 @@ export type { QuestCategory }
 
 export function filterFitKey(filter: FilterState): string {
   if (filter.scope.kind === 'all') return 'all'
+  if (filter.scope.kind === 'tracking') return 'tracking'
   return ['chain', filter.scope.targetId, filter.scope.pre, filter.scope.post].join('\u0000')
 }
 

@@ -514,7 +514,8 @@ export const GraphView = forwardRef<GraphViewHandle, GraphViewProps>(function Gr
 
                 relation={relatedNodes.get(id) ?? null}
                 dimmed={
-                  (dimCompleted ?? filter.scope.kind === 'chain') &&
+                  (dimCompleted ??
+                    (filter.scope.kind === 'chain' || filter.scope.kind === 'tracking')) &&
                   displayStatus(status) === 'completed' &&
                   id !== selectedId
                 }
