@@ -21,13 +21,6 @@
   color: #fbbf24;
 }
 
-.mt-tracking-view {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-}
-
 .mt-tracking-body {
   position: relative;
   display: flex;

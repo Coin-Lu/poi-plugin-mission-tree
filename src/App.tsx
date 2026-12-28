@@ -48,7 +48,6 @@ import { HoverPreviewProvider } from './components/HoverPreview.tsx'
 import { QuestWorkspaceProvider } from './components/QuestWorkspace.tsx'
 import { ListView } from './components/ListView.tsx'
 import { TaskGraphView } from './components/TaskGraphView.tsx'
-import { TrackingView } from './components/TrackingView.tsx'
 import { DataDialog } from './components/DataDialog.tsx'
 import { QuestLogDialog } from './components/QuestLogDialog.tsx'
 import './styles.css'
@@ -63,11 +62,9 @@ const USE_ITEMS: Readonly<Record<string, UseItemInfo>> = (
 
 type RouteState =
   | { view: 'list' }
-  | { view: 'tracking' }
   | {
       view: 'graph'
       targetId: string | null
-      returnView: 'list' | 'tracking'
       chainMode: ChainMode
     }
 
@@ -222,12 +219,8 @@ export function App(): React.ReactElement {
   }, [])
 
   const openGraph = useCallback(
-    (
-      targetId: string | null,
-      returnView: 'list' | 'tracking' = 'list',
-      chainMode: ChainMode = 'upstream'
-    ) => {
-      setRoute({ view: 'graph', targetId, returnView, chainMode })
+    (targetId: string | null, chainMode: ChainMode = 'upstream') => {
+      setRoute({ view: 'graph', targetId, chainMode })
     },
     []
   )
@@ -238,44 +231,21 @@ export function App(): React.ReactElement {
     setRoute({ view: 'list' })
   }, [])
 
-  const openTracking = useCallback(() => {
-    setRoute({ view: 'tracking' })
-  }, [])
-
-  const closeGraph = useCallback(() => {
-    setRoute((current) =>
-      current.view === 'graph' && current.returnView === 'tracking'
-        ? { view: 'tracking' }
-        : { view: 'list' }
-    )
-  }, [])
-
   const appBody = (
     <div className="mt-app">
       {PLUGIN_STYLESHEET_HREF ? (
         <link rel="stylesheet" href={PLUGIN_STYLESHEET_HREF} />
       ) : null}
 
-      {route.view === 'tracking' ? (
-        <TrackingView
-          summary={summary}
-          categoryCounts={categoryCounts}
-          trackedIds={trackedIds}
-          onOpenGraph={(id, mode = 'upstream') => openGraph(id, 'tracking', mode)}
-          onOpenGraphView={() => openGraph(null, 'tracking')}
-          onClose={openList}
-          onOpenData={() => setDataOpen(true)}
-        />
-      ) : route.view === 'graph' ? (
+      {route.view === 'graph' ? (
         <TaskGraphView
           dataset={DATASET}
           summary={summary}
           categoryCounts={categoryCounts}
+          trackedIds={trackedIds}
           initialTargetId={route.targetId}
           initialChainMode={route.chainMode}
-          onOpenTracking={openTracking}
           onOpenList={openList}
-          onClose={closeGraph}
           onOpenData={() => setDataOpen(true)}
         />
       ) : (
@@ -301,7 +271,6 @@ export function App(): React.ReactElement {
           onSearch={handleSearch}
           onQueryChange={handleListQueryChange}
           onOpenGraph={() => openGraph(null)}
-          onOpenTracking={openTracking}
           onToggle={handleToggleCard}
           onOpenChain={handleOpenChain}
           onOpenData={() => setDataOpen(true)}

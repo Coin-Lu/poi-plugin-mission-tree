@@ -42,6 +42,12 @@ test('fit key changes only when the visible scope changes', () => {
     scope: { kind: 'chain', targetId: '2', pre: true, post: false },
   })
   assert.notEqual(chainKey, key)
+  const trackingKey = filterFitKey({
+    ...base,
+    scope: { kind: 'tracking' },
+  })
+  assert.notEqual(trackingKey, key)
+  assert.notEqual(trackingKey, chainKey)
   assert.notEqual(
     filterFitKey({ ...base, scope: { kind: 'chain', targetId: '2', pre: false, post: true } }),
     chainKey

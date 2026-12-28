@@ -4,6 +4,7 @@ import type {
   FilterState,
   QuestCategory,
   QuestDataset,
+  QuestNodeData,
   QuestStatus,
 } from '../types.ts'
 import { resolveQuestSearch } from '../core/search.ts'
@@ -17,6 +18,7 @@ import {
   scopeGraph,
   toggleChainDirection,
 } from '../core/filter.ts'
+import { summarizeTracking, trackingChainIds } from '../core/tracking.ts'
 import { layoutGraph } from '../core/layout.ts'
 import { chainFocusIds, incompleteIds } from '../core/chainFocus.ts'
 import { Toolbar } from './Toolbar.tsx'
@@ -24,18 +26,20 @@ import { GraphView } from './GraphView.tsx'
 import type { GraphViewHandle, GraphViewTransform } from './GraphView.tsx'
 import { scopeViewTransition } from '../core/scopeView.ts'
 import { QuestDetails } from './QuestDetails.tsx'
+import { TrackingEmptyState, TrackingPanel } from './TrackingPanel.tsx'
 import { useQuestWorkspace } from './QuestWorkspace.tsx'
 import { useDetailsDrawer } from '../hooks/useDetailsDrawer.ts'
+
+const noop = (): void => {}
 
 interface TaskGraphViewProps {
   dataset: QuestDataset
   summary: Record<QuestStatus, number>
   categoryCounts: Record<QuestCategory, number>
+  trackedIds: string[]
   initialTargetId: string | null
   initialChainMode?: ChainMode
-  onOpenTracking: () => void
   onOpenList: () => void
-  onClose: () => void
   onOpenData: () => void
 }
 
@@ -44,20 +48,36 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
     dataset,
     summary,
     categoryCounts,
+    trackedIds,
     initialTargetId,
     initialChainMode = 'upstream',
   } = props
-  const { graph, statuses, trackedIds, tsunkit, rewardSource } = useQuestWorkspace()
+  const {
+    graph,
+    statuses,
+    progressByQuest,
+    trackedIds: trackedSet,
+    tsunkit,
+    rewardSource,
+    onToggleTracking,
+  } = useQuestWorkspace()
   const graphRef = useRef<GraphViewHandle>(null)
   const [layoutVersion, setLayoutVersion] = useState(0)
   const [filter, setFilter] = useState<FilterState>(() => {
     const base = cloneDefaultFilter()
-    return initialTargetId
-      ? {
-          ...base,
-          scope: chainScope(initialTargetId, initialChainMode),
-        }
-      : base
+    if (initialTargetId) {
+      return {
+        ...base,
+        scope: chainScope(initialTargetId, initialChainMode),
+      }
+    }
+    if (trackedIds.length > 0) {
+      return {
+        ...base,
+        scope: { kind: 'tracking' },
+      }
+    }
+    return base
   })
   const [selectedId, setSelectedId] = useState<string | null>(initialTargetId)
   const [focusRequest, setFocusRequest] = useState(initialTargetId ? 1 : 0)
@@ -68,7 +88,9 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
   const [matchIndex, setMatchIndex] = useState(0)
   const savedAllView = useRef<GraphViewTransform | null>(null)
   const pendingRestore = useRef<GraphViewTransform | null>(null)
-  const fitKey = filterFitKey(filter)
+  const isTracking = filter.scope.kind === 'tracking'
+  const trackedKey = useMemo(() => trackedIds.join('\u0000'), [trackedIds])
+  const fitKey = isTracking ? `${filterFitKey(filter)}\u0000${trackedKey}` : filterFitKey(filter)
 
   const rewardQuestIds = useMemo(
     () =>
@@ -77,9 +99,40 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
         : null,
     [rewardSource, filter.reward, graph]
   )
-  // Only the chain scope hides nodes. Narrowing filters are rendered as
-  // highlights through the same path as search matches.
-  const visible = useMemo(() => scopeGraph(graph, filter), [graph, filter])
+  const trackedChainIds = useMemo(
+    () => (isTracking ? trackingChainIds(graph, trackedIds) : null),
+    [graph, isTracking, trackedIds]
+  )
+  // Only chain and tracking scopes hide nodes. Narrowing filters are rendered
+  // as highlights through the same path as search matches.
+  const visible = useMemo(() => {
+    if (filter.scope.kind === 'tracking') {
+      const ids = trackedChainIds ?? new Set<string>()
+      const edges = filter.showEdges
+        ? graph.edges.filter((edge) => ids.has(edge.from) && ids.has(edge.to))
+        : []
+      return {
+        ids,
+        edges,
+        total: graph.nodes.size,
+        hidden: graph.nodes.size - ids.size,
+      }
+    }
+    return scopeGraph(graph, filter)
+  }, [graph, filter, trackedChainIds])
+  const trackedQuests = useMemo(
+    () =>
+      isTracking
+        ? trackedIds
+            .map((id) => graph.nodes.get(id))
+            .filter((node): node is QuestNodeData => Boolean(node && statuses.has(node.id)))
+        : [],
+    [isTracking, trackedIds, graph, statuses]
+  )
+  const trackingStats = useMemo(
+    () => (isTracking ? summarizeTracking(graph, statuses, trackedIds) : null),
+    [isTracking, graph, statuses, trackedIds]
+  )
   const filterMatches = useMemo(
     () =>
       hasNarrowingFilter(filter)
@@ -110,14 +163,18 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
   const fitIds = useMemo(() => {
     if (filter.scope.kind === 'all') return chainIds
     const active = incompleteIds(chainIds, statuses)
-    // If the chain has no incomplete nodes, keep the full chain visible.
+    // If the chain or tracking view has no incomplete nodes, keep all visible nodes.
     return active.size > 0 ? active : chainIds
   }, [chainIds, filter.scope.kind, statuses])
-  const layoutIds = filter.scope.kind === 'chain' ? visible.ids : undefined
+  const layoutIds = filter.scope.kind === 'all' ? undefined : visible.ids
   const layout = useMemo(
     () => layoutGraph(graph, layoutIds),
     [graph.signature, layoutVersion, filter.scope.kind, layoutIds]
   )
+
+  useEffect(() => {
+    if (isTracking && trackedIds.length === 0) setSelectedId(null)
+  }, [isTracking, trackedIds.length])
 
   useEffect(() => {
     // Returning to the full graph should restore the exact view the user left.
@@ -244,6 +301,19 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
     setFitRequest((value) => value + 1)
   }, [])
 
+  const handleSelectTracked = useCallback((id: string) => {
+    setSelectedId(id)
+    setFocusRequest((value) => value + 1)
+  }, [])
+
+  const handleRemoveTracked = useCallback(
+    (id: string) => {
+      onToggleTracking(id)
+      setSelectedId((current) => (current === id ? null : current))
+    },
+    [onToggleTracking]
+  )
+
   return (
     <div className="mt-graph-view">
       <Toolbar
@@ -259,55 +329,72 @@ export function TaskGraphView(props: TaskGraphViewProps): React.ReactElement {
         searchMatchIndex={currentMatchIndex}
         onToggleChain={handleToggleChain}
         onOpenList={props.onOpenList}
-        onOpenTracking={props.onOpenTracking}
-        onOpenGraph={() => handleFilterChange({ ...filter, scope: { kind: 'all' } })}
+        onOpenGraph={noop}
         onOpenData={props.onOpenData}
-        trackingCount={trackedIds.size}
+        trackingCount={trackedIds.length}
       />
-      <div className={`mt-body${selectedNode ? ' is-details-open' : ''}`}>
-        <GraphView
-          ref={graphRef}
-          graph={graph}
-          layout={layout}
-          visible={visible}
-          fitIds={fitIds}
-          fitInsetRight={detailsInset}
-          statuses={statuses}
-          filter={filter}
-          tsunkit={tsunkit}
-          trackedIds={trackedIds}
-          searchMatchIds={highlightIds}
-          searchQuery={searchQuery}
-          notice={notice}
-          targetId={filter.scope.kind === 'chain' ? filter.scope.targetId : null}
-          selectedId={selectedId}
-          focusRequest={focusRequest}
-          onSelect={handleSelect}
-          onRelayout={handleRelayout}
-        />
-        {/* Keep the drawer shell mounted. Adding or removing a composited
-            overlay over the SVG made Chromium drop the node layer for a frame
-            on some Linux/GPU combinations. Only its contents and transform
-            change here. */}
-        <aside
-          ref={detailsRef}
-          className={`mt-details${selectedNode ? ' is-open' : ''}`}
-          aria-label="任务详情"
-          aria-hidden={!selectedNode}
-        >
-          {selectedNode && selectedStatus ? (
-            <QuestDetails
-              key={selectedNode.id}
-              node={selectedNode}
-              status={selectedStatus}
-              searchQuery={searchQuery}
-              onSelect={setSelectedId}
-              onSetTarget={(id) => focusChain(id, 'upstream')}
-              onClose={() => setSelectedId(null)}
+      {isTracking && trackedQuests.length === 0 ? (
+        <TrackingEmptyState onOpenList={props.onOpenList} />
+      ) : (
+        <div className={isTracking ? 'mt-tracking-body' : 'mt-body'}>
+          {isTracking && trackingStats ? (
+            <TrackingPanel
+              graph={graph}
+              statuses={statuses}
+              progressByQuest={progressByQuest}
+              trackedQuests={trackedQuests}
+              stats={trackingStats}
+              selectedId={selectedId}
+              onSelect={handleSelectTracked}
+              onRemove={handleRemoveTracked}
             />
           ) : null}
-        </aside>
-      </div>
+          <div className={`mt-tracking-graph${selectedNode ? ' is-details-open' : ''}`}>
+            <GraphView
+              ref={graphRef}
+              graph={graph}
+              layout={layout}
+              visible={visible}
+              fitIds={fitIds}
+              fitInsetRight={detailsInset}
+              statuses={statuses}
+              filter={filter}
+              tsunkit={tsunkit}
+              trackedIds={trackedSet}
+              searchMatchIds={highlightIds}
+              searchQuery={searchQuery}
+              notice={notice}
+              targetId={filter.scope.kind === 'chain' ? filter.scope.targetId : null}
+              selectedId={selectedId}
+              focusRequest={focusRequest}
+              onSelect={handleSelect}
+              onRelayout={handleRelayout}
+            />
+            {/* Keep the drawer shell mounted. Adding or removing a composited
+                overlay over the SVG made Chromium drop the node layer for a frame
+                on some Linux/GPU combinations. Only its contents and transform
+                change here. */}
+            <aside
+              ref={detailsRef}
+              className={`mt-details${selectedNode ? ' is-open' : ''}`}
+              aria-label="任务详情"
+              aria-hidden={!selectedNode}
+            >
+              {selectedNode && selectedStatus ? (
+                <QuestDetails
+                  key={selectedNode.id}
+                  node={selectedNode}
+                  status={selectedStatus}
+                  searchQuery={searchQuery}
+                  onSelect={setSelectedId}
+                  onSetTarget={(id) => focusChain(id, 'upstream')}
+                  onClose={() => setSelectedId(null)}
+                />
+              ) : null}
+            </aside>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

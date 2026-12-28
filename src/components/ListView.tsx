@@ -19,7 +19,6 @@ export interface ListViewProps {
   onSearch: (query: string) => void
   onQueryChange: (query: string) => void
   onOpenGraph: () => void
-  onOpenTracking: () => void
   onToggle: (id: string) => void
   onOpenChain: (id: string) => void
   onOpenData: () => void
@@ -40,7 +39,6 @@ export function ListView(props: ListViewProps): React.ReactElement {
         onQueryChange={props.onQueryChange}
         onOpenList={noop}
         onOpenGraph={props.onOpenGraph}
-        onOpenTracking={props.onOpenTracking}
         onOpenData={props.onOpenData}
         trackingCount={props.trackingCount}
       />
