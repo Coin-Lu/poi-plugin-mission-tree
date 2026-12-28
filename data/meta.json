@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-28T06:59:05.146Z",
+  "generatedAt": "2026-12-28T17:50:16.340Z",
   "dataVersions": {
-    "woshiluo": "ec2b5a7cdde785cf3b070dda94d5e1a565f0c526",
+    "woshiluo": "6e78ed3040b398c5e370730f50eb50205e327a86",
     "kcanotify": "2026122801"
   },
   "dataSources": {
     "kcwiki": "https://github.com/kcwikizh/kcQuests",
-    "woshiluo": "https://raw.githubusercontent.com/woshiluo/kcQuests/ec2b5a7cdde785cf3b070dda94d5e1a565f0c526/quests-scn.json",
+    "woshiluo": "https://raw.githubusercontent.com/woshiluo/kcQuests/6e78ed3040b398c5e370730f50eb50205e327a86/quests-scn.json",
     "kcanotify": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/quests-scn.json",
     "kcanotifyApiStart2": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/api_start2",
     "kcanotifyItemsScn": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/items-scn.json",
@@ -16,19 +16,19 @@
     "kcanotifyUseitemsEn": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/useitems-en.json"
   },
   "counts": {
-    "nodes": 655,
-    "edges": 904,
-    "roots": 32,
+    "nodes": 651,
+    "edges": 899,
+    "roots": 30,
     "leaves": 223,
-    "withDescription": 655,
-    "withRewards": 655,
-    "withRewardDetails": 646,
+    "withDescription": 651,
+    "withRewards": 651,
+    "withRewardDetails": 642,
     "unresolvedQuests": 7,
     "equipment": 585,
     "useitems": 69
   },
   "frequencies": {
-    "single": 512,
+    "single": 508,
     "daily": 24,
     "weekly": 20,
     "monthly": 14,
@@ -37,7 +37,7 @@
   },
   "categories": {
     "composition": 96,
-    "sortie": 284,
+    "sortie": 280,
     "exercise": 64,
     "expedition": 43,
     "supply": 4,
@@ -50,10 +50,10 @@
     "monthly": 14,
     "quarterly": 28,
     "yearly": 57,
-    "single": 512
+    "single": 508
   },
   "sources": {
-    "kcwiki": 646,
+    "kcwiki": 642,
     "kcanotify": 9
   },
   "roots": [
@@ -68,7 +68,6 @@
     "640",
     "701",
     "714",
-    "962",
     "1017",
     "1019",
     "1024",
@@ -77,7 +76,6 @@
     "1050",
     "1051",
     "1053",
-    "1054",
     "1107",
     "1121",
     "1146",
@@ -112,6 +110,7 @@
     "286",
     "288",
     "297",
+    "314",
     "315",
     "316",
     "318",
@@ -248,7 +247,6 @@
     "948",
     "949",
     "952",
-    "965",
     "968",
     "969",
     "973",
