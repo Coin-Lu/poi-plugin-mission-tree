@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-29T20:10:44.613Z",
+  "generatedAt": "2026-12-30T19:44:35.663Z",
   "dataVersions": {
-    "woshiluo": "6e78ed3040b398c5e370730f50eb50205e327a86",
+    "woshiluo": "a163cf662df239c759cd9226c67709b26da6a326",
     "kcanotify": "2026122801"
   },
   "dataSources": {
     "kcwiki": "https://github.com/kcwikizh/kcQuests",
-    "woshiluo": "https://raw.githubusercontent.com/woshiluo/kcQuests/6e78ed3040b398c5e370730f50eb50205e327a86/quests-scn.json",
+    "woshiluo": "https://raw.githubusercontent.com/woshiluo/kcQuests/a163cf662df239c759cd9226c67709b26da6a326/quests-scn.json",
     "kcanotify": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/quests-scn.json",
     "kcanotifyApiStart2": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/api_start2",
     "kcanotifyItemsScn": "https://raw.githubusercontent.com/antest1/kcanotify-gamedata/master/files/items-scn.json",
@@ -17,12 +17,12 @@
   },
   "counts": {
     "nodes": 651,
-    "edges": 899,
-    "roots": 30,
-    "leaves": 223,
+    "edges": 904,
+    "roots": 26,
+    "leaves": 219,
     "withDescription": 651,
     "withRewards": 651,
-    "withRewardDetails": 642,
+    "withRewardDetails": 648,
     "unresolvedQuests": 7,
     "equipment": 585,
     "useitems": 69
@@ -53,8 +53,8 @@
     "single": 508
   },
   "sources": {
-    "kcwiki": 642,
-    "kcanotify": 9
+    "kcwiki": 648,
+    "kcanotify": 3
   },
   "roots": [
     "101",
@@ -70,7 +70,6 @@
     "714",
     "1017",
     "1019",
-    "1024",
     "1045",
     "1047",
     "1050",
@@ -78,15 +77,12 @@
     "1053",
     "1107",
     "1121",
-    "1146",
-    "1147",
     "1148",
     "1151",
     "1152",
     "1158",
     "1164",
-    "1170",
-    "1173"
+    "1170"
   ],
   "leaves": [
     "140",
@@ -131,7 +127,6 @@
     "353",
     "354",
     "355",
-    "361",
     "362",
     "364",
     "366",
@@ -287,7 +282,6 @@
     "1109",
     "1113",
     "1120",
-    "1121",
     "1123",
     "1128",
     "1129",
@@ -302,7 +296,6 @@
     "1142",
     "1143",
     "1145",
-    "1146",
     "1147",
     "1148",
     "1151",
@@ -310,7 +303,6 @@
     "1163",
     "1167",
     "1170",
-    "1172",
     "1173"
   ],
   "cycles": [],
